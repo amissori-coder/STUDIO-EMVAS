@@ -11,6 +11,9 @@ Al termine avrai:
 - il backup notturno del database e dei documenti;
 - gli aggiornamenti di sicurezza del sistema operativo automatici.
 
+Per ospitare l'applicazione su un Mac che resta acceso in studio, invece che su un server a noleggio,
+la guida è [`INSTALLAZIONE-MAC.md`](INSTALLAZIONE-MAC.md).
+
 ---
 
 ## 1. Che cosa serve prima di iniziare

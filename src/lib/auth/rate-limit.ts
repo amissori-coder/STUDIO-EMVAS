@@ -40,8 +40,19 @@ export function resetRateLimit(key: string) {
   store.delete(key);
 }
 
-/** Indirizzo IP del client (dietro reverse proxy: X-Forwarded-For / X-Real-IP). */
-export function clientIpFromHeaders(h: { get(name: string): string | null }) {
+/**
+ * Indirizzo IP del client, letto dall'intestazione che il proxy davanti all'applicazione garantisce.
+ * - Con Caddy (predefinito): X-Forwarded-For, che il Caddyfile SOVRASCRIVE con l'indirizzo vero.
+ * - Con Cloudflare Tunnel (PROXY_FIDATO=cloudflare): CF-Connecting-IP. Cloudflare accoda l'indirizzo
+ *   vero a X-Forwarded-For senza togliere quello dichiarato dal client: usare il primo valore
+ *   permetterebbe di fingere un altro indirizzo e aggirare il limite sui tentativi di accesso.
+ * CF-Connecting-IP si usa solo se dichiarato: senza Cloudflare davanti lo potrebbe scrivere chiunque.
+ */
+export function clientIpFromHeaders(h: { get(name: string): string | null }, env: Record<string, string | undefined> = process.env) {
+  if (env.PROXY_FIDATO === "cloudflare") {
+    const cf = h.get("cf-connecting-ip")?.trim();
+    if (cf) return cf;
+  }
   const xff = h.get("x-forwarded-for");
   if (xff) return xff.split(",")[0]!.trim() || "sconosciuto";
   return h.get("x-real-ip")?.trim() || "sconosciuto";

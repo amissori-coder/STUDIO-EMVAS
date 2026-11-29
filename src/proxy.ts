@@ -22,7 +22,24 @@ function startsWithAny(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(p + "/") || pathname.startsWith(p + "?"));
 }
 
+/**
+ * Intestazioni di sicurezza. Con Caddy le aggiunge il Caddyfile; con Cloudflare Tunnel
+ * (PROXY_FIDATO=cloudflare) davanti all'applicazione non c'è nessun altro che lo faccia.
+ */
+function conSicurezza(risposta: NextResponse) {
+  if (process.env.PROXY_FIDATO !== "cloudflare") return risposta;
+  risposta.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  risposta.headers.set("X-Content-Type-Options", "nosniff");
+  risposta.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  risposta.headers.set("X-Frame-Options", "SAMEORIGIN");
+  return risposta;
+}
+
 export async function proxy(request: NextRequest) {
+  return conSicurezza(await instrada(request));
+}
+
+async function instrada(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (startsWithAny(pathname, PUBLIC_PREFIXES)) {

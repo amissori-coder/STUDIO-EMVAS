@@ -1,0 +1,436 @@
+# Installazione su un Mac in studio
+
+Guida per ospitare Studio EMVAS su un Mac che resta acceso in studio (ad esempio un Mac Studio),
+raggiungibile da computer e telefoni ovunque, **senza aprire porte sul router**: l'accesso da internet
+passa da Cloudflare Tunnel, un servizio gratuito.
+
+Serve circa un'ora e mezza la prima volta. Ogni comando va copiato e incollato nell'app **Terminale**
+così com'è, sostituendo solo i valori indicati in **grassetto**.
+
+Al termine avrai:
+
+- l'applicazione su un indirizzo tipo `https://studio.tuodominio.it`, con HTTPS gestito da Cloudflare;
+- i dati (archivio e documenti) solo sul disco del Mac, cifrato;
+- un backup ogni notte sul Mac, una seconda copia sul NAS e, da lì, una terza fuori dallo studio.
+
+> **Che cosa è stato provato e che cosa no.** L'applicazione, la modalità con Cloudflare e gli script
+> di backup sono stati provati su Linux, simulando i comandi del Mac. Le parti che dipendono da macOS
+> (la programmazione notturna, i permessi, Docker Desktop, il riavvio dopo un blackout) **non sono
+> ancora state eseguite su un Mac vero**. I passi interessati sono segnati con «Da verificare sul Mac»,
+> e il collaudo del punto 9 serve proprio a scoprire subito, il primo giorno, se qualcosa non torna.
+
+Se preferisci un server a noleggio in un datacenter, la guida è [`INSTALLAZIONE.md`](INSTALLAZIONE.md).
+
+---
+
+## 1. Che cosa serve prima di iniziare
+
+| Cosa | Note |
+| --- | --- |
+| Il Mac | Collegato al router **con il cavo di rete**, non in Wi-Fi |
+| Un gruppo di continuità | Consigliato: evita gli spegnimenti per i piccoli sbalzi di corrente (vedi punto 2) |
+| Un nome a dominio | Va gestito da Cloudflare: le due strade possibili sono al punto 4 |
+| Un account Cloudflare | Gratuito, si crea al punto 4 |
+| Accesso al repository su GitHub | Per scaricare il codice sul Mac |
+| Un NAS | Per la seconda copia dei backup (punto 8). Si può aggiungere anche dopo |
+
+---
+
+## 2. Preparare il Mac
+
+Il Mac fa da server: deve restare acceso, non andare in stop e proteggere i dati se viene rubato.
+
+### Disco cifrato (FileVault)
+
+Apri **Impostazioni di Sistema**, **Privacy e sicurezza**, **FileVault** e attivalo. Ti viene mostrata
+una **chiave di recupero**: conservala fuori dal Mac (stampata in cassaforte o in un gestore di
+password). Senza password e senza chiave i dati non si recuperano più.
+
+**Conseguenza da conoscere.** Con il disco cifrato, dopo ogni riavvio il Mac si ferma alla schermata
+della password e **l'applicazione non riparte finché qualcuno non la digita** sulla tastiera del Mac.
+È il prezzo della protezione in caso di furto: per uno studio che conserva i dati fiscali dei clienti
+conviene pagarlo. Il gruppo di continuità riduce i riavvii involontari a casi rari.
+
+### Mai in stop, riaccensione dopo un blackout
+
+```bash
+sudo pmset -a sleep 0 disksleep 0 autorestart 1
+```
+
+Chiede la password del Mac (mentre scrivi non compare nulla: è normale). Da questo momento il Mac non
+va più in stop e, se manca la corrente, si riaccende da solo quando torna. Lo schermo può spegnersi
+normalmente.
+
+### Tre abitudini
+
+1. **Non uscire mai dall'utente** («Esci» nel menu Apple): Docker e il backup notturno funzionano solo
+   finché l'utente è collegato. Per proteggere il Mac quando ti allontani **blocca lo schermo**
+   (`Control + Comando + Q`).
+2. **Aggiornamenti di macOS a mano.** In Impostazioni di Sistema, Generali, Aggiornamento Software,
+   Aggiornamenti automatici, disattiva l'installazione automatica degli aggiornamenti di macOS:
+   altrimenti il Mac può riavviarsi di notte e restare fermo alla schermata della password.
+   Installali tu una volta al mese, quando sei davanti al Mac.
+3. **Usa sempre lo stesso utente del Mac** per tutti i passi di questa guida.
+
+### Strumenti di Apple
+
+```bash
+xcode-select --install
+```
+
+Si apre una finestra: conferma e attendi qualche minuto. Installa `git` e gli altri comandi che
+servono agli script. Se risponde che sono già installati, va bene così.
+
+### Docker Desktop
+
+1. Scarica **Docker Desktop per Mac** da `https://www.docker.com/products/docker-desktop/`, versione
+   **Apple silicon**, e trascinalo in Applicazioni.
+2. Aprilo, accetta le condizioni e attendi che l'icona della balena nella barra dei menu smetta di
+   muoversi.
+3. Nelle impostazioni di Docker (icona a ingranaggio), sezione General, attiva **Start Docker Desktop
+   when you sign in to your computer**.
+
+Docker Desktop è gratuito per le piccole imprese (alla data di questa guida: meno di 250 dipendenti e
+meno di 10 milioni di dollari di fatturato). Le condizioni aggiornate sono sul sito di Docker.
+
+---
+
+## 3. Scaricare l'applicazione
+
+```bash
+git clone -b claude/client-compliance-platform-k8wnao https://github.com/amissori-coder/STUDIO-EMVAS.git ~/StudioEMVAS
+cd ~/StudioEMVAS
+```
+
+Il codice si trova sul ramo `claude/client-compliance-platform-k8wnao`, indicato dopo l'opzione `-b`.
+Se in seguito lo unisci nel ramo principale, sostituisci quella parte con `-b main`.
+
+**Non spostare la cartella in Documenti, Scrivania o Scaricati**: macOS protegge quelle cartelle e il
+backup notturno non riuscirebbe a leggerle.
+
+Se il repository è privato, GitHub chiede utente e password: usa il tuo nome utente e un token
+personale creato in GitHub alla voce Settings, Developer settings, Personal access tokens, con il
+solo permesso di lettura sul repository. Il Mac lo ricorda per gli aggiornamenti successivi.
+
+---
+
+## 4. Il nome a dominio su Cloudflare
+
+Cloudflare Tunnel funziona solo con un dominio i cui record DNS siano **gestiti da Cloudflare**.
+Ci sono due strade.
+
+| | Strada A: un dominio dedicato | Strada B: un sottodominio di quello dello studio |
+| --- | --- | --- |
+| Indirizzo | ad esempio `https://app.studioemvas.it` | ad esempio `https://studio.emvas.tax` |
+| Che cosa comporta | Comprare un secondo dominio, circa 10 euro l'anno | Spostare su Cloudflare la gestione dei record di **tutto** `emvas.tax` |
+| Rischio | Nessuno per posta e sito attuali, che non vengono toccati | Posta e sito dipendono da quei record: se uno non viene ricopiato, smettono di funzionare |
+
+La strada A è la più tranquilla. La strada B dà un indirizzo più bello ed è gratuita, ma va fatta con
+chi oggi gestisce il dominio dello studio, controllando uno per uno i record della posta (MX, SPF,
+DKIM) prima del passaggio.
+
+**Scegli adesso l'indirizzo definitivo.** Cambiarlo in seguito costringe a reinstallare l'app sui
+telefoni, a riattivare le notifiche su ogni dispositivo e a rifare il collegamento con Google.
+
+Procedura (le voci del pannello di Cloudflare possono cambiare nome nel tempo):
+
+1. Crea un account su `https://dash.cloudflare.com`.
+2. Scegli di aggiungere un dominio, scrivi il nome e seleziona il piano **Free**.
+3. Cloudflare mostra i record che ha trovato: con la strada B confrontali con quelli attuali.
+4. Cloudflare indica due **nameserver**. Nel pannello del rivenditore da cui hai comprato il dominio,
+   sostituisci i nameserver attuali con quei due.
+5. Attendi l'email di Cloudflare che conferma l'attivazione: da pochi minuti a qualche ora.
+
+---
+
+## 5. Creare il tunnel
+
+1. Nel pannello di Cloudflare apri **Zero Trust**. La prima volta chiede un nome per la tua
+   organizzazione e un piano: scegli **Free**. Può chiedere una carta anche se l'importo è zero.
+2. Vai in **Networks**, **Tunnels** (in alcune versioni del pannello la voce è **Connectors**) e crea
+   un tunnel di tipo **Cloudflared**, con nome `studio-emvas`.
+3. La schermata successiva mostra alcuni comandi da copiare. **Non eseguirli**: il programma di
+   Cloudflare è già compreso nell'applicazione. Ti serve solo il **token**, la lunga sequenza di
+   caratteri che inizia con `eyJ` dentro quei comandi. Copiala e tienila da parte.
+4. Prosegui e aggiungi un **Public Hostname**:
+   - Subdomain: `studio` (oppure `app`), Domain: il tuo dominio, Path: vuoto;
+   - Service, Type: `HTTP`, URL: `app:3000`.
+5. Salva.
+
+Il token vale quanto una password: chi lo possiede può ricevere il traffico del tuo indirizzo. Non
+inviarlo per email e non incollarlo in chat.
+
+---
+
+## 6. Configurazione dell'applicazione
+
+Genera le chiavi delle notifiche push:
+
+```bash
+docker run --rm node:22-bookworm-slim sh -c "npm i -s web-push >/dev/null 2>&1 && node -e \"const k=require('web-push').generateVAPIDKeys();console.log('NEXT_PUBLIC_VAPID_PUBLIC_KEY='+k.publicKey);console.log('VAPID_PRIVATE_KEY='+k.privateKey)\""
+```
+
+Stampa due righe: tienile da parte. Poi genera il segreto delle sessioni:
+
+```bash
+openssl rand -base64 32
+```
+
+Ora crea il file di configurazione:
+
+```bash
+cd ~/StudioEMVAS
+cp .env.example .env
+nano .env
+```
+
+Si apre un editor di testo dentro il Terminale (non usare TextEdit: trasforma le virgolette e rende
+il file illeggibile). Modifica queste voci, lasciando il resto com'è. Le righe `COMPOSE_FILE` e
+`TUNNEL_TOKEN` nel file iniziano con un cancelletto `#`: toglilo.
+
+```
+DOMINIO=studio.tuodominio.it
+COMPOSE_FILE=docker-compose.tunnel.yml
+TUNNEL_TOKEN=il-token-copiato-da-cloudflare
+APP_URL=https://studio.tuodominio.it
+SESSION_SECRET=il-segreto-generato-con-openssl
+ADMIN_EMAIL=la-tua-email
+ADMIN_NOME=Nome Cognome
+ADMIN_PASSWORD=una-password-lunga-che-cambierai-al-primo-accesso
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=la-prima-riga-generata-sopra
+VAPID_PRIVATE_KEY=la-seconda-riga-generata-sopra
+```
+
+`DOMINIO` e `APP_URL` devono corrispondere all'indirizzo scelto al punto 5. Lascia vuoti
+`UPLOADS_PATH`, `BACKUP_DIR` e, per ora, `COPIA_NAS`.
+
+Salva con `Control + O`, Invio, poi esci con `Control + X`. Metti al sicuro il file, che contiene i
+segreti:
+
+```bash
+chmod 600 .env
+```
+
+---
+
+## 7. Avvio
+
+```bash
+cd ~/StudioEMVAS
+docker compose up -d --build
+```
+
+La prima compilazione richiede qualche minuto. Al termine controlla lo stato:
+
+```bash
+docker compose ps
+docker compose logs app --tail 30
+```
+
+Devi vedere due servizi avviati, `app` e `tunnel`, e nel registro dell'applicazione la parola
+`Ready`. Nel pannello di Cloudflare il tunnel deve risultare **Healthy**.
+
+Apri il browser su `https://studio.tuodominio.it` e accedi con l'email e la password messe in
+`ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+
+---
+
+## 8. Backup
+
+### Il backup notturno sul Mac
+
+```bash
+bash ~/StudioEMVAS/deploy/mac/prepara-mac.sh --prova
+```
+
+Lo script controlla gli strumenti, crea le cartelle, programma il backup **ogni notte alle 2:30** ed
+esegue subito un backup di prova nello stesso modo in cui partirà di notte, mostrandone l'esito.
+In fondo deve comparire `Backup di prova riuscito`. Non chiede la password e non cambia impostazioni
+di sistema; si può rilanciare quando si vuole.
+
+> **Da verificare sul Mac.** La prima volta macOS può mostrare una finestra che chiede di consentire
+> a `bash` l'accesso a una cartella o a un volume di rete: scegli **Consenti**. Per questo la prova va
+> fatta stando davanti al Mac, non da remoto.
+
+Il backup scrive in `~/StudioEMVAS-backup`:
+
+- una copia integra del database per notte, conservata trenta giorni;
+- uno specchio aggiornato di tutti i documenti.
+
+L'esito di ogni notte è nel file `~/Library/Logs/StudioEMVAS/backup.log`.
+
+Su Mac la copia del database la esegue l'applicazione stessa, dall'interno: è l'unico modo per
+ottenere una copia integra anche mentre qualcuno sta lavorando. Se l'applicazione è ferma, lo script
+copia il file direttamente.
+
+### Seconda copia sul NAS
+
+Un backup che sta sullo stesso Mac non protegge da un guasto del disco o da un furto.
+
+1. Sul NAS crea una cartella condivisa, ad esempio `BackupStudio`, e un utente dedicato che possa
+   scriverci.
+2. Sul Mac, nel Finder: menu **Vai**, **Connessione al server**, scrivi `smb://INDIRIZZO-DEL-NAS/BackupStudio`,
+   accedi con quell'utente e fai ricordare la password al portachiavi. La cartella compare come
+   `/Volumes/BackupStudio`.
+3. Perché si ricolleghi a ogni accesso: Impostazioni di Sistema, Generali, **Elementi login**, aggiungi
+   il volume `BackupStudio`.
+4. Crea il contrassegno che permette allo script di riconoscere il NAS:
+
+   ```bash
+   touch /Volumes/BackupStudio/.studio-emvas-nas
+   ```
+
+5. Nel file `.env` (con `nano ~/StudioEMVAS/.env`) imposta:
+
+   ```
+   COPIA_NAS=/Volumes/BackupStudio
+   ```
+
+6. Riprova: `bash ~/StudioEMVAS/deploy/mac/prepara-mac.sh --prova`. Tra le righe deve comparire
+   `seconda copia aggiornata`.
+
+Il contrassegno serve a non farsi ingannare: se il NAS è spento o scollegato, la cartella
+`/Volumes/BackupStudio` non contiene quel file, lo script **se ne accorge**, segnala l'errore e non
+scrive sul disco del Mac credendo di scrivere sul NAS. La copia sul Mac viene fatta comunque. Sul NAS
+le copie vecchie si cancellano solo dopo una notte senza errori.
+
+### Terza copia fuori dallo studio
+
+Un incendio, un furto o un virus che cifra i file colpirebbero insieme il Mac e il NAS. Dal NAS,
+con il suo programma di backup (Hyper Backup su Synology, HBS su QNAP), programma una copia
+settimanale della cartella `BackupStudio` verso uno spazio cloud, **cifrata con una password che
+conosci solo tu**. Conserva quella password insieme alla chiave di recupero di FileVault.
+
+### Ripristino
+
+Senza argomenti lo script elenca le copie disponibili:
+
+```bash
+bash ~/StudioEMVAS/deploy/ripristina.sh
+bash ~/StudioEMVAS/deploy/ripristina.sh ~/StudioEMVAS-backup/database/emvas-AAAAMMGG-HHMM.db.gz
+```
+
+Controlla che la copia scelta sia leggibile, ferma l'applicazione, conserva il database attuale con un
+nome che riporta la data, rimette al suo posto la copia, riporta i documenti senza cancellare quelli
+presenti e riavvia.
+
+---
+
+## 9. Collaudo
+
+Da fare **prima di inserire i dati veri**. Ogni voce verifica una cosa che su un Mac vero non è
+ancora stata provata.
+
+1. **Controllo generale.** Deve terminare senza croci rosse:
+
+   ```bash
+   bash ~/StudioEMVAS/deploy/verifica.sh
+   ```
+
+2. **Accesso da fuori.** Dal telefono, con il **Wi-Fi spento**, apri l'indirizzo, accedi e carica una
+   foto nella scheda di un cliente di prova.
+3. **File grandi.** Carica insieme cinque o sei file da una ventina di MB ciascuno: devono risultare
+   tutti salvati.
+4. **Riavvio.** Riavvia il Mac dal menu Apple, digita la password e non toccare altro. Entro due o
+   tre minuti l'applicazione deve tornare raggiungibile dal telefono.
+5. **Ripristino.** Crea un cliente di prova, esegui `bash ~/StudioEMVAS/deploy/backup.sh`, elimina il
+   cliente, ripristina la copia appena fatta e controlla che il cliente sia tornato.
+6. **Blackout.** A studio chiuso e dopo un backup riuscito, togli corrente al Mac per un minuto. Quando
+   la rimetti deve riaccendersi da solo e fermarsi alla schermata della password; digitala e controlla
+   che l'applicazione torni e che `verifica.sh` dica ancora «Database integro». È la prova più severa
+   per l'archivio: per questo si fa adesso, senza dati veri.
+7. **La mattina dopo.** Rilancia `verifica.sh`: alla voce Backup deve indicare una copia di poche ore
+   prima, e la seconda copia sul NAS aggiornata.
+
+Se un punto non riesce, annota il messaggio esatto: è l'informazione che serve per correggere.
+
+---
+
+## 10. Prime cose da fare nell'applicazione
+
+Sono le stesse di un'installazione su server: vedi [`INSTALLAZIONE.md`](INSTALLAZIONE.md), punti 7
+(prime operazioni), 8 (collegare Gmail) e 9 (notifiche via email).
+
+In più, dato che l'applicazione è raggiungibile da internet, **attiva subito la verifica in due
+passaggi** da Impostazioni, e chiedi di farlo a ogni collaboratore.
+
+---
+
+## 11. Aggiornamenti
+
+Prima un backup, poi l'aggiornamento:
+
+```bash
+cd ~/StudioEMVAS
+bash deploy/backup.sh
+git pull
+docker compose up -d --build
+```
+
+Se dopo l'aggiornamento l'applicazione non riparte, i casi e i rimedi sono descritti in
+[`INSTALLAZIONE.md`](INSTALLAZIONE.md), punto 11: valgono anche qui, con la cartella `~/StudioEMVAS`
+al posto di `/opt/studio-emvas`.
+
+Dopo un aggiornamento di macOS o di Docker Desktop rilancia `bash ~/StudioEMVAS/deploy/verifica.sh`.
+
+---
+
+## 12. Se qualcosa non va
+
+Il primo comando da provare è sempre questo:
+
+```bash
+bash ~/StudioEMVAS/deploy/verifica.sh
+```
+
+| Sintomo | Che cosa controllare |
+| --- | --- |
+| Dopo un riavvio non funziona nulla | Qualcuno deve digitare la password sul Mac. Poi l'icona della balena deve comparire nella barra dei menu: se manca, apri Docker Desktop |
+| Il sito non si apre da fuori, ma `curl -s localhost:3000/api/health` sul Mac risponde `{"ok":true}` | Il tunnel: `cd ~/StudioEMVAS && docker compose logs tunnel --tail 30`. Controlla il token nel `.env` e lo stato del tunnel nel pannello di Cloudflare |
+| Pagina di errore di Cloudflare (502 o 1033) | L'applicazione è ferma (`docker compose ps`) oppure il Public Hostname non punta a `http://app:3000` |
+| Pagina di errore dell'applicazione | `docker compose logs app --tail 100`: il messaggio in fondo indica la causa |
+| Il backup notturno non è partito | Il Mac era in stop o l'utente era uscito. Leggi `~/Library/Logs/StudioEMVAS/backup.log` e rilancia `prepara-mac.sh --prova` |
+| Nel registro del backup compare «Operation not permitted» | macOS ha negato un permesso: Impostazioni di Sistema, Privacy e sicurezza, File e cartelle, e consenti a `bash` la voce indicata |
+| La seconda copia sul NAS è in errore | Il NAS è acceso? Nel Finder la cartella `BackupStudio` si apre? Se no, ricollegala (punto 8) |
+| Un file non si carica | Attraverso Cloudflare ogni file può pesare al massimo 90 MB; il limite normale è 25 MB (`MAX_UPLOAD_MB`) |
+
+### Telefono perso con la verifica in due passaggi attiva
+
+Vale quanto scritto in [`INSTALLAZIONE.md`](INSTALLAZIONE.md), punto 12. Se a non poter entrare è
+l'unico amministratore, dal Mac:
+
+```bash
+cd ~/StudioEMVAS && docker compose exec app npx tsx scripts/azzera-2fa.ts nome@studio.it
+```
+
+---
+
+## Limiti da conoscere
+
+- **Cloudflare vede passare il traffico.** I dati restano sul tuo Mac, ma quando qualcuno usa
+  l'applicazione da fuori le pagine attraversano i server di Cloudflare, che gestisce il collegamento
+  HTTPS. È un fornitore da valutare con chi ti segue per la privacy (di norma va indicato tra i
+  responsabili del trattamento). L'alternativa senza intermediari richiede un indirizzo IP pubblico
+  fisso e l'apertura di due porte sul router.
+- **Se cade la linea internet dello studio** l'applicazione non è raggiungibile da nessuno finché non
+  torna, nemmeno dai computer dello studio. I dati non corrono rischi.
+- **Dopo un riavvio serve una persona** che digiti la password sul Mac (vedi punto 2).
+- **Uno spegnimento brusco può, raramente, rovinare l'archivio.** Il gruppo di continuità serve a
+  evitarlo e il backup notturno a rimediare: nel caso peggiore si perde il lavoro della giornata.
+- **File singoli fino a 90 MB.** È il limite di Cloudflare nel piano gratuito; più file scelti
+  insieme vengono inviati a gruppi e non hanno questo problema.
+
+---
+
+## Riepilogo dei percorsi
+
+| Cosa | Dove |
+| --- | --- |
+| Applicazione | `~/StudioEMVAS` |
+| Configurazione e segreti | `~/StudioEMVAS/.env` |
+| Database | `~/StudioEMVAS/data/emvas.db` |
+| Documenti dei clienti | `~/StudioEMVAS/data/uploads` |
+| Backup sul Mac | `~/StudioEMVAS-backup` |
+| Registro dei backup | `~/Library/Logs/StudioEMVAS/backup.log` |
+| Programmazione del backup | `~/Library/LaunchAgents/tax.emvas.studio.backup.plist` |
+| Seconda copia | `/Volumes/BackupStudio/studio-emvas` sul NAS |

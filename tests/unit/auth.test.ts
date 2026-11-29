@@ -69,3 +69,23 @@ describe("secondo passo dell'accesso (verifica in due passaggi)", () => {
     assert.equal(destinazioneDopoAccesso("", "CLIENTE"), "/portale");
   });
 });
+
+describe("indirizzo del client dietro Cloudflare Tunnel", () => {
+  const intestazioni = (m: Record<string, string>) => ({ get: (n: string) => m[n] ?? null });
+
+  it("con Cloudflare dichiarato vale CF-Connecting-IP, non il primo valore di X-Forwarded-For", () => {
+    // il client dichiara 1.1.1.1, Cloudflare accoda quello vero e lo scrive in CF-Connecting-IP
+    const h = intestazioni({ "x-forwarded-for": "1.1.1.1, 203.0.113.7", "cf-connecting-ip": "203.0.113.7" });
+    assert.equal(clientIpFromHeaders(h, { PROXY_FIDATO: "cloudflare" }), "203.0.113.7");
+  });
+
+  it("senza Cloudflare dichiarato CF-Connecting-IP viene ignorato: lo potrebbe scrivere chiunque", () => {
+    const h = intestazioni({ "x-forwarded-for": "198.51.100.4", "cf-connecting-ip": "9.9.9.9" });
+    assert.equal(clientIpFromHeaders(h, {}), "198.51.100.4");
+  });
+
+  it("con Cloudflare dichiarato ma intestazione assente (prova dal server stesso) si ricade sulle altre", () => {
+    assert.equal(clientIpFromHeaders(intestazioni({ "x-real-ip": "127.0.0.1" }), { PROXY_FIDATO: "cloudflare" }), "127.0.0.1");
+    assert.equal(clientIpFromHeaders(intestazioni({}), { PROXY_FIDATO: "cloudflare" }), "sconosciuto");
+  });
+});

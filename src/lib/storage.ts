@@ -2,6 +2,7 @@ import "server-only";
 import { promises as fs, createReadStream } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { limitePerFileMb } from "@/lib/caricamento";
 import { slugifyFilename } from "@/lib/utils";
 
 export function getDataDir() {
@@ -13,8 +14,7 @@ export function getUploadsDir() {
 }
 
 export function getMaxUploadBytes() {
-  const mb = Number(process.env.MAX_UPLOAD_MB ?? 25);
-  return (Number.isFinite(mb) && mb > 0 ? mb : 25) * 1024 * 1024;
+  return limitePerFileMb(process.env.MAX_UPLOAD_MB, process.env.PROXY_FIDATO) * 1024 * 1024;
 }
 
 const BLOCKED_EXTENSIONS = new Set([".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".ps1", ".sh", ".js", ".vbs", ".jar"]);

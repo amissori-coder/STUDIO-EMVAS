@@ -1,4 +1,5 @@
 // Tipi e helper puri del modulo documenti (utilizzabili sia lato server sia lato client).
+import { MAX_BYTES_PER_REQUEST } from "@/lib/caricamento";
 
 /** Estensioni ammesse per l'upload dal portale e dallo staff (input accept). */
 export const UPLOAD_ACCEPT = [
@@ -174,6 +175,30 @@ export function buildFolderTree(folders: FolderDto[]): FolderNode[] {
 /** Numero totale di documenti in una cartella e nelle sue sottocartelle. */
 export function countDeep(node: FolderNode): number {
   return node.count + node.children.reduce((s, c) => s + countDeep(c), 0);
+}
+
+// Dimensione massima di una singola richiesta: definita in lib/caricamento.ts, usata anche dal server.
+export { MAX_BYTES_PER_REQUEST };
+
+/**
+ * Divide i file in lotti consecutivi, ognuno entro `maxBytes`. L'ordine resta quello scelto; un file che
+ * da solo supera il limite forma un lotto a sé (lo rifiuterà il server, con il suo messaggio).
+ */
+export function suddividiInLotti<T extends { size: number }>(files: T[], maxBytes = MAX_BYTES_PER_REQUEST): T[][] {
+  const lotti: T[][] = [];
+  let corrente: T[] = [];
+  let peso = 0;
+  for (const f of files) {
+    if (corrente.length > 0 && peso + f.size > maxBytes) {
+      lotti.push(corrente);
+      corrente = [];
+      peso = 0;
+    }
+    corrente.push(f);
+    peso += f.size;
+  }
+  if (corrente.length > 0) lotti.push(corrente);
+  return lotti;
 }
 
 /** Risposta della POST /api/documenti/upload */

@@ -65,7 +65,10 @@ src/lib/
                        verifica in due passaggi è attiva
   auth/verifica-codice.ts verificaCodiceUtente: codice dell'app (rifiuta i passi già usati, totpUltimoPasso) o di recupero,
                        consumati in modo atomico
-  auth/rate-limit.ts   checkRateLimit/recordAttempt/resetRateLimit (login: 10 tentativi per email, 50 per IP ogni 15 minuti)
+  auth/rate-limit.ts   checkRateLimit/recordAttempt/resetRateLimit (login: 10 tentativi per email, 50 per IP ogni 15 minuti);
+                       clientIpFromHeaders: X-Forwarded-For, oppure CF-Connecting-IP solo con PROXY_FIDATO=cloudflare
+  caricamento.ts       (puro, anche lato browser) MAX_BYTES_PER_REQUEST e limitePerFileMb: dietro Cloudflare un file
+                       non supera i 90 MB, qualunque sia MAX_UPLOAD_MB
   html-sanitize.ts     sanitizeHtml a tokenizer (allowlist tag/attributi/schemi) usato per l'HTML delle email
   auth/google.ts       OAuth Google (buildGoogleAuthUrl, exchangeCodeForTokens, refreshAccessToken, isGoogleConfigured)
   gmail-parse.ts       parsing puro dei messaggi Gmail (parseAddress, parseGmailMessage, sanitizeEmailHtml) - testabile
@@ -162,6 +165,26 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
   chi segna "già avvisato" deve verificare che qualcuno sia stato davvero raggiunto, e ricadere sul
   referente del cliente e poi sugli amministratori.
 - Cartelle documenti: alla creazione di un cliente si creano le `CARTELLE_DEFAULT`.
+- Caricamento documenti: il browser divide i file scelti in più richieste, ognuna entro
+  `MAX_BYTES_PER_REQUEST` (`suddividiInLotti`). Non tornare a un'unica richiesta: un proxy davanti
+  all'applicazione può rifiutarla (Cloudflare oltre i 100 MB).
+
+## Deploy
+Due varianti, stesso `Dockerfile` e stessi script in `deploy/`:
+- **Server Linux** (`docker-compose.yml`): applicazione + Caddy, che gestisce HTTPS e le intestazioni di
+  sicurezza. Guida: `docs/INSTALLAZIONE.md`. `deploy/prepara-server.sh` programma il backup con cron.
+- **Mac in studio** (`docker-compose.tunnel.yml`, attivato da `COMPOSE_FILE` nel `.env`): applicazione +
+  `cloudflared`, senza porte aperte. Guida: `docs/INSTALLAZIONE-MAC.md`. `deploy/mac/prepara-mac.sh`
+  programma il backup con launchd. Il file compose imposta `PROXY_FIDATO=cloudflare`, e con quello
+  l'applicazione legge l'indirizzo del visitatore da `CF-Connecting-IP`, aggiunge da sé le intestazioni
+  di sicurezza in `src/proxy.ts` (non c'è Caddy) e limita ogni file a 90 MB. Non impostare
+  `PROXY_FIDATO` se davanti non c'è davvero Cloudflare: quell'intestazione sarebbe falsificabile.
+
+Gli script di `deploy/` devono funzionare sia su Linux sia su macOS (bash 3.2, strumenti BSD): le
+differenze stanno in `deploy/comune.sh`. Su macOS `backup.sh` non legge il database dal Mac mentre
+l'applicazione scrive (i blocchi di SQLite non attraversano la macchina virtuale di Docker): la copia
+la fa l'applicazione con `scripts/copia-database.ts` (`VACUUM INTO`). `COPIA_NAS` aggiunge una seconda
+copia, su una cartella che deve contenere il contrassegno `.studio-emvas-nas`.
 
 ## Comandi
 ```

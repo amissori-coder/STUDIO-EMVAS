@@ -1,14 +1,15 @@
 #!/bin/bash
 # Ripristino di Studio EMVAS da un backup prodotto da deploy/backup.sh.
-# Uso: deploy/ripristina.sh /var/backups/studio-emvas/database/emvas-20260907-0300.db.gz
+# Uso: deploy/ripristina.sh <cartella dei backup>/database/emvas-20260907-0300.db.gz
+# Senza argomenti elenca le copie disponibili.
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/opt/studio-emvas}"
+APP_DIR="${APP_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 # shellcheck source=deploy/comune.sh
 source "$(dirname "$0")/comune.sh"
 
 ARCHIVIO="${1:-}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/studio-emvas}"
+BACKUP_DIR="$(cartella_backup)"
 
 if [ -z "$ARCHIVIO" ] || [ ! -f "$ARCHIVIO" ]; then
   echo "Uso: $0 <file-backup-database.db.gz>" >&2
@@ -38,7 +39,7 @@ gunzip -c "$ARCHIVIO" > data/emvas.db
 # I documenti tornano nella cartella che l'applicazione usa davvero (UPLOADS_PATH se impostata),
 # senza cancellare nulla di quello che c'è già.
 DESTINAZIONE="$(cartella_documenti)"
-NEL_BACKUP="$(find "$BACKUP_DIR/documenti" -type f 2>/dev/null | wc -l)"
+NEL_BACKUP="$(find "$BACKUP_DIR/documenti" -type f 2>/dev/null | conta_righe)"
 if [ "$NEL_BACKUP" -gt 0 ]; then
   echo "[ripristino] ripristino di $(plurale "$NEL_BACKUP" documento documenti) in $DESTINAZIONE"
   mkdir -p "$DESTINAZIONE"

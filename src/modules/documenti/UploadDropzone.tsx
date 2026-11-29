@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { Textarea } from "@/components/ui/Input";
 import { cn, formatBytes } from "@/lib/utils";
-import { hasBlockedExtension, MAX_FILES_PER_UPLOAD, UPLOAD_ACCEPT, type DocumentDto, type UploadResponse } from "./shared";
+import { hasBlockedExtension, MAX_FILES_PER_UPLOAD, suddividiInLotti, UPLOAD_ACCEPT, type DocumentDto, type UploadResponse } from "./shared";
 
 export interface UploadDropzoneProps {
   clientId: string;
@@ -63,7 +63,7 @@ function uploadWithProgress(body: FormData, onProgress: (pct: number) => void) {
 
 /**
  * Area di caricamento riutilizzabile: selezione multipla, trascinamento (desktop), fotocamera (mobile),
- * nota facoltativa, avanzamento. Invia una POST multipart a /api/documenti/upload.
+ * nota facoltativa, avanzamento. Invia una o più POST multipart a /api/documenti/upload.
  */
 export function UploadDropzone({
   clientId,
@@ -137,36 +137,62 @@ export function UploadDropzone({
     setStatus("uploading");
     setProgress(0);
     setMessage(null);
-    const body = new FormData();
-    body.set("clientId", clientId);
-    if (folderId) body.set("folderId", folderId);
-    if (note.trim()) body.set("note", note.trim());
-    for (const f of files) body.append("files", f, f.name);
-    try {
-      const { status: httpStatus, json } = await uploadWithProgress(body, setProgress);
-      if (httpStatus >= 200 && httpStatus < 300 && json.ok && json.documenti) {
-        const n = json.documenti.length;
-        const falliti = json.falliti ?? [];
-        if (falliti.length > 0) {
-          // Caricamento parziale: restano in elenco solo i file non salvati, per riprovare.
-          setStatus("partial");
-          setMessage(`${n === 1 ? "1 documento caricato" : `${n} documenti caricati`}, ma non è stato possibile salvare: ${falliti.join(", ")}. Riprova con «Carica».`);
-          setFiles((prev) => prev.filter((f) => falliti.includes(f.name)));
+    // Più richieste, ognuna sotto il limite accettato dai proxy (vedi suddividiInLotti): per pochi file
+    // leggeri resta una richiesta sola, come prima.
+    const lotti = suddividiInLotti(files);
+    const totaleByte = files.reduce((s, f) => s + f.size, 0) || 1;
+    const caricati: DocumentDto[] = [];
+    const nonSalvati: string[] = [];
+    let inviati = 0;
+    let errore: string | null = null;
+
+    for (const [i, lotto] of lotti.entries()) {
+      const pesoLotto = lotto.reduce((s, f) => s + f.size, 0);
+      const body = new FormData();
+      body.set("clientId", clientId);
+      if (folderId) body.set("folderId", folderId);
+      if (note.trim()) body.set("note", note.trim());
+      for (const f of lotto) body.append("files", f, f.name);
+      try {
+        const { status: httpStatus, json } = await uploadWithProgress(body, (pct) => setProgress(Math.min(99, Math.round(((inviati + (pesoLotto * pct) / 100) / totaleByte) * 100))));
+        if (httpStatus >= 200 && httpStatus < 300 && json.ok && json.documenti) {
+          caricati.push(...json.documenti);
+          nonSalvati.push(...(json.falliti ?? []));
         } else {
-          setStatus("done");
-          setMessage(n === 1 ? "Documento caricato correttamente." : `${n} documenti caricati correttamente.`);
-          setFiles([]);
-          setNote("");
+          errore = json.error ?? (httpStatus === 413 ? "File troppo grande." : "Caricamento non riuscito. Riprova.");
         }
-        onDone?.(json.documenti);
-      } else {
-        setStatus("error");
-        setMessage(json.error ?? (httpStatus === 413 ? "File troppo grande." : "Caricamento non riuscito. Riprova."));
+      } catch (e) {
+        errore = (e as Error).message || "Caricamento non riuscito. Riprova.";
       }
-    } catch (e) {
-      setStatus("error");
-      setMessage((e as Error).message || "Caricamento non riuscito. Riprova.");
+      if (errore) {
+        // i file di questo lotto e dei successivi non sono partiti: restano in elenco
+        for (const f of lotti.slice(i).flat()) nonSalvati.push(f.name);
+        break;
+      }
+      inviati += pesoLotto;
     }
+
+    setProgress(100);
+    const n = caricati.length;
+    if (n === 0) {
+      setStatus("error");
+      setMessage(errore ?? "Caricamento non riuscito. Riprova.");
+      return;
+    }
+    if (nonSalvati.length > 0) {
+      // Caricamento parziale: restano in elenco solo i file non salvati, per riprovare.
+      setStatus("partial");
+      setMessage(
+        `${n === 1 ? "1 documento caricato" : `${n} documenti caricati`}, ma non è stato possibile salvare: ${nonSalvati.join(", ")}.${errore ? ` ${errore}` : ""} Riprova con «Carica».`,
+      );
+      setFiles((prev) => prev.filter((f) => nonSalvati.includes(f.name)));
+    } else {
+      setStatus("done");
+      setMessage(n === 1 ? "Documento caricato correttamente." : `${n} documenti caricati correttamente.`);
+      setFiles([]);
+      setNote("");
+    }
+    onDone?.(caricati);
   }
 
   const total = files.reduce((s, f) => s + f.size, 0);

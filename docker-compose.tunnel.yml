@@ -1,0 +1,29 @@
+# Variante senza porte aperte: l'applicazione è raggiunta da internet attraverso Cloudflare Tunnel.
+# È quella da usare su un Mac in studio (vedi docs/INSTALLAZIONE-MAC.md) o dietro un router che non
+# si vuole configurare. Per attivarla basta una riga nel file .env:
+#
+#   COMPOSE_FILE=docker-compose.tunnel.yml
+#
+# Da quel momento ogni comando «docker compose ...» e gli script in deploy/ usano questo file.
+# Richiede nel .env anche: DOMINIO, APP_URL=https://$DOMINIO e TUNNEL_TOKEN (lo fornisce Cloudflare).
+# Nel pannello di Cloudflare il tunnel va puntato al servizio  http://app:3000
+services:
+  app:
+    extends:
+      file: docker-compose.yml
+      service: app
+    environment:
+      # Dice all'applicazione che davanti c'è Cloudflare: l'indirizzo di chi si collega si legge da
+      # CF-Connecting-IP e le intestazioni di sicurezza le aggiunge l'applicazione (non c'è Caddy).
+      PROXY_FIDATO: cloudflare
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: studio-emvas-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Imposta TUNNEL_TOKEN nel file .env (lo fornisce Cloudflare alla creazione del tunnel)}
+      TZ: ${TZ:-Europe/Rome}
+    depends_on:
+      - app

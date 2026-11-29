@@ -94,6 +94,14 @@ Backup notturno del database e dei documenti: `deploy/backup.sh`, installato nel
 `deploy/prepara-server.sh`. Ripristino: `deploy/ripristina.sh <file-di-backup>`.
 Il database e i documenti stanno nella cartella `./data`, oppure in `UPLOADS_PATH` per i documenti.
 
+### Su un Mac in studio, senza porte aperte
+
+Guida: [`docs/INSTALLAZIONE-MAC.md`](docs/INSTALLAZIONE-MAC.md). Con `COMPOSE_FILE=docker-compose.tunnel.yml`
+e `TUNNEL_TOKEN` nel `.env`, al posto del reverse proxy parte un collegamento Cloudflare Tunnel: nessuna
+porta da aprire sul router, certificato gestito da Cloudflare. `deploy/mac/prepara-mac.sh` programma il
+backup notturno con launchd; `COPIA_NAS` aggiunge una seconda copia su un NAS. Gli script `backup.sh`,
+`ripristina.sh` e `verifica.sh` sono gli stessi e riconoscono da soli Linux e macOS.
+
 ## Comandi utili
 
 ```bash
