@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { notify, notifyAdmins, notifyMany } from "@/lib/notifications";
 import { syncAllGoogleAccounts } from "@/lib/gmail";
+import { sincronizzaWorkspace } from "@/lib/google/periodico";
 import { RUOLI_STAFF, STATI_TASK_APERTI } from "@/lib/constants";
 import { addDays, daysUntil, endOfDayLocal, formatDate, startOfDayLocal } from "@/lib/utils";
 import { eseguiRegistrato } from "@/lib/cron/registro";
@@ -152,5 +153,15 @@ export function giornalieriRegistrati(origine: OrigineJob) {
 
 /** Importazione della posta di tutte le caselle passando dal registro delle esecuzioni (con lucchetto). */
 export function postaRegistrata(origine: OrigineJob) {
-  return eseguiRegistrato("gmail", origine, syncAllGoogleAccounts, esitoPosta);
+  return eseguiRegistrato(
+    "gmail",
+    origine,
+    async () => {
+      const risultati = await syncAllGoogleAccounts();
+      // calendari, contatti e archivio su Drive: esito registrato servizio per servizio, mai bloccante
+      await sincronizzaWorkspace();
+      return risultati;
+    },
+    esitoPosta,
+  );
 }

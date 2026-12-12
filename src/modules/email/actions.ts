@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { emailVisibile } from "./visibilita";
+import { haServizio } from "@/lib/google/servizi";
 import { AuthError, requireStaffAction } from "@/lib/auth/guards";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notifications";
@@ -44,8 +45,8 @@ export async function syncNowAction(): Promise<ActionResult> {
       if (!r.eseguito) return { error: r.motivo };
       results = Object.values(r.risultato);
     } else {
-      const account = await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { id: true } });
-      if (!account) return { error: "Non hai una casella Gmail collegata: collegala dalle Impostazioni." };
+      const account = await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { id: true, scope: true } });
+      if (!account || !haServizio(account.scope, "gmail")) return { error: "Non hai una casella Gmail collegata: collegala dalle Impostazioni." };
       results = [await syncGoogleAccount(account.id)];
     }
     revalidatePath("/email");

@@ -11,6 +11,8 @@ import { riepilogoSincronizzazione } from "@/lib/gmail-regole";
 import { giornalieriRegistrati, type eseguiJobGiornalieri as eseguiJobGiornalieriTipo } from "@/lib/cron/jobs";
 import { isPushConfigured, notify, sendPushToUser } from "@/lib/notifications";
 import { COLORI_UTENTE } from "@/lib/constants";
+import { haServizio } from "@/lib/google/servizi";
+import { disattivaServizioAction } from "@/modules/google/actions";
 
 export interface ImpostazioniState {
   error?: string;
@@ -127,8 +129,8 @@ export async function updateNotificationPrefsAction(_prev: ImpostazioniState, fo
 export async function syncGmailAction(): Promise<ImpostazioniState> {
   try {
     const user = await requireStaffAction();
-    const account = await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { id: true } });
-    if (!account) return { error: "Nessun account Gmail collegato." };
+    const account = await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { id: true, scope: true } });
+    if (!account || !haServizio(account.scope, "gmail")) return { error: "Nessun account Gmail collegato." };
     const r = await syncGoogleAccount(account.id);
     revalidateImpostazioni();
     revalidatePath("/email");
@@ -140,20 +142,9 @@ export async function syncGmailAction(): Promise<ImpostazioniState> {
   }
 }
 
+/** Scollega la lettura di Gmail (e l'invio, che ne dipende). Gli altri servizi Google restano attivi. */
 export async function disconnectGmailAction(): Promise<ImpostazioniState> {
-  try {
-    const user = await requireStaffAction();
-    const account = await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { id: true, googleEmail: true, _count: { select: { emails: true } } } });
-    if (!account) return { error: "Nessun account Gmail collegato." };
-    await prisma.googleAccount.delete({ where: { id: account.id } });
-    await audit({ userId: user.id, azione: "GMAIL_SCOLLEGATO", entita: "GoogleAccount", entitaId: account.id, dettagli: { googleEmail: account.googleEmail, emailRimosse: account._count.emails } });
-    revalidateImpostazioni();
-    revalidatePath("/email");
-    revalidatePath("/", "layout");
-    return { ok: true, message: `Account ${account.googleEmail} scollegato. Rimosse ${account._count.emails} email importate.`, nonce: Date.now() };
-  } catch (e) {
-    return { error: errorMessage(e, "Errore durante lo scollegamento dell'account.") };
-  }
+  return disattivaServizioAction("gmail");
 }
 
 // ---------------------------------------------------------------------------

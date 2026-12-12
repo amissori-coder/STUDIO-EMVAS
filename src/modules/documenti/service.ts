@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { cestinaSuDrive } from "@/lib/google/drive";
 import { canAccessClient, isStaff, type CurrentUser } from "@/lib/auth/guards";
 import { audit } from "@/lib/audit";
 import { deleteUpload } from "@/lib/storage";
@@ -113,7 +114,10 @@ export async function canUserDeleteDocument(user: CurrentUser, doc: { clientId: 
 
 /** Elimina file e riga del documento, registrando l'audit. Non verifica i permessi. */
 export async function removeDocument(user: CurrentUser, doc: { id: string; clientId: string; nome: string; storagePath: string; folderId: string | null; daCliente: boolean }) {
+  const copia = await prisma.document.findUnique({ where: { id: doc.id }, select: { driveFileId: true } });
   await prisma.document.delete({ where: { id: doc.id } });
+  // la copia nell'archivio Google Drive segue l'originale (nel cestino di Drive; non blocca l'eliminazione)
+  await cestinaSuDrive(copia?.driveFileId);
   await deleteUpload(doc.storagePath).catch((e) => console.error("[documenti] eliminazione file fallita:", e));
   await audit({
     userId: user.id,

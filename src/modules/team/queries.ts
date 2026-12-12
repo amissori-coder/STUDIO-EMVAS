@@ -1,4 +1,5 @@
 import "server-only";
+import { haServizio } from "@/lib/google/servizi";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { RUOLI_STAFF, STATI_TASK_APERTI } from "@/lib/constants";
@@ -42,7 +43,7 @@ export async function listStaff(): Promise<StaffRow[]> {
   const [users, aperte, scadute, assenze, referenze] = await Promise.all([
     prisma.user.findMany({
       where: { ruolo: { in: RUOLI_STAFF } },
-      include: { googleAccount: { select: { googleEmail: true } } },
+      include: { googleAccount: { select: { googleEmail: true, scope: true } } },
       orderBy: [{ attivo: "desc" }, { ruolo: "asc" }, { nome: "asc" }],
     }),
     prisma.task.groupBy({ by: ["assigneeId"], where: { stato: { in: STATI_TASK_APERTI }, assigneeId: { not: null } }, _count: { _all: true } }),
@@ -72,8 +73,9 @@ export async function listStaff(): Promise<StaffRow[]> {
     colore: u.colore,
     telefono: u.telefono,
     attivo: u.attivo,
-    hasGoogle: !!u.googleAccount,
-    googleEmail: u.googleAccount?.googleEmail ?? null,
+    // «Gmail collegato» vale solo se è attiva la lettura della posta (un account può avere solo calendario o contatti)
+    hasGoogle: haServizio(u.googleAccount?.scope, "gmail"),
+    googleEmail: haServizio(u.googleAccount?.scope, "gmail") ? (u.googleAccount?.googleEmail ?? null) : null,
     lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
     lastLoginLabel: u.lastLoginAt ? `Ultimo accesso ${formatRelative(u.lastLoginAt)}` : "Non ha ancora effettuato l'accesso",
     createdAt: u.createdAt.toISOString(),

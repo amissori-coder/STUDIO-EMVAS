@@ -1,14 +1,10 @@
 import "server-only";
 
-export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-export const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+import { indirizzoApi } from "@/lib/google/indirizzi";
+import { SCOPE_IDENTITA, scopePerServizi, type ServizioGoogle } from "@/lib/google/servizi";
 
-/** Accesso con Google: solo l'identità. Non deve MAI chiedere la posta. */
-export const LOGIN_SCOPES = ["openid", "email", "profile"];
-
-/** «Collega Gmail» da Impostazioni: identità più lettura della casella. */
-export const GMAIL_SCOPES = [...LOGIN_SCOPES, "https://www.googleapis.com/auth/gmail.readonly"];
+/** Accesso con Google: solo l'identità. Non deve MAI chiedere la posta né altri servizi. */
+export const LOGIN_SCOPES = SCOPE_IDENTITA;
 
 export function isGoogleConfigured() {
   return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -21,17 +17,18 @@ export function getRedirectUri() {
 
 /**
  * Indirizzo della schermata di Google. Con mode "login" chiede soltanto l'identità: premere «Accedi con
- * Google» non deve collegare la casella, che verrebbe importata e resa visibile allo studio senza che
- * l'utente l'abbia scelto. La casella si collega solo con mode "connect", da Impostazioni.
+ * Google» non deve collegare nessun servizio. I servizi (posta, calendario, contatti, Drive) si attivano
+ * solo con mode "connect", da Impostazioni, e si chiedono solo i permessi dei servizi indicati: quelli
+ * già attivi più quello che l'utente sta attivando.
  */
-export function buildGoogleAuthUrl(state: string, opts: { mode: "login" | "connect"; loginHint?: string }) {
+export function buildGoogleAuthUrl(state: string, opts: { mode: "login" | "connect"; loginHint?: string; servizi?: readonly ServizioGoogle[] }) {
   const collega = opts.mode === "connect";
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID ?? "",
     redirect_uri: getRedirectUri(),
     response_type: "code",
-    scope: (collega ? GMAIL_SCOPES : LOGIN_SCOPES).join(" "),
-    // il token di rinnovo serve solo per leggere la posta quando l'utente non c'è
+    scope: (collega ? scopePerServizi(opts.servizi ?? []) : LOGIN_SCOPES).join(" "),
+    // il token di rinnovo serve solo per lavorare quando l'utente non c'è
     access_type: collega ? "offline" : "online",
     prompt: collega ? "consent" : "select_account",
     include_granted_scopes: "false",
@@ -39,7 +36,7 @@ export function buildGoogleAuthUrl(state: string, opts: { mode: "login" | "conne
   });
   if (opts.loginHint) params.set("login_hint", opts.loginHint);
   if (process.env.GOOGLE_ALLOWED_DOMAIN) params.set("hd", process.env.GOOGLE_ALLOWED_DOMAIN);
-  return `${GOOGLE_AUTH_URL}?${params.toString()}`;
+  return `${indirizzoApi("auth")}?${params.toString()}`;
 }
 
 export interface GoogleTokens {
@@ -52,7 +49,7 @@ export interface GoogleTokens {
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<GoogleTokens> {
-  const res = await fetch(GOOGLE_TOKEN_URL, {
+  const res = await fetch(indirizzoApi("token"), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -70,7 +67,7 @@ export async function exchangeCodeForTokens(code: string): Promise<GoogleTokens>
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<GoogleTokens> {
-  const res = await fetch(GOOGLE_TOKEN_URL, {
+  const res = await fetch(indirizzoApi("token"), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -96,7 +93,7 @@ export interface GoogleUserInfo {
 }
 
 export async function fetchGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {
-  const res = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const res = await fetch(indirizzoApi("userinfo"), { headers: { Authorization: `Bearer ${accessToken}` } });
   if (!res.ok) throw new Error(`Lettura profilo Google fallita: ${res.status}`);
   return (await res.json()) as GoogleUserInfo;
 }

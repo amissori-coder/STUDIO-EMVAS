@@ -18,8 +18,10 @@ import {
 
 export * from "@/lib/gmail-parse";
 import type { GoogleAccount } from "@prisma/client";
+import { indirizzoApi } from "@/lib/google/indirizzi";
+import { SCOPE_SERVIZIO } from "@/lib/google/servizi";
 
-const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
+const gmailApi = () => `${indirizzoApi("gmail")}/users/me`;
 
 export class GmailError extends Error {
   status: number;
@@ -52,7 +54,7 @@ export async function getValidAccessToken(account: GoogleAccount): Promise<strin
 
 async function gmailFetch<T>(account: GoogleAccount, path: string, init?: RequestInit): Promise<T> {
   const token = await getValidAccessToken(account);
-  const res = await fetch(`${GMAIL_API}${path}`, {
+  const res = await fetch(`${gmailApi()}${path}`, {
     ...init,
     headers: { ...(init?.headers ?? {}), Authorization: `Bearer ${token}` },
   });
@@ -292,7 +294,8 @@ async function avvisaEmailCliente(clientId: string, emailId: string, oggetto: st
 
 /** Sincronizza tutti gli account Gmail collegati. */
 export async function syncAllGoogleAccounts() {
-  const accounts = await prisma.googleAccount.findMany({ select: { id: true } });
+  // solo chi ha attivato la lettura della posta: un account può avere soltanto calendario o contatti
+  const accounts = await prisma.googleAccount.findMany({ where: { scope: { contains: SCOPE_SERVIZIO.gmail } }, select: { id: true } });
   const results: Record<string, SyncResult> = {};
   for (const a of accounts) results[a.id] = await syncGoogleAccount(a.id, "CRON");
   return results;

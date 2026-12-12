@@ -97,6 +97,12 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   EMAIL_SYNC: { label: "Posta sincronizzata a mano", gruppo: "email", colore: "slate" },
   GMAIL_COLLEGATO: { label: "Casella Gmail collegata", gruppo: "email", colore: "green" },
   GMAIL_SCOLLEGATO: { label: "Casella Gmail scollegata", gruppo: "email", colore: "orange" },
+  EMAIL_INVIATA: { label: "Email inviata dalla piattaforma", gruppo: "email", colore: "blue" },
+  GOOGLE_SERVIZIO_ATTIVATO: { label: "Servizio Google attivato", gruppo: "sistema", colore: "green" },
+  GOOGLE_SERVIZIO_DISATTIVATO: { label: "Servizio Google disattivato", gruppo: "sistema", colore: "orange" },
+  DRIVE_ARCHIVIO_ATTIVATO: { label: "Archivio su Google Drive attivato", gruppo: "sistema", colore: "green" },
+  DRIVE_ARCHIVIO_CONDIVISO: { label: "Archivio su Google Drive condiviso con il team", gruppo: "sistema", colore: "slate" },
+  APPUNTAMENTO_CREATO: { label: "Appuntamento creato in Google Calendar", gruppo: "clienti", colore: "blue" },
 
   // Collaboratori e assenze
   COLLABORATORE_CREATO: { label: "Collaboratore inserito", gruppo: "collaboratori", colore: "green" },

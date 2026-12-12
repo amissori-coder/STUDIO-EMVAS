@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { SCOPE_SERVIZIO } from "@/lib/google/servizi";
 import { emailVisibile } from "./visibilita";
 import { safeJsonParse } from "@/lib/utils";
 import type { ParsedAttachment } from "@/lib/gmail";
@@ -113,6 +114,8 @@ export async function listEmails(f: EmailListFilters, userId: string) {
 
 export async function listGoogleAccounts() {
   return prisma.googleAccount.findMany({
+    // solo le caselle con la lettura della posta attiva
+    where: { scope: { contains: SCOPE_SERVIZIO.gmail } },
     select: { id: true, googleEmail: true, lastSyncAt: true, syncError: true, userId: true, user: { select: { nome: true } } },
     orderBy: { googleEmail: "asc" },
   });

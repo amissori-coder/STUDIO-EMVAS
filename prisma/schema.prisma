@@ -66,10 +66,35 @@ model GoogleAccount {
   historyId    String?
   lastSyncAt   DateTime?
   syncError    String?
+  // Google Calendar: calendario dedicato alle scadenze dell'utente
+  calendarId     String?
+  calendarSyncAt DateTime?
+  calendarError  String?
+  // Google Contatti: gruppo (etichetta) con i clienti dello studio
+  contactGroup   String?
+  contactsSyncAt DateTime?
+  contactsError  String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   emails EmailMessage[]
+  links  GoogleLink[]
+}
+
+/// Corrispondenza fra un dato della piattaforma e l'oggetto creato su Google per conto di un utente
+/// (evento di calendario, contatto). `hash` dice se il contenuto è cambiato dall'ultima scrittura.
+model GoogleLink {
+  id        String        @id @default(cuid())
+  accountId String
+  account   GoogleAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  tipo      String // EVENTO | CONTATTO
+  chiave    String // es. task:<id>, client:<id>, contact:<id>
+  googleId  String
+  hash      String
+  updatedAt DateTime      @updatedAt
+
+  @@unique([accountId, tipo, chiave])
+  @@index([accountId, tipo])
 }
 
 // ---------------------------------------------------------------------------
@@ -97,6 +122,7 @@ model Client {
   attivo         Boolean  @default(true)
   referenteId    String?
   referente      User?    @relation("ClientReferente", fields: [referenteId], references: [id], onDelete: SetNull)
+  driveFolderId String? // cartella del cliente nell'archivio Google Drive dello studio
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -356,6 +382,7 @@ model DocumentFolder {
   visibileCliente    Boolean          @default(true)
   clientePuoCaricare Boolean          @default(true)
   ordine             Int              @default(0)
+  driveFolderId      String?
   createdAt          DateTime         @default(now())
 
   documenti Document[]
@@ -381,6 +408,8 @@ model Document {
   email        EmailMessage?   @relation(fields: [emailId], references: [id], onDelete: SetNull)
   taskId       String?
   task         Task?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  driveFileId  String? // copia nell'archivio Google Drive
+  driveError   String?
   createdAt    DateTime        @default(now())
 
   chatMessages ChatMessage[]

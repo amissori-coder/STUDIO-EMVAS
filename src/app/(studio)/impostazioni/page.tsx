@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bell, ExternalLink, KeyRound, Mail, Server, ShieldCheck, Smartphone, UserRound } from "lucide-react";
+import { Bell, Blocks, ExternalLink, KeyRound, Mail, Server, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/guards";
 import { isGoogleConfigured } from "@/lib/auth/google";
@@ -13,6 +13,9 @@ import { ProfileForm } from "@/modules/impostazioni/ProfileForm";
 import { PasswordForm } from "@/modules/impostazioni/PasswordForm";
 import { NotificationPrefsForm } from "@/modules/impostazioni/NotificationPrefsForm";
 import { GmailCard, type GmailStatus } from "@/modules/impostazioni/GmailCard";
+import { GoogleWorkspaceCard, type StatoArchivioVista, type StatoServizio } from "@/modules/google/GoogleWorkspaceCard";
+import { INFO_SERVIZI, haServizio, leggiServizi } from "@/lib/google/servizi";
+import { linkCartellaDrive, statoArchivio } from "@/lib/google/drive";
 import { SystemCard } from "@/modules/impostazioni/SystemCard";
 import { statoJob } from "@/lib/cron/registro";
 import { pianificatoreInternoAttivo } from "@/lib/cron/stato";
@@ -52,10 +55,38 @@ export default async function ImpostazioniPage(props: PageProps<"/impostazioni">
       totpSecret: true,
       totpConfermato: true,
       totpRecupero: true,
-      googleAccount: { select: { googleEmail: true, lastSyncAt: true, syncError: true, historyId: true, refreshToken: true, _count: { select: { emails: true } } } },
+      googleAccount: {
+        select: { id: true, googleEmail: true, scope: true, lastSyncAt: true, syncError: true, historyId: true, refreshToken: true, calendarSyncAt: true, calendarError: true, contactsSyncAt: true, contactsError: true, _count: { select: { emails: true } } },
+      },
     },
   });
-  const gmail: GmailStatus | null = db?.googleAccount
+  const scope = db?.googleAccount?.scope;
+  const ga = db?.googleAccount ?? null;
+  const archivio = googleConfigured ? await statoArchivio() : null;
+  const servizi: StatoServizio[] = INFO_SERVIZI.filter((i) => i.chiave !== "gmail" && (!i.soloAdmin || isAdmin)).map((i) => ({
+    chiave: i.chiave,
+    nome: i.nome,
+    descrizione: i.descrizione,
+    permesso: i.permesso,
+    attivo: haServizio(scope, i.chiave),
+    ultima: i.chiave === "calendario" && ga?.calendarSyncAt ? formatRelative(ga.calendarSyncAt) : i.chiave === "contatti" && ga?.contactsSyncAt ? formatRelative(ga.contactsSyncAt) : null,
+    errore: i.chiave === "calendario" ? (ga?.calendarError ?? null) : i.chiave === "contatti" ? (ga?.contactsError ?? null) : null,
+  }));
+  const archivioVista: StatoArchivioVista | null = archivio
+    ? {
+        attivo: archivio.attivo,
+        mio: !!ga && archivio.accountId === ga.id,
+        proprietario: archivio.proprietario,
+        link: archivio.radice && isAdmin ? linkCartellaDrive(archivio.radice) : null,
+        copiati: archivio.copiati,
+        daCopiare: archivio.daCopiare,
+        ultima: archivio.ultimaSincronizzazione ? formatRelative(archivio.ultimaSincronizzazione) : null,
+        errore: archivio.errore,
+      }
+    : null;
+  const attivati = messaggio === "google-attivato" ? leggiServizi(str(sp.servizi)).map((k) => INFO_SERVIZI.find((i) => i.chiave === k)?.nome ?? k) : [];
+
+  const gmail: GmailStatus | null = db?.googleAccount && haServizio(scope, "gmail")
     ? {
         googleEmail: db.googleAccount.googleEmail,
         lastSyncLabel: db.googleAccount.lastSyncAt ? formatRelative(db.googleAccount.lastSyncAt) : "Mai eseguita",
@@ -137,6 +168,22 @@ export default async function ImpostazioniPage(props: PageProps<"/impostazioni">
                   </span>
                 </p>
               </div>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card id="google" className="scroll-mt-20 xl:col-span-2">
+          <CardHeader
+            title={<SectionTitle icon={Blocks}>Google Workspace</SectionTitle>}
+            description="Calendar, Meet, Contatti, Drive e invio da Gmail: i servizi Google dello studio dentro la piattaforma."
+          />
+          <CardBody>
+            {googleConfigured ? (
+              <GoogleWorkspaceCard account={ga?.googleEmail ?? null} servizi={servizi} archivio={archivioVista} attivati={attivati} />
+            ) : (
+              <Alert kind="info" title="Integrazione Google non configurata">
+                I servizi Google si attivano dopo che l&apos;amministratore ha impostato le credenziali Google sul server (vedi la scheda Gmail qui accanto).
+              </Alert>
             )}
           </CardBody>
         </Card>

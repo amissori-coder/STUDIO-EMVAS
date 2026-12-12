@@ -17,6 +17,13 @@ import { AnagraficaTab } from "@/modules/clienti/AnagraficaTab";
 import { ClientBadges } from "@/modules/clienti/ClientBadges";
 import { deleteClientAction, setClientArchivedAction } from "@/modules/clienti/actions";
 import { getClientOrNotFound } from "@/modules/clienti/queries";
+import { prisma } from "@/lib/db";
+import { isGoogleConfigured } from "@/lib/auth/google";
+import { haServizio } from "@/lib/google/servizi";
+import { toDateInputValue } from "@/lib/utils";
+import { AppuntamentoButton } from "@/modules/google/AppuntamentoButton";
+import { ScriviEmailButton } from "@/modules/google/ScriviEmailButton";
+import { ProssimiAppuntamenti } from "@/modules/google/ProssimiAppuntamenti";
 
 const TABS = ["anagrafica", "attivita", "email", "chat", "documenti"] as const;
 type Tab = (typeof TABS)[number];
@@ -52,6 +59,9 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
   const messaggio = typeof sp.messaggio === "string" ? MESSAGGI[sp.messaggio] : undefined;
   const isAdmin = user.ruolo === "ADMIN";
   const base = `/clienti/${client.id}`;
+  // servizi Google dell'utente: decidono se i pulsanti «Scrivi email» e «Appuntamento» lavorano o invitano ad attivarli
+  const googleConfigured = isGoogleConfigured();
+  const ga = googleConfigured ? await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { googleEmail: true, scope: true } }) : null;
   const luogo = [client.comune, client.provincia ? `(${client.provincia})` : ""].filter(Boolean).join(" ");
 
   return (
@@ -93,6 +103,12 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+            {googleConfigured && (
+              <>
+                <ScriviEmailButton attivo={haServizio(ga?.scope, "invio")} mittente={ga?.googleEmail ?? null} a={client.email ?? ""} clientId={client.id} />
+                <AppuntamentoButton clientId={client.id} cliente={client.denominazione} attivo={haServizio(ga?.scope, "calendario")} invitati={client.email ?? ""} oggi={toDateInputValue(new Date())} />
+              </>
+            )}
             <Button href={`${base}/modifica`} variant="primary">
               <Pencil className="h-4 w-4" /> Modifica
             </Button>
@@ -127,6 +143,12 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
         <Alert kind="warning" className="mb-4">
           Questo cliente è archiviato. {isAdmin ? "Puoi riattivarlo con il pulsante «Riattiva»." : "Un amministratore può riattivarlo."}
         </Alert>
+      )}
+
+      {haServizio(ga?.scope, "calendario") && (
+        <Suspense fallback={null}>
+          <ProssimiAppuntamenti userId={user.id} clientId={client.id} />
+        </Suspense>
       )}
 
       <Tabs

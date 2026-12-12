@@ -8,7 +8,7 @@ import { emailVisibile } from "@/modules/email/visibilita";
 import { clientiPerIndirizzi, gmailWebUrl, loadStudioAddresses, sanitizeEmailHtml } from "@/lib/gmail";
 import { cartellaProposta, ordinaCartelle } from "@/modules/email/cartella-allegati";
 import { STATI_TASK, STATI_TASK_APERTI } from "@/lib/constants";
-import { formatDate, formatDateTime, formatRelative, truncate } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatRelative, truncate } from "@/lib/utils";
 import { Badge, STATO_TASK_COLOR } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -18,6 +18,9 @@ import { AssociationForm } from "@/modules/email/AssociationForm";
 import { AttachmentSaveForm } from "@/modules/email/AttachmentSaveForm";
 import { EmailBody } from "@/modules/email/EmailBody";
 import { EmailSender } from "@/modules/email/EmailRow";
+import { isGoogleConfigured } from "@/lib/auth/google";
+import { haServizio } from "@/lib/google/servizi";
+import { ScriviEmailButton } from "@/modules/google/ScriviEmailButton";
 import { getEmailDetail, listActiveClientsForSelect, parseAttachments, splitAddresses } from "@/modules/email/queries";
 
 export async function generateMetadata(props: PageProps<"/email/[id]">): Promise<Metadata> {
@@ -69,6 +72,18 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
   const cartelleOrdinate = ordinaCartelle(folders);
   const savedNames = new Set(email.documenti.map((d) => d.nome));
   const bodyHtml = email.bodyHtml ? sanitizeEmailHtml(email.bodyHtml) : null;
+
+  // «Rispondi»: dalla casella Gmail di chi guarda. Se il messaggio è partito dallo studio si risponde ai destinatari.
+  const mioAccount = isGoogleConfigured() ? await prisma.googleAccount.findUnique({ where: { userId: user.id }, select: { googleEmail: true, scope: true } }) : null;
+  const dalloStudio = !!mioAccount && email.fromAddr.toLowerCase() === mioAccount.googleEmail.toLowerCase();
+  const rispondiA = dalloStudio ? toAddrs.join(", ") : email.fromAddr;
+  const oggettoRisposta = /^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`;
+  const citazione = email.bodyText
+    ? `Il ${formatDateTime(email.receivedAt)} ${email.fromName ?? email.fromAddr} ha scritto:\n${truncate(email.bodyText, 3000)
+        .split("\n")
+        .map((riga) => `> ${riga}`)
+        .join("\n")}`
+    : undefined;
 
   const creaAttivitaHref = `/attivita/nuova?${new URLSearchParams({
     ...(email.clientId ? { cliente: email.clientId } : {}),
@@ -124,11 +139,25 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                     <Paperclip className="h-3 w-3" /> {attachments.length} {attachments.length === 1 ? "allegato" : "allegati"}
                   </Badge>
                 )}
+                {isGoogleConfigured() && (
+                  <span className="ml-auto">
+                    <ScriviEmailButton
+                      attivo={haServizio(mioAccount?.scope, "invio")}
+                      mittente={mioAccount?.googleEmail ?? null}
+                      a={rispondiA}
+                      oggetto={oggettoRisposta}
+                      citazione={citazione}
+                      clientId={email.clientId ?? undefined}
+                      rispostaA={email.id}
+                      size="sm"
+                    />
+                  </span>
+                )}
                 <a
                   href={gmailWebUrl(email.account.googleEmail, email.gmailId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ml-auto inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
+                  className={cn("inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline", !isGoogleConfigured() && "ml-auto")}
                 >
                   <ExternalLink className="h-4 w-4" /> Apri in Gmail
                 </a>

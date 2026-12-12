@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -26,6 +27,7 @@ import { Badge, TIPO_ASSENZA_COLOR } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { loadDashboard, type DashTask } from "@/modules/team/dashboard";
+import { AgendaGoogle } from "@/modules/google/AgendaGoogle";
 import { DashTaskRow } from "./DashTaskRow";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -249,6 +251,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
         {/* Colonna laterale */}
         <div className="space-y-5 lg:col-span-2">
+          <Suspense fallback={null}>
+            <AgendaGoogle userId={user.id} />
+          </Suspense>
           {d.allerte.length > 0 && (
             <Card className="border-orange-200">
               <CardHeader

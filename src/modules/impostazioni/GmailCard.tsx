@@ -24,8 +24,9 @@ const ERRORI: Record<string, string> = {
   "google-dominio": "L'account Google scelto non appartiene al dominio dello studio.",
   "google-errore": "Errore durante il collegamento con Google.",
   "google-negato": "Collegamento con Google annullato.",
-  "google-scope": "Devi consentire l'accesso in sola lettura a Gmail nella schermata di consenso Google.",
-  "google-casella-usata": "Questa casella Gmail è già collegata da un altro utente dello studio.",
+  "google-scope": "Nella schermata di Google devi lasciare selezionato il permesso richiesto, altrimenti il servizio non può essere attivato.",
+  "google-servizio": "Servizio Google non valido o riservato agli amministratori.",
+  "google-casella-usata": "Questo account Google è già collegato da un altro utente dello studio.",
   "google-casella-diversa":
     "Hai scelto una casella diversa da quella già collegata. Per cambiarla scollega prima quella attuale (le sue email importate verranno rimosse), poi collega la nuova. Per rinnovare il collegamento scegli la stessa casella.",
 };
