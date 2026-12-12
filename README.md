@@ -46,7 +46,7 @@ utente portale `cliente@rossi-impianti.it` / `Cliente123!`.
 | `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`), solo via header `Authorization` |
 
 ### Google / Gmail
-1. Su [Google Cloud Console](https://console.cloud.google.com) crea un progetto e abilita la **Gmail API**.
+1. Su [Google Cloud Console](https://console.cloud.google.com) crea un progetto e abilita la **Gmail API** (e, per i servizi di Google Workspace, **Google Calendar API**, **Google Drive API** e **People API**).
 2. Configura la schermata di consenso OAuth (tipo *Interno* se usi Google Workspace, altrimenti *Esterno* con gli utenti di test).
 3. Crea credenziali **OAuth 2.0 – Applicazione web** con URI di reindirizzamento `{APP_URL}/api/auth/google/callback`.
 4. Inserisci `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` nel `.env`.

@@ -64,7 +64,23 @@ configurazione tecnica vedi il [README](../README.md).
    notifica.
 3. Per gli altri: apri il messaggio e usa *Associa a cliente* (e, se vuoi, a un'attività). Da un'email puoi anche
    *Creare un'attività* già compilata e *Salvare gli allegati* nella cartella documenti del cliente.
-4. *Archivia* le email che non richiedono azione. *Apri in Gmail* porta al messaggio originale per rispondere.
+4. *Archivia* le email che non richiedono azione. *Apri in Gmail* porta al messaggio originale.
+5. Con **Gmail · invio** attivo (Impostazioni → Google Workspace) puoi *Rispondere* a un'email e *Scrivere* a un cliente
+   dalla sua scheda senza uscire dalla piattaforma: l'email parte dalla tua casella e resta nella tua Posta inviata.
+
+### Google Workspace: Calendar, Meet, Contatti, Drive
+
+Da **Impostazioni → Google Workspace** ognuno attiva i servizi che vuole; ogni servizio chiede a Google solo il suo permesso.
+
+- **Calendar e Meet**: le tue scadenze compaiono nel calendario «Studio EMVAS · Scadenze» del tuo Google Calendar (anche sul
+  telefono); la dashboard mostra l'agenda di oggi e domani; dalla scheda di un cliente il pulsante *Appuntamento* crea
+  l'incontro nel tuo calendario, con la videochiamata Meet e l'invito al cliente.
+- **Contatti**: clienti e referenti finiscono nella tua rubrica Google, sotto l'etichetta «Clienti Studio EMVAS»: il telefono
+  mostra il nome di chi chiama.
+- **Drive** (solo amministratori): una copia dei documenti dei clienti in Google Drive, una cartella per cliente. Nella
+  scheda del cliente, tab Documenti, compare *Apri la cartella in Drive*. Gli originali restano sul server dello studio.
+
+Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche fatte su Google vengono sovrascritte.
 
 ## 7. Chat interna per cliente
 

@@ -16,7 +16,7 @@ attività, email Gmail, chat interna, team/assenze, notifiche) e portale clienti
   sola con `npx prisma migrate resolve --applied 20260101000000_init`.
   `docker-entrypoint.sh` esegue `migrate deploy` all'avvio e **non avvia l'applicazione** se falla:
   meglio non partire che partire su uno schema incerto.
-- Autenticazione propria: cookie JWT (`jose`) + password `bcryptjs`; OAuth Google per login staff e Gmail.
+- Autenticazione propria: cookie JWT (`jose`) + password `bcryptjs`; OAuth Google per login staff, Gmail e gli altri servizi di Google Workspace (Calendar, Meet, Contatti, Drive).
 - `swr` per polling client (chat, notifiche), `zod` v4 per validazione, `date-fns` v4 (locale `it`).
 - Notifiche: in-app (tabella `Notification`) + Web Push (`web-push`, VAPID) + email SMTP opzionale.
 - Cron interno con `node-cron` avviato da `src/instrumentation.ts` (`src/lib/cron/scheduler.ts`).
@@ -71,6 +71,17 @@ src/lib/
                        non supera i 90 MB, qualunque sia MAX_UPLOAD_MB
   html-sanitize.ts     sanitizeHtml a tokenizer (allowlist tag/attributi/schemi) usato per l'HTML delle email
   auth/google.ts       OAuth Google (buildGoogleAuthUrl, exchangeCodeForTokens, refreshAccessToken, isGoogleConfigured)
+  google/servizi.ts    (puro) servizi Google attivabili (gmail, invio, calendario, contatti, drive) e i loro permessi:
+                       serviziDaScope, haServizio, scopePerServizi, leggiServizi, scopeSenzaServizi
+  google/indirizzi.ts  indirizzi delle API Google; GOOGLE_API_BASE li sposta sul server finto (solo test)
+  google/api.ts        googleFetch(account, api, path), accountConServizio(userId, servizio), GoogleApiError, nonTrovato
+  google/riconcilia.ts (puro) pianoRiconciliazione, voce/improntaDati, eventoScadenza, personaGoogle - testabile
+  google/calendario.ts sincronizzaCalendario(userId) (calendario dedicato, a senso unico), agendaGoogle, appuntamentiCliente,
+                       creaAppuntamento (Meet e inviti); le letture hanno cache breve e non lanciano mai
+  google/contatti.ts   sincronizzaContatti(userId): clienti e referenti nella rubrica, sotto un'etichetta dedicata
+  google/drive.ts      archivio dello studio: attivaArchivio, sincronizzaArchivio, cestinaSuDrive, condividiArchivio, statoArchivio
+  google/invio.ts      inviaEmail(userId, nome, {a, cc, oggetto, testo, rispostaA}) dalla casella dell'utente
+  google/periodico.ts  sincronizzaWorkspace(): calendari, contatti e archivio dopo l'importazione della posta
   gmail-parse.ts       parsing puro dei messaggi Gmail (parseAddress, parseGmailMessage, sanitizeEmailHtml) - testabile
   gmail.ts             (ri-esporta gmail-parse) syncGoogleAccount(accountId), syncAllGoogleAccounts(), fetchGmailAttachment(accountId, gmailId, attachmentId),
                        findClientByEmails(addresses), sanitizeEmailHtml(html), gmailWebUrl(googleEmail, gmailId), parseAddress
@@ -91,8 +102,10 @@ src/lib/
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
                        Badge (+ STATO_TASK_COLOR, PRIORITA_COLOR, STATO_ASSENZA_COLOR, TIPO_ASSENZA_COLOR, REGIME_COLOR),
-                       PageHeader, EmptyState, Alert, Avatar, Modal (client), Tabs (client, link-based), ConfirmButton, Spinner
-src/components/layout/ AppShell, Sidebar, MobileNav, TopBar, NotificationBell, nav.ts (NAV_ITEMS)
+                       PageHeader, EmptyState, Alert, Avatar, Modal (client), Tabs (client, link-based), ConfirmButton, Spinner,
+                       BrandMark/BrandLockup (marchio)
+src/components/layout/ AppShell, Sidebar (a gruppi, con contatori), MobileNav, TopBar, NotificationBell, RicercaGlobale (Ctrl/⌘+K),
+                       MenuNuovo, AuthShell (pagine di accesso), nav.ts (NAV_GROUPS, NAV_ITEMS, MOBILE_PRIMARY)
 src/components/push/PushManager.tsx   bottone attiva/disattiva push (da usare in Impostazioni)
 src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
   clienti/       ClientForm, AnagraficaTab, ContactsCard, PortalAccessCard, actions (crea/modifica/archivia/elimina, contatti,
@@ -107,6 +120,8 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
                  queries, actions (collaboratori, inviti, password temporanee, assenze con notifiche)
   notifiche/     NotificationIcon, actions (segna letta/tutte, pulizia)
   impostazioni/  ProfileForm, PasswordForm, NotificationPrefsForm, GmailCard, SystemCard, actions
+  google/        GoogleWorkspaceCard (Impostazioni), AgendaGoogle (dashboard), AppuntamentoButton, ScriviEmailButton,
+                 ProssimiAppuntamenti (scheda cliente), actions (attiva/disattiva servizi, sincronizza, archivio, appuntamento, invio)
   documenti/     ClientDocumentsTab (lato studio), DocumentsManager, UploadDropzone, FolderFormModal, DocumentRow, service (albero cartelle), actions
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti
 src/app/(auth)/login   login (password + Google)
@@ -120,6 +135,8 @@ src/app/api/...        route handler:
   chat/[clientId]/messages                                      polling e invio messaggi (staff)
   email/tasks                                                   attività aperte di un cliente per il form di associazione (staff)
   documenti/upload, documenti/[id]                              caricamento (multipart) e download/eliminazione con controllo accessi
+  nav/contatori                                                 contatori della barra laterale (staff)
+  cerca                                                         ricerca globale: clienti, attività, documenti, email visibili (staff)
   health                                                        stato del server
 ```
 
@@ -144,6 +161,13 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
 - Date: tutto si calcola nell'ora del server, che è sempre Europe/Rome (Docker e .env impostano TZ;
   `instrumentation.ts` lo impone se manca). Non usare UTC esplicito per «oggi» o per l'anno.
 - Elenchi a pagine o ordinati per data: aggiungere sempre `{ id }` come spareggio nell'orderBy.
+- Colori: si usano le classi `brand-*` (blu notte) e `accent-*` (ottone) definite in `globals.css`, mai `blue-*`.
+  I titoli di pagina usano `font-display` (carattere con grazie).
+- Google Workspace: ogni servizio ha il proprio permesso e si attiva solo da Impostazioni (`/api/auth/google?mode=connect&servizi=…`);
+  l'accesso con Google resta di sola identità. Prima di usare un servizio si controlla `haServizio(account.scope, …)`:
+  l'esistenza di un `GoogleAccount` non significa più «Gmail collegato». Le chiamate a Google non devono mai rompere una
+  pagina (letture con cache breve e risultato vuoto in caso di errore) né bloccare l'importazione della posta.
+  Calendario e contatti sono a senso unico e toccano solo ciò che la piattaforma ha creato (tabella `GoogleLink`).
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).
@@ -196,6 +220,10 @@ npm run dev            # http://localhost:3000
 npm run typecheck && npm run lint && npm run build
 npm run test:unit      # test unitari (node:test via tsx) in tests/unit
 BASE_URL=http://localhost:3000 npm run test:e2e   # smoke test Playwright (server avviato, dati demo)
+# Integrazione Google contro un server finto locale (nessun account Google necessario):
+PORTA=4010 npm run google:finto                  # in un terminale
+# la piattaforma va avviata con GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto GOOGLE_API_BASE=http://127.0.0.1:4010
+BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e2e:google
 ```
 
 ## Regole ESLint da rispettare (eslint-config-next 16 + React Compiler rules)

@@ -30,11 +30,13 @@ function errore(e: unknown, fallback: string): GoogleState {
   return { error: e instanceof Error && e.message ? e.message : fallback };
 }
 
-function riepilogo(cosa: [string, string], r: EsitoSincronizzazione): string {
+/** Riepilogo in italiano, con l'accordo giusto: «3 scadenze … 2 create», «1 contatto … 1 aggiornato». */
+function riepilogo(cosa: [string, string], femminile: boolean, r: EsitoSincronizzazione): string {
+  const fine = (n: number) => (femminile ? (n === 1 ? "a" : "e") : n === 1 ? "o" : "i");
   const parti = [
-    r.creati ? `${r.creati} ${r.creati === 1 ? "creato" : "creati"}` : null,
-    r.aggiornati ? `${r.aggiornati} ${r.aggiornati === 1 ? "aggiornato" : "aggiornati"}` : null,
-    r.eliminati ? `${r.eliminati} ${r.eliminati === 1 ? "rimosso" : "rimossi"}` : null,
+    r.creati ? `${r.creati} creat${fine(r.creati)}` : null,
+    r.aggiornati ? `${r.aggiornati} aggiornat${fine(r.aggiornati)}` : null,
+    r.eliminati ? `${r.eliminati} rimoss${fine(r.eliminati)}` : null,
   ].filter(Boolean);
   const totale = r.creati + r.aggiornati + r.invariati;
   const testo = parti.length ? `${parti.join(", ")}.` : "Nessuna modifica: era già tutto aggiornato.";
@@ -111,7 +113,7 @@ export async function sincronizzaCalendarioAction(): Promise<GoogleState> {
     const r = await sincronizzaCalendario(user.id);
     revalidatePath("/impostazioni");
     if (!r.ok) return { error: r.errore ?? "Sincronizzazione del calendario non riuscita." };
-    return { ok: true, message: riepilogo(["scadenza", "scadenze"], r), nonce: Date.now() };
+    return { ok: true, message: riepilogo(["scadenza", "scadenze"], true, r), nonce: Date.now() };
   } catch (e) {
     return errore(e, "Errore durante la sincronizzazione del calendario.");
   }
@@ -123,7 +125,7 @@ export async function sincronizzaContattiAction(): Promise<GoogleState> {
     const r = await sincronizzaContatti(user.id);
     revalidatePath("/impostazioni");
     if (!r.ok) return { error: r.errore ?? "Sincronizzazione dei contatti non riuscita." };
-    return { ok: true, message: riepilogo(["contatto", "contatti"], r), nonce: Date.now() };
+    return { ok: true, message: riepilogo(["contatto", "contatti"], false, r), nonce: Date.now() };
   } catch (e) {
     return errore(e, "Errore durante la sincronizzazione dei contatti.");
   }

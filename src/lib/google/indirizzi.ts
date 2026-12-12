@@ -1,7 +1,8 @@
 /**
  * Indirizzi delle API Google. In produzione sono quelli veri. Nei test automatici la variabile
  * GOOGLE_API_BASE li sposta tutti su un server finto locale (scripts/google-finto.ts), così i flussi
- * si provano senza un account Google. Non va mai impostata su un server reale.
+ * si provano senza un account Google. Viene ignorata se non punta a questo stesso computer (127.0.0.1 o
+ * localhost): i token di Google non devono mai essere inviati a un altro server.
  */
 export type ApiGoogle = "gmail" | "calendar" | "drive" | "driveUpload" | "people";
 
@@ -27,7 +28,19 @@ const FINTI: Record<keyof typeof VERI, string> = {
   people: "/people/v1",
 };
 
+/** GOOGLE_API_BASE vale solo se punta a questo stesso computer: i token non devono mai finire altrove. */
+function baseFinta(): string | null {
+  const raw = process.env.GOOGLE_API_BASE?.replace(/\/$/, "");
+  if (!raw) return null;
+  try {
+    const host = new URL(raw).hostname;
+    return host === "127.0.0.1" || host === "localhost" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 export function indirizzoApi(api: keyof typeof VERI): string {
-  const base = process.env.GOOGLE_API_BASE?.replace(/\/$/, "");
+  const base = baseFinta();
   return base ? base + FINTI[api] : VERI[api];
 }

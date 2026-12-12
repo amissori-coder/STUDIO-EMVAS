@@ -19,6 +19,8 @@
     "test:unit": "tsx --test tests/unit/*.test.ts",
     "test": "npm run test:unit",
     "test:e2e:flussi": "tsx scripts/e2e-flussi.ts",
+    "test:e2e:google": "tsx scripts/e2e-google.ts",
+    "google:finto": "tsx scripts/google-finto.ts",
     "db:migrate:nuova": "prisma migrate dev",
     "db:migrate:stato": "prisma migrate status"
   },

@@ -374,13 +374,15 @@ qualcosa non va: è solo lettura, non modifica niente.
 
 ---
 
-## 8. Collegare Gmail
+## 8. Collegare Gmail e Google Workspace
 
-Serve una configurazione una tantum su Google, poi ogni collaboratore collega la propria casella.
+Serve una configurazione una tantum su Google, poi ogni collaboratore attiva i servizi che vuole
+(posta, calendario, contatti) dal proprio account.
 
 1. Vai su [console.cloud.google.com](https://console.cloud.google.com) e crea un progetto chiamato
    `Studio EMVAS`.
-2. Nella libreria delle API abilita **Gmail API**.
+2. Nella libreria delle API abilita **Gmail API**, **Google Calendar API**, **Google Drive API** e
+   **People API** (quest'ultima serve per i contatti). Abilita solo quelle dei servizi che userete.
 3. Configura la schermata di consenso OAuth. Se lo studio usa Google Workspace scegli il tipo
    Interno, altrimenti Esterno aggiungendo gli indirizzi dei collaboratori come utenti di test.
 4. Crea credenziali di tipo **ID client OAuth**, applicazione web, con URI di reindirizzamento
@@ -397,12 +399,35 @@ Serve una configurazione una tantum su Google, poi ogni collaboratore collega la
    cd /opt/studio-emvas && nano .env && docker compose restart app
    ```
 
-6. Ogni collaboratore entra in Impostazioni, sezione Gmail, e preme Collega Gmail.
+6. Ogni collaboratore entra in Impostazioni e attiva i servizi che gli servono: Gmail nella sezione
+   Gmail, gli altri nella sezione Google Workspace.
 
-La posta viene letta e basta: l'applicazione non invia mai email dalla casella collegata. Le email che
-riguardano un cliente diventano visibili a tutto lo studio; tutte le altre restano visibili solo a chi
-ha collegato la casella. Accedere con il pulsante «Accedi con Google» non collega la casella: la si
-collega solo da Impostazioni.
+Ogni servizio si attiva da solo e chiede a Google soltanto il proprio permesso:
+
+| Servizio | Che cosa fa | Permesso chiesto a Google |
+|---|---|---|
+| Gmail · lettura | Importa la posta nella sezione Email e la associa ai clienti | Lettura della posta |
+| Gmail · invio | Scrivere e rispondere ai clienti dalla piattaforma, dalla propria casella | Invio di email |
+| Calendar e Meet | Scadenze in un calendario dedicato, agenda in dashboard, appuntamenti con Meet | Gestione dei calendari |
+| Contatti | Clienti e referenti nella rubrica Google, sotto l'etichetta «Clienti Studio EMVAS» | Gestione dei contatti |
+| Drive · archivio | Copia dei documenti dei clienti in Drive, una cartella per cliente (solo amministratori) | Solo i file creati dalla piattaforma |
+
+Da sapere:
+
+- Accedere con il pulsante «Accedi con Google» non attiva nessun servizio: si attivano solo da
+  Impostazioni, e si disattivano dallo stesso punto.
+- La posta viene solo letta, finché il collaboratore non attiva «Gmail · invio». Le email che riguardano
+  un cliente diventano visibili a tutto lo studio; tutte le altre restano visibili solo a chi ha
+  collegato la casella.
+- Calendario e contatti sono a senso unico: comanda la piattaforma. Tocca solo il calendario
+  «Studio EMVAS · Scadenze» e i contatti che ha creato lei, mai gli altri.
+- L'archivio su Drive è una copia: gli originali restano sul server dello studio. Appartiene
+  all'account Google dell'amministratore che lo attiva, che può condividerlo in sola lettura con i colleghi.
+- Le sincronizzazioni girano insieme all'importazione della posta (ogni 10 minuti) e con i pulsanti
+  «Sincronizza ora» e «Copia ora».
+- Se lo studio usa Google Workspace con schermata di consenso di tipo Interno non serve nessuna verifica
+  da parte di Google. Con il tipo Esterno, per i permessi di posta, calendario e contatti Google può
+  chiedere una verifica dell'applicazione: finché si resta sotto i 100 utenti di test non è necessaria.
 
 ---
 
