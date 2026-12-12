@@ -221,7 +221,7 @@ export function Scorciatoie() {
 
   return (
     <Modal open={elenco} onClose={() => setElenco(false)} title="Scorciatoie da tastiera" size="xl">
-      <p className="mb-4 text-[13px] text-slate-600">Sono le stesse di Gmail e Google Calendar. Valgono quando non stai scrivendo in un campo.</p>
+      <p className="mb-4 text-[13px] text-slate-600">Sono le stesse di Gmail, Google Calendar e Drive. Valgono quando non stai scrivendo in un campo.</p>
       <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {GUIDA.map((gruppo) => (
           <section key={gruppo.titolo}>
