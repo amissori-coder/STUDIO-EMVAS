@@ -227,6 +227,28 @@ async function main() {
     check(testo.includes("entro il 13/09/2026"), "filtro ?a= mostra il chip dell'intervallo");
     check(testo.includes("incluse le scadute"), "filtro ?a= da solo include le scadute");
 
+    // 1b. chi ha la palla: dalla scheda si segna che si aspetta il cliente, l'elenco la filtra, la chiusura la azzera
+    const ferma = await prisma.task.findFirst({ where: { stato: "DA_FARE", attesa: "STUDIO", clientId: { not: null } }, orderBy: { scadenza: "asc" } });
+    if (!ferma) throw new Error("Dati demo assenti: nessuna attività aperta");
+    await admin.goto(`${BASE}/attivita/${ferma.id}`);
+    await admin.getByRole("button", { name: "Aspettiamo il cliente" }).click();
+    await admin.locator('button[name="attesa"][value="CLIENTE"][aria-pressed="true"]').waitFor({ timeout: 15000 }).catch(() => {});
+    const dopoAttesa = await prisma.task.findUnique({ where: { id: ferma.id } });
+    check(dopoAttesa?.attesa === "CLIENTE" && !!dopoAttesa.attesaDal, "chi ha la palla: l'attività risulta in attesa del cliente, con la data", `${dopoAttesa?.attesa}`);
+    check(!!(await prisma.auditLog.findFirst({ where: { azione: "TASK_ATTESA", entitaId: ferma.id } })), "chi ha la palla: il cambio è nel registro");
+    await admin.goto(`${BASE}/attivita?attesa=CLIENTE`);
+    const elencoFerme = (await admin.textContent("main")) ?? "";
+    check(elencoFerme.includes(ferma.titolo) && elencoFerme.includes("Aspetta il cliente"), "chi ha la palla: l'elenco filtrato mostra l'attività ferma");
+    await admin.goto(`${BASE}/attivita?attesa=ENTE`);
+    check(!((await admin.textContent("main")) ?? "").includes(ferma.titolo), "chi ha la palla: non compare fra quelle in attesa dell'ente");
+    await admin.goto(`${BASE}/attivita/${ferma.id}`);
+    await admin.locator("main").getByRole("button", { name: "Completa" }).first().click();
+    await admin.getByText("Completata").first().waitFor({ timeout: 15000 }).catch(() => {});
+    const dopoChiusura = await prisma.task.findUnique({ where: { id: ferma.id } });
+    check(dopoChiusura?.stato === "COMPLETATA" && dopoChiusura.attesa === "STUDIO" && dopoChiusura.attesaDal === null, "chi ha la palla: chiudendo l'attività l'attesa si azzera", `${dopoChiusura?.stato}/${dopoChiusura?.attesa}`);
+    // ripristino
+    await prisma.task.update({ where: { id: ferma.id }, data: { stato: ferma.stato, completatoAt: null, attesa: "STUDIO", attesaDal: null } });
+
     // 2. invalidazione sessioni: due sessioni del collaboratore, cambio password dalla seconda
     const ctxB = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     const ctxC = await browser.newContext({ viewport: { width: 1366, height: 900 } });

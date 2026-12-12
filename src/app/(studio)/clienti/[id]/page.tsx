@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, ChevronLeft, Mail, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, Mail, MapPin, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { requireStaff } from "@/lib/auth/guards";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
@@ -67,16 +67,16 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
   return (
     <>
       <div className="mb-5">
-        <Link href="/clienti" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+        <Link href="/clienti" className="mb-1.5 inline-flex min-h-10 items-center gap-1 text-[13px] text-slate-500 hover:text-slate-900 lg:min-h-0">
           <ChevronLeft className="h-4 w-4" /> Clienti
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">{client.denominazione}</h1>
+            <h1 className="titolo-pagina">{client.denominazione}</h1>
             <div className="mt-2">
               <ClientBadges tipoSoggetto={client.tipoSoggetto} regimeFiscale={client.regimeFiscale} attivo={client.attivo} />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-slate-600">
               {client.referente ? (
                 <span className="inline-flex items-center gap-2" title="Referente dello studio">
                   <Avatar nome={client.referente.nome} colore={client.referente.colore} size="xs" />
@@ -91,38 +91,42 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
                 </span>
               )}
               {client.email && (
-                <a href={`mailto:${client.email}`} className="inline-flex min-h-8 items-center gap-1 text-brand-700 hover:underline">
+                <a href={`mailto:${client.email}`} className="inline-flex min-h-8 items-center gap-1 text-slate-800 underline decoration-slate-300 underline-offset-[3px] hover:decoration-current">
                   <Mail className="h-4 w-4" /> <span className="break-all">{client.email}</span>
                 </a>
               )}
               {client.telefono && (
-                <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-8 items-center gap-1 text-brand-700 hover:underline">
+                <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-8 items-center gap-1 text-slate-800 underline decoration-slate-300 underline-offset-[3px] hover:decoration-current">
                   <Phone className="h-4 w-4" /> {client.telefono}
                 </a>
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
+            <Button href={`/attivita/nuova?cliente=${client.id}`}>
+              <Plus className="h-4 w-4" /> Nuova attività
+            </Button>
             {googleConfigured && (
               <>
                 <ScriviEmailButton attivo={haServizio(ga?.scope, "invio")} mittente={ga?.googleEmail ?? null} a={client.email ?? ""} clientId={client.id} />
                 <AppuntamentoButton clientId={client.id} cliente={client.denominazione} attivo={haServizio(ga?.scope, "calendario")} invitati={client.email ?? ""} oggi={toDateInputValue(new Date())} />
               </>
             )}
-            <Button href={`${base}/modifica`} variant="primary">
+            <Button href={`${base}/modifica`} variant="outline">
               <Pencil className="h-4 w-4" /> Modifica
             </Button>
             {isAdmin && (
               <>
                 <form action={setClientArchivedAction.bind(null, client.id, client.attivo)}>
-                  <Button type="submit" variant="outline">
+                  <Button type="submit" variant="ghost">
                     {client.attivo ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}
                     {client.attivo ? "Archivia" : "Riattiva"}
                   </Button>
                 </form>
                 <form action={deleteClientAction.bind(null, client.id)}>
                   <ConfirmButton
-                    variant="danger"
+                    variant="ghost"
+                    className="text-red-700 hover:bg-red-50 hover:text-red-800"
                     message={`Eliminare definitivamente "${client.denominazione}"? Verranno cancellati anche attività, documenti, chat e accessi al portale collegati. L'operazione non è reversibile.`}
                   >
                     <Trash2 className="h-4 w-4" /> Elimina

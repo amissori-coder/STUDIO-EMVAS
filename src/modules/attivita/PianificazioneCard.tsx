@@ -112,12 +112,12 @@ export function PianificazioneCard({ clientId, annoIniziale, righeIniziali }: { 
         )}
 
         <div className="flex flex-col gap-3 rounded-lg border border-brand-100 bg-brand-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-brand-900">
+          <div className="text-sm text-slate-950">
             <p className="font-medium">
               {conta(daGenerare.length, "adempimento", "adempimenti")} da generare per il {anno} · {conta(totScadenze, "scadenza", "scadenze")}
-              {totEsistenti > 0 && <span className="font-normal text-brand-700"> ({totEsistenti === 1 ? "1 già creata" : `${totEsistenti} già create`})</span>}
+              {totEsistenti > 0 && <span className="font-normal text-slate-900"> ({totEsistenti === 1 ? "1 già creata" : `${totEsistenti} già create`})</span>}
             </p>
-            <Checkbox label="Salta le scadenze già passate" checked={saltaPassate} onChange={(e) => setSaltaPassate(e.target.checked)} className="mt-1 min-h-8 text-brand-900" />
+            <Checkbox label="Salta le scadenze già passate" checked={saltaPassate} onChange={(e) => setSaltaPassate(e.target.checked)} className="mt-1 min-h-8 text-slate-950" />
           </div>
           <Button type="button" onClick={genera} disabled={pending || daGenerare.length === 0}>
             {pending ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
@@ -128,7 +128,7 @@ export function PianificazioneCard({ clientId, annoIniziale, righeIniziali }: { 
         {/* Tabella (desktop) */}
         <div className="hidden overflow-x-auto rounded-lg border border-slate-200 md:block">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Adempimento</th>
                 <th className="px-3 py-2 text-center font-medium">Applicabile</th>
@@ -185,7 +185,7 @@ export function PianificazioneCard({ clientId, annoIniziale, righeIniziali }: { 
         </ul>
 
         {nascoste > 0 && (
-          <button type="button" onClick={() => setMostraTutti(true)} className="text-sm text-brand-700 hover:underline">
+          <button type="button" onClick={() => setMostraTutti(true)} className="text-sm rimando">
             Mostra anche i {nascoste} adempimenti non applicabili a questo cliente
           </button>
         )}

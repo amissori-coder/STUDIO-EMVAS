@@ -36,18 +36,18 @@ export function Modal({
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-1.5rem)] rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50 open:flex open:flex-col max-h-[calc(100vh-2rem)]",
+        "m-auto w-[calc(100%-1.5rem)] rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/40 open:flex open:flex-col max-h-[calc(100vh-2rem)]",
         widths[size],
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
-        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-        <button type="button" onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100" aria-label="Chiudi">
-          <X className="h-5 w-5" />
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-3">
+        <h2 className="text-[15px] font-semibold tracking-tight text-slate-900">{title}</h2>
+        <button type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 lg:h-8 lg:w-8" aria-label="Chiudi">
+          <X className="h-4 w-4" />
         </button>
       </div>
       <div className="overflow-y-auto px-5 py-4">{children}</div>
-      {footer && <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>}
+      {footer && <div className="flex justify-end gap-2 border-t border-slate-200/80 px-5 py-3">{footer}</div>}
     </dialog>
   );
 }

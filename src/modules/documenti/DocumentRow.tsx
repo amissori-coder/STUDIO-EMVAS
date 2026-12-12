@@ -38,7 +38,7 @@ export function DocumentRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <FileIcon nome={doc.nome} mimeType={doc.mimeType} className="mt-0.5 sm:hidden" />
-          <a href={`/api/documenti/${doc.id}`} target="_blank" rel="noopener" className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900 hover:text-brand-700" title={doc.nome}>
+          <a href={`/api/documenti/${doc.id}`} target="_blank" rel="noopener" className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900 hover:text-slate-950 hover:underline" title={doc.nome}>
             {doc.nome}
           </a>
         </div>
@@ -50,12 +50,12 @@ export function DocumentRow({
           {folderName !== undefined && <span className="text-slate-400">{folderName ?? "Senza cartella"}</span>}
           {doc.daCliente && <Badge color="blue">Dal cliente</Badge>}
           {doc.email && (
-            <Link href={`/email/${doc.email.id}`} className="inline-flex max-w-[16rem] items-center gap-1 text-brand-700 hover:underline" title={doc.email.subject}>
+            <Link href={`/email/${doc.email.id}`} className="inline-flex max-w-[16rem] items-center gap-1 rimando" title={doc.email.subject}>
               <Mail className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{doc.email.subject || "Email"}</span>
             </Link>
           )}
           {doc.task && (
-            <Link href={`/attivita/${doc.task.id}`} className="inline-flex max-w-[16rem] items-center gap-1 text-brand-700 hover:underline" title={doc.task.titolo}>
+            <Link href={`/attivita/${doc.task.id}`} className="inline-flex max-w-[16rem] items-center gap-1 rimando" title={doc.task.titolo}>
               <ListChecks className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{doc.task.titolo}</span>
             </Link>
           )}

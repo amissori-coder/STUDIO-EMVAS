@@ -12,11 +12,11 @@ import { Badge, PRIORITA_COLOR, STATO_TASK_COLOR } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { TaskEditModal } from "@/modules/attivita/TaskEditModal";
-import { NoteForm, RiassegnaForm, StatoButtons } from "@/modules/attivita/TaskDetailForms";
+import { AttesaButtons, NoteForm, RiassegnaForm, StatoButtons } from "@/modules/attivita/TaskDetailForms";
 import { eliminaTask } from "@/modules/attivita/actions";
 import { descriviDestinatario, giorni } from "@/lib/cron/promemoria";
 import { caricaOpzioniForm } from "@/modules/attivita/opzioni";
-import { capitalize, isTaskAperta, isTaskScaduta } from "@/modules/attivita/lib";
+import { capitalize, daQuanto, isTaskAperta, isTaskScaduta } from "@/modules/attivita/lib";
 
 export const metadata: Metadata = { title: "Dettaglio attività" };
 
@@ -90,13 +90,13 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
           <Card>
             <CardBody className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className={cn("rounded-lg border px-3 py-2.5", scaduta ? "border-red-200 bg-red-50" : "border-slate-200 bg-slate-50")}>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Scadenza</p>
+                <div className="rounded-lg border border-slate-200 px-3 py-2.5">
+                  <p className="etichetta">Scadenza</p>
                   <p className={cn("mt-0.5 flex items-center gap-2 text-sm font-semibold", scaduta ? "text-red-700" : "text-slate-900")}>
                     <CalendarClock className="h-4 w-4" />
                     {capitalize(formatDateLong(task.scadenza))}
                   </p>
-                  <p className={cn("text-xs", scaduta ? "text-red-600" : "text-slate-500")}>
+                  <p className={cn("text-xs", scaduta ? "text-red-700" : "text-slate-500")}>
                     {aperta ? capitalize(describeDeadline(task.scadenza)) : task.completatoAt ? `Completata il ${formatDate(task.completatoAt)}` : "Chiusa"}
                     {aperta &&
                       ` · promemoria ${giorni(task.giorniPreavviso)} prima, ${descriviDestinatario({
@@ -105,10 +105,10 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
                       })}`}
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Cliente</p>
+                <div className="rounded-lg border border-slate-200 px-3 py-2.5">
+                  <p className="etichetta">Cliente</p>
                   {task.client ? (
-                    <Link href={`/clienti/${task.client.id}`} className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline">
+                    <Link href={`/clienti/${task.client.id}`} className="mt-0.5 flex items-center gap-2 text-sm font-semibold rimando">
                       <Building2 className="h-4 w-4" />
                       {task.client.denominazione}
                       {!task.client.attivo && <Badge color="orange">Archiviato</Badge>}
@@ -116,7 +116,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
                   ) : (
                     <p className="mt-0.5 text-sm text-slate-600">Attività interna allo studio</p>
                   )}
-                  <Link href={backHref} className="text-xs text-slate-500 hover:text-brand-700">
+                  <Link href={backHref} className="text-xs text-slate-500 hover:text-slate-950 hover:underline">
                     {task.client ? "Vedi tutte le attività del cliente" : "Torna all'elenco"}
                   </Link>
                 </div>
@@ -124,7 +124,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
 
               {task.descrizione ? (
                 <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Descrizione</p>
+                  <p className="mb-1 etichetta">Descrizione</p>
                   <p className="whitespace-pre-wrap text-sm text-slate-700">{task.descrizione}</p>
                 </div>
               ) : (
@@ -132,9 +132,16 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
               )}
 
               <div className="hidden border-t border-slate-100 pt-4 lg:block">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Stato</p>
+                <p className="mb-2 etichetta">Stato</p>
                 <StatoButtons id={task.id} stato={task.stato} />
               </div>
+
+              {aperta && (
+                <div className="border-t border-slate-100 pt-4">
+                  <p className="mb-2 etichetta">Chi ha la palla</p>
+                  <AttesaButtons id={task.id} attesa={task.attesa} daQuando={daQuanto(task.attesaDal)} />
+                </div>
+              )}
             </CardBody>
           </Card>
 
@@ -216,7 +223,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
               <dl className="space-y-2 text-sm">
                 <Riga label="Adempimento">
                   {task.template ? (
-                    <Link href={isAdmin(user) ? `/adempimenti/${task.template.id}` : `/adempimenti#${task.template.categoria}`} className="text-brand-700 hover:underline">
+                    <Link href={isAdmin(user) ? `/adempimenti/${task.template.id}` : `/adempimenti#${task.template.categoria}`} className="rimando">
                       {task.template.nome}
                     </Link>
                   ) : (

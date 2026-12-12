@@ -20,7 +20,7 @@ export function LoginForm({ next, googleEnabled, errore, messaggio }: { next: st
   const erroreUrl = errore ? ERRORI[errore] ?? "Si è verificato un errore." : null;
 
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="w-full rounded-xl border border-slate-200 bg-white p-6">
       {messaggio && <Alert kind="success" className="mb-4">{messaggio}</Alert>}
       {(state.error || erroreUrl) && <Alert kind="error" className="mb-4">{state.error ?? erroreUrl}</Alert>}
       <form action={action} className="space-y-4">
@@ -44,9 +44,9 @@ export function LoginForm({ next, googleEnabled, errore, messaggio }: { next: st
           </div>
           <a
             href={`/api/auth/google?mode=login${next ? `&next=${encodeURIComponent(next)}` : ""}`}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-slate-50"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
               <path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.42 3.45 1.18 4.94l3.66-2.84z" />

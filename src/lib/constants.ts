@@ -74,6 +74,14 @@ export const STATI_TASK = {
 export type StatoTask = keyof typeof STATI_TASK;
 export const STATI_TASK_APERTI: StatoTask[] = ["DA_FARE", "IN_CORSO"];
 
+/** A chi tocca la prossima mossa su un'attività aperta («chi ha la palla»). */
+export const ATTESE_TASK = {
+  STUDIO: "Tocca a noi",
+  CLIENTE: "Aspettiamo il cliente",
+  ENTE: "Aspettiamo l'ente",
+} as const;
+export type AttesaTask = keyof typeof ATTESE_TASK;
+
 export const PRIORITA_TASK = {
   BASSA: "Bassa",
   MEDIA: "Media",

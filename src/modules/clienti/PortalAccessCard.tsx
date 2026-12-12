@@ -188,7 +188,7 @@ export function PortalAccessCard({ clientId, utenti, canManage }: { clientId: st
               <Button size="sm" variant="outline" onClick={() => setModal({ kind: "link" })}>
                 <Link2 className="h-4 w-4" /> Collega esistente
               </Button>
-              <Button size="sm" onClick={() => setModal({ kind: "new" })}>
+              <Button size="sm" variant="outline" onClick={() => setModal({ kind: "new" })}>
                 <Plus className="h-4 w-4" /> Nuovo utente
               </Button>
             </>

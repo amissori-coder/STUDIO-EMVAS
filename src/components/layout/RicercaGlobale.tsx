@@ -118,17 +118,17 @@ export function RicercaGlobale({ admin }: { admin: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:h-9 lg:w-full lg:max-w-md lg:justify-start lg:gap-2 lg:border lg:border-slate-200 lg:bg-slate-50 lg:px-3 lg:text-[13px] lg:text-slate-500 lg:hover:border-slate-300 lg:hover:bg-white"
+        className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 lg:h-8 lg:w-full lg:justify-start lg:gap-2 lg:rounded-lg lg:bg-slate-100 lg:px-2.5 lg:text-[13px] lg:text-slate-500 lg:hover:bg-slate-200/70"
         aria-label="Cerca"
       >
         <Search className="h-[18px] w-[18px] shrink-0 lg:h-4 lg:w-4" />
-        <span className="hidden flex-1 text-left lg:inline">Cerca clienti, attività, documenti…</span>
-        <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500 lg:inline">Ctrl K</kbd>
+        <span className="hidden flex-1 truncate text-left lg:inline">Cerca clienti, attività, documenti, email…</span>
+        <kbd className="hidden rounded border border-slate-300 bg-white px-1.5 text-[10px] font-medium leading-[18px] text-slate-500 lg:inline">Ctrl K</kbd>
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-brand-950/40 p-3 pt-[10vh] backdrop-blur-[2px]" onClick={chiudi}>
-          <div role="dialog" aria-modal="true" aria-label="Ricerca" className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-3 pt-[10vh]" onClick={chiudi}>
+          <div role="dialog" aria-modal="true" aria-label="Ricerca" className="w-full max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
             <div className="flex items-center gap-3 border-b border-slate-200 px-4">
               <Search className="h-[18px] w-[18px] shrink-0 text-slate-400" />
               <input
@@ -149,14 +149,14 @@ export function RicercaGlobale({ admin }: { admin: boolean }) {
               ) : (
                 voci.map((v, i) => (
                   <div key={v.chiave}>
-                    {(i === 0 || voci[i - 1]!.gruppo !== v.gruppo) && <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">{v.gruppo}</p>}
+                    {(i === 0 || voci[i - 1]!.gruppo !== v.gruppo) && <p className="etichetta px-3 pb-1 pt-2 text-slate-400">{v.gruppo}</p>}
                     <button
                       type="button"
                       onClick={() => apri(v)}
                       onMouseEnter={() => setAttiva(i)}
-                      className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left", i === attiva ? "bg-brand-50" : "hover:bg-slate-50")}
+                      className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left", i === attiva ? "bg-slate-100" : "hover:bg-slate-50")}
                     >
-                      <v.icon className={cn("h-4 w-4 shrink-0", i === attiva ? "text-brand-700" : "text-slate-400")} />
+                      <v.icon className={cn("h-4 w-4 shrink-0", i === attiva ? "text-slate-900" : "text-slate-400")} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium text-slate-900">{v.titolo}</span>
                         {v.dettaglio && <span className="block truncate text-xs text-slate-500">{v.dettaglio}</span>}

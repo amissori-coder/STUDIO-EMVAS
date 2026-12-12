@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes,
 import { cn } from "@/lib/utils";
 
 const base =
-  "block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:bg-slate-50 disabled:text-slate-500";
+  "block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 disabled:bg-slate-50 disabled:text-slate-500";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(base, "h-10 lg:h-9", className)} {...props} />;
@@ -22,7 +22,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
 
 export function Label({ children, htmlFor, className }: { children: ReactNode; htmlFor?: string; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-1 block text-[13px] font-medium text-slate-700", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-1 block text-[12.5px] font-medium text-slate-700", className)}>
       {children}
     </label>
   );
@@ -55,7 +55,7 @@ export function Field({
 export function Checkbox({ label, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
     <label className={cn("inline-flex items-center gap-2 text-sm text-slate-700", className)}>
-      <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" {...props} />
+      <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-slate-900 focus:ring-slate-900/30" {...props} />
       {label}
     </label>
   );

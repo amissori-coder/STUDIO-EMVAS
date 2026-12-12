@@ -22,7 +22,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
       {open && (
         <div className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden" onClick={() => setOpen(false)}>
           <div
-            className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-4 pb-safe shadow-2xl"
+            className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-slate-200 bg-white p-4 pb-safe"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-label="Menu"
@@ -35,7 +35,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
                   <p className="text-xs text-slate-500">{user.email}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100" aria-label="Chiudi">
+              <button type="button" onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="Chiudi">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -48,17 +48,17 @@ export function MobileNav({ user }: { user: CurrentUser }) {
                     href={item.href}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex flex-col items-center gap-1 rounded-xl px-2 py-3 text-xs font-medium",
-                      active ? "bg-brand-50 text-brand-700" : "bg-slate-50 text-slate-700 hover:bg-slate-100",
+                      "flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-medium",
+                      active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
                     )}
                   >
-                    <item.icon className="h-5 w-5" />
+                    <item.icon className="h-5 w-5" strokeWidth={1.75} />
                     <span className="text-center leading-tight">{item.label}</span>
                   </Link>
                 );
               })}
               <EsciForm className="contents">
-                <button type="submit" className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 px-2 py-3 text-xs font-medium text-red-600 hover:bg-red-50">
+                <button type="submit" className="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-3 text-xs font-medium text-red-600 hover:bg-red-50">
                   <LogOut className="h-5 w-5" />
                   Esci
                 </button>
@@ -68,7 +68,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
         </div>
       )}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-safe backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white pb-safe lg:hidden"
         aria-label="Navigazione mobile"
       >
         {primary.map((item) => {
@@ -77,19 +77,19 @@ export function MobileNav({ user }: { user: CurrentUser }) {
             <Link
               key={item.href}
               href={item.href}
-              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-800" : "text-slate-500")}
+              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-slate-900" : "text-slate-500")}
             >
-              <item.icon className="h-5 w-5" />
-              {item.label}
+              <item.icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+              {item.breve}
             </Link>
           );
         })}
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-brand-700" : "text-slate-500")}
+          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-slate-900" : "text-slate-500")}
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-5 w-5" strokeWidth={1.75} />
           Altro
         </button>
       </nav>

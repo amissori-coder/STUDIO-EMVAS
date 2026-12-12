@@ -42,7 +42,7 @@ function tonoTask(t: TaskListItem) {
   if (t.stato === "COMPLETATA") return "bg-green-50 text-green-700 line-through decoration-green-300 hover:bg-green-100";
   if (isTaskScaduta(t)) return "bg-red-100 text-red-800 hover:bg-red-200";
   if (t.priorita === "ALTA") return "bg-orange-100 text-orange-800 hover:bg-orange-200";
-  if (t.stato === "IN_CORSO") return "bg-brand-100 text-brand-800 hover:bg-brand-200";
+  if (t.stato === "IN_CORSO") return "bg-brand-100 text-slate-900 hover:bg-brand-200";
   return "bg-slate-100 text-slate-700 hover:bg-slate-200";
 }
 
@@ -182,8 +182,8 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
       </div>
 
       {/* Griglia desktop / tablet */}
-      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-        <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
+        <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center etichetta">
           {GIORNI.map((g) => (
             <div key={g} className="py-2">
               {g}
@@ -206,7 +206,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                   className={cn(
                     "min-h-[7rem] border-r border-slate-100 p-1.5 last:border-r-0",
                     fuoriMese ? "bg-slate-50/70" : festivo ? "bg-rose-50/40" : d.getDay() === 6 ? "bg-slate-50/40" : "bg-white",
-                    isSel && "ring-2 ring-inset ring-brand-400",
+                    isSel && "ring-2 ring-inset ring-slate-900",
                   )}
                 >
                   <div className="mb-1 flex items-center justify-between">
@@ -237,7 +237,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                     ))}
                     {items.length > 3 && (
                       <li>
-                        <Link href={base({ giorno: k })} className="block px-1.5 text-[11px] font-medium text-brand-700 hover:underline">
+                        <Link href={base({ giorno: k })} className="block px-1.5 text-[11px] font-medium rimando">
                           {items.length - 3 === 1 ? "+1 altra" : `+${items.length - 3} altre`}
                         </Link>
                       </li>
@@ -251,7 +251,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
       </div>
 
       {/* Griglia compatta mobile */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:hidden">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white md:hidden">
         <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-semibold uppercase text-slate-500">
           {GIORNI.map((g) => (
             <div key={g} className="py-1.5">
@@ -335,7 +335,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
           {tasksGiorno.length === 0 ? (
             <EmptyState icon={<CalendarDays />} title="Nessuna attività in questo giorno" description="Puoi crearne una con il pulsante qui sopra." />
           ) : (
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
               {tasksGiorno.map((t) => (
                 <TaskRow key={t.id} task={t} userId={user.id} showDate={false} />
               ))}
@@ -351,7 +351,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
             <div className="space-y-4">
               {agenda.map((g) => (
                 <div key={g.k}>
-                  <Link href={`${base({ giorno: g.k })}#giorno`} className={cn("mb-1 block text-sm font-semibold", g.k === chiaveOggi ? "text-brand-700" : "text-slate-700")}>
+                  <Link href={`${base({ giorno: g.k })}#giorno`} className={cn("mb-1 block text-sm font-semibold", g.k === chiaveOggi ? "text-slate-900" : "text-slate-700")}>
                     {capitalize(formatDateLong(g.d))}
                     {g.k === chiaveOggi && " · oggi"}
                   </Link>
@@ -366,7 +366,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                     </p>
                   )}
                   {g.tasks.length > 0 && (
-                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+                    <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
                       {g.tasks.map((t) => (
                         <TaskRow key={t.id} task={t} userId={user.id} showDate={false} compact />
                       ))}

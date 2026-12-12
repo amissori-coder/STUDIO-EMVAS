@@ -119,7 +119,7 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
         {f.oggetto && (
           <p className="mt-3 text-xs text-slate-500">
             Solo le operazioni su un oggetto ({ENTITA[f.entita] ?? f.entita}).{" "}
-            <Link href={href(f, { entita: "", oggetto: "", pagina: 1 })} className="text-brand-700 hover:underline">
+            <Link href={href(f, { entita: "", oggetto: "", pagina: 1 })} className="rimando">
               Mostra tutte
             </Link>
           </p>
@@ -142,14 +142,14 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
               const altriDati = dati && modifiche ? Object.fromEntries(Object.entries(dati).filter(([k]) => k !== "prima" && k !== "dopo")) : dati;
               const emailTentativo = r.autore.tipo === "tentativo" && typeof dati?.email === "string" ? dati.email : null;
               return (
-                <li key={r.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
+                <li key={r.id} className="flex flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:gap-4">
                   <time className="shrink-0 text-xs text-slate-500 sm:w-32" dateTime={r.createdAt.toISOString()}>
                     {formatDateTime(r.createdAt)}
                   </time>
                   <div className="flex shrink-0 items-center gap-2 sm:w-48">
                     {r.autore.tipo === "persona" ? (
                       <>
-                        <Avatar nome={r.autore.nome} colore={r.autore.colore} size="sm" />
+                        <Avatar nome={r.autore.nome} colore={r.autore.colore} size="xs" />
                         <span className="truncate text-sm text-slate-800">{r.autore.nome}</span>
                       </>
                     ) : r.autore.tipo === "tentativo" ? (
@@ -180,7 +180,7 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
                       <p className="mt-1 text-sm text-slate-600">
                         {ENTITA[r.entita] ?? r.entita}:{" "}
                         {r.oggetto.href ? (
-                          <Link href={r.oggetto.href} className="font-medium text-brand-700 hover:underline">
+                          <Link href={r.oggetto.href} className="font-medium rimando">
                             {r.oggetto.etichetta}
                           </Link>
                         ) : (

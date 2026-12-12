@@ -1,6 +1,6 @@
 // Helper puri (senza accesso al DB) condivisi dal modulo Attività.
 import type { Prisma } from "@prisma/client";
-import { PRIORITA_TASK, STATI_TASK, STATI_TASK_APERTI, type StatoTask } from "@/lib/constants";
+import { ATTESE_TASK, PRIORITA_TASK, STATI_TASK, STATI_TASK_APERTI, type AttesaTask, type StatoTask } from "@/lib/constants";
 import { daysUntil, formatDate, formatDateLong } from "@/lib/utils";
 
 export const TASK_LIST_INCLUDE = {
@@ -37,6 +37,8 @@ export interface TaskFilters {
   template: string; // id adempimento (dal catalogo: "N attività generate")
   anno: number | null; // anno di riferimento (task.anno)
   periodo: Periodo;
+  /** a chi tocca la prossima mossa ("" = qualunque) */
+  attesa: AttesaTask | "";
   /** intervallo di scadenza esplicito (yyyy-MM-dd), es. link "riassegna" delle assenze */
   da: string;
   a: string;
@@ -61,6 +63,7 @@ export function parseTaskFilters(sp: SP): TaskFilters {
   const stato = str(sp, "stato");
   const periodo = str(sp, "periodo");
   const ordina = str(sp, "ordina");
+  const attesa = str(sp, "attesa");
   const pagina = Number.parseInt(str(sp, "pagina"), 10);
   const anno = Number.parseInt(str(sp, "anno"), 10);
   return {
@@ -71,6 +74,7 @@ export function parseTaskFilters(sp: SP): TaskFilters {
     template: str(sp, "template"),
     anno: Number.isInteger(anno) && anno >= 2000 && anno <= 2100 ? anno : null,
     periodo: periodo in PERIODI ? (periodo as Periodo) : "tutte",
+    attesa: attesa in ATTESE_TASK ? (attesa as AttesaTask) : "",
     da: isoDay(str(sp, "da")),
     a: isoDay(str(sp, "a")),
     ricerca: str(sp, "ricerca").trim().slice(0, 100),
@@ -89,6 +93,7 @@ export function buildTaskQuery(f: Partial<TaskFilters>) {
   if (f.template) p.set("template", f.template);
   if (f.anno) p.set("anno", String(f.anno));
   if (f.periodo && f.periodo !== "tutte") p.set("periodo", f.periodo);
+  if (f.attesa) p.set("attesa", f.attesa);
   if (f.da) p.set("da", f.da);
   if (f.a) p.set("a", f.a);
   if (f.ricerca) p.set("ricerca", f.ricerca);
@@ -97,6 +102,16 @@ export function buildTaskQuery(f: Partial<TaskFilters>) {
   const s = p.toString();
   return s ? `?${s}` : "";
 }
+
+/** «da oggi», «da ieri», «da N giorni»: da quanto un'attività è ferma in attesa del cliente o dell'ente. */
+export function daQuanto(dal: Date | null | undefined): string {
+  if (!dal) return "";
+  const giorni = -daysUntil(dal);
+  return giorni <= 0 ? "da oggi" : giorni === 1 ? "da ieri" : `da ${giorni} giorni`;
+}
+
+/** Nome corto di chi ha la palla, per le righe degli elenchi. */
+export const ATTESA_BREVE: Record<string, string> = { CLIENTE: "Aspetta il cliente", ENTE: "Aspetta l'ente" };
 
 export function isTaskAperta(stato: string) {
   return (STATI_TASK_APERTI as string[]).includes(stato);

@@ -81,7 +81,7 @@ export default async function AssenzePage(props: PageProps<"/team/assenze">) {
                 {inAttesaFuoriMese > 0 ? ` (${inAttesaFuoriMese} fuori da ${labelMese(filtri.mese).toLowerCase()})` : ""}
               </span>
             </h2>
-            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-yellow-200 shadow-sm">
+            <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-yellow-200">
               {inAttesa.map((a) => (
                 <AbsenceCard key={a.id} a={a} isAdmin={isAdmin} currentUserId={user.id} />
               ))}
@@ -104,7 +104,7 @@ export default async function AssenzePage(props: PageProps<"/team/assenze">) {
                   {labelMese(filtri.mese)}
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">{altre.length}</span>
                 </h2>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
                   {altre.map((a) => (
                     <AbsenceCard key={a.id} a={a} isAdmin={isAdmin} currentUserId={user.id} />
                   ))}

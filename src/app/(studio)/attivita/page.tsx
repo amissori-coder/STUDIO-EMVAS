@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { AlertTriangle, CalendarDays, CalendarRange, ListChecks, Plus, Sun } from "lucide-react";
+import { AlertTriangle, CalendarDays, ListChecks, Plus } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/guards";
 import { STATI_TASK_APERTI } from "@/lib/constants";
@@ -9,6 +8,7 @@ import { addDays, cn, endOfDayLocal, parseDateInput, startOfDayLocal } from "@/l
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
+import { Pillole } from "@/components/ui/Pillole";
 import { TaskFilters } from "@/modules/attivita/TaskFilters";
 import { TaskRow } from "@/modules/attivita/TaskRow";
 import { buildTaskQuery, PAGE_SIZE, parseTaskFilters, raggruppaPerGiorno, type TaskFilters as Filtri } from "@/modules/attivita/lib";
@@ -29,6 +29,7 @@ function buildWhere(f: Filtri, userId: string): Prisma.TaskWhereInput {
   if (f.categoria) where.template = { categoria: f.categoria };
   if (f.template) where.templateId = f.template;
   if (f.anno) where.anno = f.anno;
+  if (f.attesa) where.attesa = f.attesa;
 
   const oggi = startOfDayLocal(new Date());
   if (f.periodo === "scadute") where.scadenza = { lt: oggi };
@@ -59,7 +60,10 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
   const where = buildWhere(filtri, user.id);
 
   const oggi = startOfDayLocal(new Date());
-  const [{ tasks: visibili, totale, pagine, pagina }, templateFiltro, utenti, clienti, nScadute, nOggi, nSettimana] = await Promise.all([
+  // i conteggi delle viste rapide seguono la vista scelta (tutto lo studio, le mie, un collega)
+  const aperteStudio: Prisma.TaskWhereInput = { stato: { in: STATI_TASK_APERTI } };
+  const aperteVista: Prisma.TaskWhereInput = { ...aperteStudio, ...(where.assigneeId !== undefined ? { assigneeId: where.assigneeId } : {}) };
+  const [{ tasks: visibili, totale, pagine, pagina }, templateFiltro, utenti, clienti, nStudio, nMie, nNonAssegnate, nAperte, nScadute, nOggi, nSettimana, nMese, nAttesaCliente, nAttesaEnte] = await Promise.all([
     caricaPaginaTasks(where, filtri.ordina, filtri.pagina),
     filtri.template ? prisma.adempimentoTemplate.findUnique({ where: { id: filtri.template }, select: { nome: true } }) : null,
     // il collaboratore su cui si sta filtrando resta fra le opzioni anche se disattivato: altrimenti il menu
@@ -73,18 +77,44 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
       orderBy: { nome: "asc" },
     }),
     prisma.client.findMany({ where: { OR: [{ attivo: true }, ...(filtri.cliente ? [{ id: filtri.cliente }] : [])] }, select: { id: true, denominazione: true }, orderBy: { denominazione: "asc" } }),
-    prisma.task.count({ where: { stato: { in: STATI_TASK_APERTI }, scadenza: { lt: oggi } } }),
-    prisma.task.count({ where: { stato: { in: STATI_TASK_APERTI }, scadenza: { gte: oggi, lte: endOfDayLocal(oggi) } } }),
-    prisma.task.count({ where: { stato: { in: STATI_TASK_APERTI }, scadenza: { gte: oggi, lte: endOfDayLocal(addDays(oggi, 7)) } } }),
+    prisma.task.count({ where: aperteStudio }),
+    prisma.task.count({ where: { ...aperteStudio, assigneeId: user.id } }),
+    prisma.task.count({ where: { ...aperteStudio, assigneeId: null } }),
+    prisma.task.count({ where: aperteVista }),
+    prisma.task.count({ where: { ...aperteVista, scadenza: { lt: oggi } } }),
+    prisma.task.count({ where: { ...aperteVista, scadenza: { gte: oggi, lte: endOfDayLocal(oggi) } } }),
+    prisma.task.count({ where: { ...aperteVista, scadenza: { gte: oggi, lte: endOfDayLocal(addDays(oggi, 7)) } } }),
+    prisma.task.count({ where: { ...aperteVista, scadenza: { gte: oggi, lte: endOfDayLocal(addDays(oggi, 30)) } } }),
+    prisma.task.count({ where: { ...aperteVista, attesa: "CLIENTE" } }),
+    prisma.task.count({ where: { ...aperteVista, attesa: "ENTE" } }),
   ]);
 
   const inizio = (pagina - 1) * PAGE_SIZE;
   const gruppi = filtri.ordina === "scadenza" ? raggruppaPerGiorno(visibili) : null;
 
-  const riepilogo = [
-    { label: "Scadute", n: nScadute, icon: AlertTriangle, href: `/attivita${buildTaskQuery({ periodo: "scadute" })}`, tone: nScadute > 0 ? "text-red-600" : "text-slate-500", active: filtri.periodo === "scadute" },
-    { label: "Oggi", n: nOggi, icon: Sun, href: `/attivita${buildTaskQuery({ periodo: "oggi" })}`, tone: nOggi > 0 ? "text-amber-600" : "text-slate-500", active: filtri.periodo === "oggi" },
-    { label: "Prossimi 7 giorni", n: nSettimana, icon: CalendarRange, href: `/attivita${buildTaskQuery({ periodo: "settimana" })}`, tone: "text-brand-600", active: filtri.periodo === "settimana" },
+  // viste rapide: chi (studio, le mie, non assegnate) e quando (scadute, oggi, 7 e 30 giorni)
+  const vista = filtri.assegnatario === user.id ? "me" : filtri.assegnatario;
+  const versoVista = (assegnatario: string) => `/attivita${buildTaskQuery({ assegnatario, periodo: filtri.periodo, attesa: filtri.attesa })}`;
+  const versoPeriodo = (periodo: Filtri["periodo"]) => `/attivita${buildTaskQuery({ assegnatario: filtri.assegnatario, periodo, attesa: filtri.attesa })}`;
+  // la pillola già scelta, toccata di nuovo, toglie il filtro
+  const versoAttesa = (attesa: Filtri["attesa"]) => `/attivita${buildTaskQuery({ assegnatario: filtri.assegnatario, periodo: filtri.periodo, attesa: filtri.attesa === attesa ? "" : attesa })}`;
+  const viste = [
+    { label: "Tutto lo studio", n: nStudio, href: versoVista(""), attiva: vista === "" },
+    { label: "Le mie", n: nMie, href: versoVista("me"), attiva: vista === "me" },
+    ...(nNonAssegnate > 0 || vista === "nessuno" ? [{ label: "Non assegnate", n: nNonAssegnate, href: versoVista("nessuno"), attiva: vista === "nessuno", allarme: true }] : []),
+  ];
+  const periodi = [
+    { label: "Tutte le aperte", n: nAperte, href: versoPeriodo("tutte"), attiva: filtri.periodo === "tutte" },
+    { label: "Scadute", n: nScadute, href: versoPeriodo("scadute"), attiva: filtri.periodo === "scadute", allarme: true },
+    { label: "Oggi", n: nOggi, href: versoPeriodo("oggi"), attiva: filtri.periodo === "oggi" },
+    { label: "7 giorni", n: nSettimana, href: versoPeriodo("settimana"), attiva: filtri.periodo === "settimana" },
+    { label: "30 giorni", n: nMese, href: versoPeriodo("mese"), attiva: filtri.periodo === "mese" },
+  ];
+  // chi ha la palla: le pillole compaiono solo se c'è qualcosa di fermo (o se il filtro è acceso)
+  const attese = [
+    ...(nAttesaCliente > 0 || filtri.attesa === "CLIENTE" ? [{ label: "Aspettiamo il cliente", n: nAttesaCliente, href: versoAttesa("CLIENTE"), attiva: filtri.attesa === "CLIENTE" }] : []),
+    ...(nAttesaEnte > 0 || filtri.attesa === "ENTE" ? [{ label: "Aspettiamo l'ente", n: nAttesaEnte, href: versoAttesa("ENTE"), attiva: filtri.attesa === "ENTE" }] : []),
+    ...(filtri.attesa === "STUDIO" ? [{ label: "Tocca a noi", href: versoAttesa("STUDIO"), attiva: true }] : []),
   ];
 
   return (
@@ -104,23 +134,16 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
         }
       />
 
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
-        {riepilogo.map((r) => (
-          <Link
-            key={r.label}
-            href={r.href}
-            className={cn(
-              "flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 shadow-sm transition-colors hover:border-brand-300 sm:gap-3 sm:px-4 sm:py-3",
-              r.active ? "border-brand-400 ring-2 ring-brand-100" : "border-slate-200",
-            )}
-          >
-            <r.icon className={cn("hidden h-5 w-5 shrink-0 sm:block", r.tone)} />
-            <div className="min-w-0">
-              <p className={cn("text-xl font-semibold leading-tight sm:text-2xl", r.tone)}>{r.n}</p>
-              <p className="truncate text-[11px] text-slate-500 sm:text-xs">{r.label}</p>
-            </div>
-          </Link>
-        ))}
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3">
+        <Pillole etichetta="Di chi" voci={viste} />
+        <span className="hidden h-5 w-px bg-slate-300 lg:block" aria-hidden="true" />
+        <Pillole etichetta="Scadenza" voci={periodi} />
+        {attese.length > 0 && (
+          <>
+            <span className="hidden h-5 w-px bg-slate-300 lg:block" aria-hidden="true" />
+            <Pillole etichetta="Chi ha la palla" voci={attese} />
+          </>
+        )}
       </div>
 
       <TaskFilters filtri={filtri} utenti={utenti} clienti={clienti} userId={user.id} templateNome={filtri.template ? (templateFiltro?.nome ?? "adempimento non trovato") : null} />
@@ -138,15 +161,15 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
             }
           />
         ) : gruppi ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {gruppi.map((g) => (
               <section key={g.key}>
-                <h2 className={cn("mb-2 flex items-center gap-2 text-sm font-semibold", g.scaduto ? "text-red-600" : "text-slate-700")}>
-                  {g.scaduto && <AlertTriangle className="h-4 w-4" />}
+                <h2 className={cn("etichetta mb-1.5 flex items-center gap-1.5", g.scaduto && "text-red-600")}>
+                  {g.scaduto && <AlertTriangle className="h-3.5 w-3.5" />}
                   {g.label}
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">{g.items.length}</span>
+                  <span className="tabular font-medium text-slate-400">{g.items.length}</span>
                 </h2>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
                   {g.items.map((t) => (
                     <TaskRow key={t.id} task={t} userId={user.id} />
                   ))}
@@ -155,7 +178,7 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
             ))}
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 shadow-sm">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
             {visibili.map((t) => (
               <TaskRow key={t.id} task={t} userId={user.id} />
             ))}

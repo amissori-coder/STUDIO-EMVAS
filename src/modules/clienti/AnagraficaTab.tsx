@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, ClipboardList, Mail } from "lucide-react";
+import { AlertTriangle, ClipboardList, Mail } from "lucide-react";
 import type { CurrentUser } from "@/lib/auth/guards";
 import { PERIODICITA_IVA, REGIMI_FISCALI, STATI_TASK, TIPI_SOGGETTO } from "@/lib/constants";
 import { describeDeadline, formatDate, formatDateTime } from "@/lib/utils";
@@ -17,7 +17,7 @@ function Row({ label, children, span }: { label: string; children: ReactNode; sp
   const empty = children === null || children === undefined || children === "";
   return (
     <div className={span ? "sm:col-span-2" : undefined}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="etichetta">{label}</dt>
       <dd className={"mt-0.5 break-words text-sm " + (empty ? "text-slate-400" : "text-slate-900")}>{empty ? "—" : children}</dd>
     </div>
   );
@@ -48,9 +48,9 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
               <Row label="Partita IVA">{client.partitaIva && <span className="font-mono">{client.partitaIva}</span>}</Row>
               <Row label="Codice ATECO">{client.codiceAteco}</Row>
               <Row label="Attività">{client.attivita}</Row>
-              <Row label="Email">{client.email && <a href={`mailto:${client.email}`} className="text-brand-700 hover:underline">{client.email}</a>}</Row>
-              <Row label="PEC">{client.pec && <a href={`mailto:${client.pec}`} className="text-brand-700 hover:underline">{client.pec}</a>}</Row>
-              <Row label="Telefono">{client.telefono && <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="text-brand-700 hover:underline">{client.telefono}</a>}</Row>
+              <Row label="Email">{client.email && <a href={`mailto:${client.email}`} className="rimando">{client.email}</a>}</Row>
+              <Row label="PEC">{client.pec && <a href={`mailto:${client.pec}`} className="rimando">{client.pec}</a>}</Row>
+              <Row label="Telefono">{client.telefono && <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="rimando">{client.telefono}</a>}</Row>
               <Row label="Sede">{indirizzo}</Row>
               <Row label="Referente dello studio">
                 {client.referente && (
@@ -103,40 +103,38 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
           <CardHeader
             title="Riepilogo"
             actions={
-              <Link href={`/clienti/${client.id}?tab=attivita`} className="text-sm font-medium text-brand-700 hover:underline">
+              <Link href={`/clienti/${client.id}?tab=attivita`} className="text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:underline">
                 Tutte le attività
               </Link>
             }
           />
           <CardBody className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Link href={`/clienti/${client.id}?tab=attivita`} className="rounded-lg bg-slate-50 p-3 hover:bg-slate-100">
-                <p className="text-xs text-slate-500">Attività aperte</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">{s.taskAperte}</p>
+            <dl className="-mx-4 -mt-3.5 divide-y divide-slate-100 border-b border-slate-100 text-[13px]">
+              <Link href={`/clienti/${client.id}?tab=attivita`} className="flex min-h-10 items-center justify-between gap-3 px-4 py-1.5 hover:bg-slate-50 lg:min-h-9">
+                <dt className="text-slate-600">Attività aperte</dt>
+                <dd className="tabular font-semibold text-slate-900">{s.taskAperte}</dd>
               </Link>
-              <Link href={`/clienti/${client.id}?tab=attivita`} className={"rounded-lg p-3 " + (s.taskScadute > 0 ? "bg-red-50 hover:bg-red-100" : "bg-slate-50 hover:bg-slate-100")}>
-                <p className={"text-xs " + (s.taskScadute > 0 ? "text-red-600" : "text-slate-500")}>Scadute</p>
-                <p className={"mt-1 text-2xl font-semibold " + (s.taskScadute > 0 ? "text-red-700" : "text-slate-900")}>{s.taskScadute}</p>
+              <Link href={`/clienti/${client.id}?tab=attivita`} className="flex min-h-10 items-center justify-between gap-3 px-4 py-1.5 hover:bg-slate-50 lg:min-h-9">
+                <dt className="text-slate-600">Scadute</dt>
+                <dd className={"tabular font-semibold " + (s.taskScadute > 0 ? "text-red-700" : "text-slate-300")}>{s.taskScadute}</dd>
               </Link>
-            </div>
+            </dl>
 
             <div>
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
-                <CalendarClock className="h-3.5 w-3.5" /> Prossime scadenze
-              </p>
+              <p className="etichetta mb-1.5">Prossime scadenze</p>
               {s.prossime.length === 0 ? (
-                <p className="text-sm text-slate-400">Nessuna scadenza in programma.</p>
+                <p className="text-[13px] text-slate-400">Nessuna scadenza in programma.</p>
               ) : (
-                <ul className="space-y-2">
+                <ul className="-mx-4 divide-y divide-slate-100 border-y border-slate-100">
                   {s.prossime.map((t) => (
                     <li key={t.id}>
-                      <Link href={`/attivita/${t.id}`} className="block rounded-lg border border-slate-100 px-3 py-2 hover:bg-slate-50">
-                        <p className="truncate text-sm font-medium text-slate-900">{t.titolo}</p>
+                      <Link href={`/attivita/${t.id}`} className="block px-4 py-2 hover:bg-slate-50">
+                        <p className="truncate text-[13px] font-medium text-slate-900">{t.titolo}</p>
                         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                           <span>
                             {formatDate(t.scadenza)} · {describeDeadline(t.scadenza)}
                           </span>
-                          <Badge color={STATO_TASK_COLOR[t.stato]}>{STATI_TASK[t.stato as keyof typeof STATI_TASK] ?? t.stato}</Badge>
+                          {t.stato !== "DA_FARE" && <Badge color={STATO_TASK_COLOR[t.stato]}>{STATI_TASK[t.stato as keyof typeof STATI_TASK] ?? t.stato}</Badge>}
                           {t.priorita === "ALTA" && <Badge color={PRIORITA_COLOR[t.priorita]}>Alta</Badge>}
                         </p>
                       </Link>
@@ -146,12 +144,12 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
               )}
             </div>
 
-            <div className="flex items-start gap-2 border-t border-slate-100 pt-3 text-sm">
+            <div className="flex items-start gap-2 text-[13px]">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               {s.ultimaEmail ? (
                 <div className="min-w-0">
                   <p className="text-slate-500">Ultima email: {formatDateTime(s.ultimaEmail.receivedAt)}</p>
-                  <Link href={`/email/${s.ultimaEmail.id}`} className="block truncate text-brand-700 hover:underline">
+                  <Link href={`/email/${s.ultimaEmail.id}`} className="block truncate text-slate-900 underline decoration-slate-300 underline-offset-[3px] hover:decoration-current">
                     {s.ultimaEmail.subject || "(senza oggetto)"}
                   </Link>
                 </div>
@@ -177,7 +175,7 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
                 Partita IVA mancante: gli adempimenti IVA non verranno pianificati.
               </p>
             )}
-            <Link href="/adempimenti" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
+            <Link href="/adempimenti" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium rimando">
               <ClipboardList className="h-4 w-4" /> Vai agli adempimenti
             </Link>
           </CardBody>

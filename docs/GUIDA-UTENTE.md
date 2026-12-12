@@ -20,6 +20,23 @@ configurazione tecnica vedi il [README](../README.md).
 | Collaboratore | clienti, attività, email, chat, documenti, richiesta assenze, impostazioni personali |
 | Cliente | solo il portale: vede le proprie cartelle e carica documenti |
 
+## 2 bis. Come ci si muove
+
+- A sinistra c'è la **colonna delle sezioni** (Home, Attività, Scadenze, Clienti, Posta, Chat, Team, Adempimenti,
+  Registro): un'icona e una parola per voce; il pallino con il numero dice quante cose aspettano.
+  Sul telefono le stesse voci stanno nella barra in basso e in *Altro*.
+- In alto: il **percorso** (dove sei), la **ricerca** su clienti, attività, documenti ed email (anche con Ctrl/⌘+K),
+  il pulsante **Nuovo** e la campanella delle notifiche.
+- La **Home** si legge dall'alto:
+  - **Il punto di oggi**: poche frasi con i numeri del giorno (attività scadute, in scadenza, colleghi assenti con
+    lavori scoperti, attività ferme dal cliente). Ogni numero sottolineato apre l'elenco di cui parla. Le frasi sono
+    costruite dai dati della piattaforma, non sono stime.
+  - **La prima cosa da fare**: la più urgente fra le attività che toccano a te, con *Apri* e *Segna come fatta*.
+  - **In arrivo**: l'arretrato (*Indietro*) e i prossimi sette giorni di tutto lo studio, giorno per giorno; il pallino
+    pieno segna le attività tue. Toccando il giorno si apre l'elenco di quel giorno.
+  - Sotto: le tue attività, le ultime email e gli ultimi documenti dei clienti; a destra **Da smistare** (email da
+    associare, chat nuove, documenti arrivati, attività senza assegnatario), l'agenda Google e le assenze.
+
 ## 3. Clienti
 
 1. **Clienti → Nuovo cliente**: inserisci denominazione, tipo di soggetto (ditta individuale, S.r.l., professionista…),
@@ -27,7 +44,8 @@ configurazione tecnica vedi il [README](../README.md).
    ATECO, recapiti (email e PEC servono per associare automaticamente le email), referente di studio.
 2. Alla creazione vengono predisposte le **cartelle documenti** standard (fatture di vendita/acquisto, corrispettivi,
    estratti conto, F24, buste paga, documenti societari, dichiarazioni, contratti, altro).
-3. Nella scheda cliente trovi le sezioni **Anagrafica**, **Attività**, **Email**, **Chat**, **Documenti**.
+3. Nella scheda cliente trovi le sezioni **Anagrafica**, **Attività**, **Email**, **Chat**, **Documenti** e, in alto,
+   le azioni più usate: *Nuova attività* (già intestata al cliente), *Scrivi email*, *Appuntamento*, *Modifica*.
 4. In *Anagrafica → Accesso al portale clienti* crei le credenziali con cui il cliente entra nel portale.
    Comunica al cliente email e password iniziale.
 
@@ -47,8 +65,14 @@ configurazione tecnica vedi il [README](../README.md).
 
 ## 5. Attività e scadenzario
 
-- **Attività** elenca le scadenze (generate o create a mano) con filtri per stato, assegnatario, cliente, periodo.
+- **Attività** elenca le scadenze (generate o create a mano). In alto ci sono i **filtri rapidi** con il conteggio:
+  di chi (*Tutto lo studio*, *Le mie*, *Non assegnate*) e quando (*Tutte le aperte*, *Scadute*, *Oggi*, *7 giorni*,
+  *30 giorni*); sotto, i filtri per stato, assegnatario, cliente e categoria.
   Da ogni riga puoi *Completare*, *Prendere in carico* o aprire il dettaglio.
+- **Chi ha la palla**: nella scheda di un'attività aperta scegli fra *Tocca a noi*, *Aspettiamo il cliente* e
+  *Aspettiamo l'ente*. Un'attività in attesa mostra nell'elenco da quanti giorni è ferma; i filtri rapidi
+  *Aspettiamo il cliente* / *Aspettiamo l'ente* le raccolgono, e la Home ricorda quelle ferme da più tempo.
+  Chiudendo l'attività l'attesa si azzera.
 - **Nuova attività** per compiti non a catalogo (es. "Predisporre contratto di locazione").
 - Nel dettaglio: stato, priorità, scadenza, assegnatario, note interne, email e documenti collegati.
 - **Scadenzario** mostra il calendario mensile con le scadenze e le assenze del team.
@@ -73,7 +97,7 @@ configurazione tecnica vedi il [README](../README.md).
 Da **Impostazioni → Google Workspace** ognuno attiva i servizi che vuole; ogni servizio chiede a Google solo il suo permesso.
 
 - **Calendar e Meet**: le tue scadenze compaiono nel calendario «Studio EMVAS · Scadenze» del tuo Google Calendar (anche sul
-  telefono); la dashboard mostra l'agenda di oggi e domani; dalla scheda di un cliente il pulsante *Appuntamento* crea
+  telefono); la Home mostra l'agenda di oggi e domani; dalla scheda di un cliente il pulsante *Appuntamento* crea
   l'incontro nel tuo calendario, con la videochiamata Meet e l'invito al cliente.
 - **Contatti**: clienti e referenti finiscono nella tua rubrica Google, sotto l'etichetta «Clienti Studio EMVAS»: il telefono
   mostra il nome di chi chiama.
@@ -95,7 +119,7 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
   ruoli e disattivazioni.
 - **Team → Assenze**: ogni collaboratore richiede ferie, permessi o malattia; l'amministratore approva o rifiuta
   (con notifica). Il calendario mostra chi è assente.
-- **Allerta assenze**: quando un collaboratore è assente e ha attività in scadenza, la dashboard lo evidenzia e ogni
+- **Allerta assenze**: quando un collaboratore è assente e ha attività in scadenza, la Home lo evidenzia e ogni
   mattina gli amministratori ricevono una notifica con l'elenco delle attività da riassegnare (link diretto al filtro
   "attività di X").
 

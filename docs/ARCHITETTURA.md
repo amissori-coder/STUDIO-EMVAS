@@ -101,26 +101,32 @@ src/lib/
   cron/auth.ts         authorizeCron(request, job): Bearer CRON_SECRET (solo header) oppure sessione admin solo su POST
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
+                       Pillole (filtri rapidi con conteggio: collegamenti in fila, quello scelto in nero),
                        Badge (+ STATO_TASK_COLOR, PRIORITA_COLOR, STATO_ASSENZA_COLOR, TIPO_ASSENZA_COLOR, REGIME_COLOR),
                        PageHeader, EmptyState, Alert, Avatar, Modal (client), Tabs (client, link-based), ConfirmButton, Spinner,
                        BrandMark/BrandLockup (marchio)
-src/components/layout/ AppShell, Sidebar (a gruppi, con contatori), MobileNav, TopBar, NotificationBell, RicercaGlobale (Ctrl/⌘+K),
-                       MenuNuovo, AuthShell (pagine di accesso), nav.ts (NAV_GROUPS, NAV_ITEMS, MOBILE_PRIMARY)
+src/components/layout/ AppShell, Sidebar (colonna stretta: icona e nome corto per voce, con contatori), Briciole (percorso in alto:
+                       STUDIO EMVAS / Sezione / Scheda), TopBar (percorso, ricerca al centro, «Nuovo», notifiche), MobileNav,
+                       NotificationBell, RicercaGlobale (Ctrl/⌘+K), MenuNuovo, AuthShell (pagine di accesso),
+                       nav.ts (NAV_ITEMS con `label` e `breve`, MOBILE_PRIMARY, voceDelPercorso)
 src/components/push/PushManager.tsx   bottone attiva/disattiva push (da usare in Impostazioni)
 src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
   clienti/       ClientForm, AnagraficaTab, ContactsCard, PortalAccessCard, actions (crea/modifica/archivia/elimina, contatti,
                  utenti portale: solo admin o referente, vedi permessi.ts), queries (getClientOrNotFound, listClients), validation
-  attivita/      TaskForm, TaskRow, TaskFilters, TaskEditModal, ClientTasksTab (+ PianificazioneCard), CalendarioFiltri,
-                 actions (crea/aggiorna/stato/riassegna/elimina con notifiche), queries (elenco paginato), pianificazione
+  attivita/      TaskForm, TaskRow, TaskFilters, TaskEditModal, TaskDetailForms (stato, «chi ha la palla», note, riassegna),
+                 ClientTasksTab (+ PianificazioneCard), CalendarioFiltri,
+                 actions (crea/aggiorna/stato/attesa/riassegna/elimina con notifiche), queries (elenco paginato), pianificazione,
+                 lib (filtri in URL: stato, assegnatario, cliente, periodo, attesa…; daQuanto)
   adempimenti/   TemplateForm (editor scadenze), PianificazioneMassivaForm, ClientePicker, descrivi (scadenze in forma leggibile), actions
   email/         EmailRow, EmailFilters, EmailBody (iframe sandbox), AssociationForm, AttachmentSaveForm, SyncButton, ClientEmailsTab,
                  actions (associa/scollega/archivia/salva allegato/sync), queries
   chat/          ChatLayout, ConversationList, ChatConversation (polling SWR), ClientChatPanel, service (non letti, menzioni), actions, text
-  team/          StaffList, TeamTabs, InviteForm, assenze (AbsenceCard/Calendar/Filters/RequestButton/Actions), dashboard.ts (loadDashboard),
+  team/          StaffList, TeamTabs, InviteForm, assenze (AbsenceCard/Calendar/Filters/RequestButton/Actions),
+                 dashboard.ts (loadDashboard: dati della Home, compresa la striscia «In arrivo» di arretrato + 7 giorni),
                  queries, actions (collaboratori, inviti, password temporanee, assenze con notifiche)
   notifiche/     NotificationIcon, actions (segna letta/tutte, pulizia)
   impostazioni/  ProfileForm, PasswordForm, NotificationPrefsForm, GmailCard, SystemCard, actions
-  google/        GoogleWorkspaceCard (Impostazioni), AgendaGoogle (dashboard), AppuntamentoButton, ScriviEmailButton,
+  google/        GoogleWorkspaceCard (Impostazioni), AgendaGoogle (Home), AppuntamentoButton, ScriviEmailButton,
                  ProssimiAppuntamenti (scheda cliente), actions (attiva/disattiva servizi, sincronizza, archivio, appuntamento, invio)
   documenti/     ClientDocumentsTab (lato studio), DocumentsManager, UploadDropzone, FolderFormModal, DocumentRow, service (albero cartelle), actions
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti
@@ -161,8 +167,20 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
 - Date: tutto si calcola nell'ora del server, che è sempre Europe/Rome (Docker e .env impostano TZ;
   `instrumentation.ts` lo impone se manca). Non usare UTC esplicito per «oggi» o per l'anno.
 - Elenchi a pagine o ordinati per data: aggiungere sempre `{ id }` come spareggio nell'orderBy.
-- Colori: si usano le classi `brand-*` (blu notte) e `accent-*` (ottone) definite in `globals.css`, mai `blue-*`.
-  I titoli di pagina usano `font-display` (carattere con grazie).
+- Aspetto («inchiostro su carta», da gestionale): fondo grigio caldo, pannelli bianchi con bordo sottile e **senza ombra**,
+  azioni principali **nere** a pillola (`Button` primary), una sola per pagina; le altre sono `outline` o `ghost`.
+  Le azioni distruttive hanno testo rosso, mai il pulsante pieno. Un solo colore d'accento, il verde `brand-600`,
+  riservato a contatori e segnali di «nuovo». I toni si prendono da `globals.css`: `slate-*` (grigi caldi),
+  `brand-*` (50–300 neutri, 400–950 verde), `accent-*`, `red-*` per scaduto/errore; mai `blue-*`.
+- Niente riquadri con numeri grandi, icone su fondo colorato o bordi colorati a lato delle righe: i numeri stanno nelle
+  `Pillole` di filtro, nelle righe di un elenco (nome a sinistra, conteggio a destra) o dentro una frase con rimando.
+- Classi condivise in `globals.css`: `.titolo-pagina` (titoli, stesso carattere del testo), `.etichetta` (piccole
+  intestazioni maiuscole di campi, colonne e gruppi), `.rimando` (collegamento nel testo: nero, sottolineato sottile),
+  `.tabular` (cifre allineate). Carattere: Hanken Grotesk, servito dall'applicazione (`@fontsource-variable`), nessuna
+  richiesta a servizi esterni.
+- Negli elenchi lo stato e la priorità si scrivono solo quando dicono qualcosa («Da fare» e «Media» sono sottintesi).
+- Attività, «chi ha la palla»: `Task.attesa` vale `STUDIO`, `CLIENTE` o `ENTE` (`ATTESE_TASK` in constants) e
+  `Task.attesaDal` dice da quando è ferma. Si cambia solo con l'azione `impostaAttesa`; chiudere l'attività la riporta a `STUDIO`.
 - Google Workspace: ogni servizio ha il proprio permesso e si attiva solo da Impostazioni (`/api/auth/google?mode=connect&servizi=…`);
   l'accesso con Google resta di sola identità. Prima di usare un servizio si controlla `haServizio(account.scope, …)`:
   l'esistenza di un `GoogleAccount` non significa più «Gmail collegato». Le chiamate a Google non devono mai rompere una

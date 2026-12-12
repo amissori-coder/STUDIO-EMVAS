@@ -73,7 +73,7 @@ export function AssociationForm({
   return (
     <div className="space-y-3">
       {suggested && suggested.id !== currentClientId && (
-        <form action={action} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800">
+        <form action={action} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-slate-900">
           <input type="hidden" name="emailId" value={emailId} />
           <input type="hidden" name="clientId" value={suggested.id} />
           <span className="inline-flex items-center gap-1.5">

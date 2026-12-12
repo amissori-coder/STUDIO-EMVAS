@@ -32,7 +32,7 @@ export function MenuNuovo({ admin }: { admin: boolean }) {
         <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-md">
           {VOCI.filter((v) => !v.admin || admin).map((v) => (
             <Link key={v.href} href={v.href} role="menuitem" onClick={() => setOpen(false)} className="flex items-start gap-3 rounded-lg px-3 py-2 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
-              <v.icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+              <v.icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" strokeWidth={1.75} />
               <span className="leading-tight">
                 <span className="block text-[13px] font-medium text-slate-900">{v.label}</span>
                 <span className="block text-xs text-slate-500">{v.descrizione}</span>

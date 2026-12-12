@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Briefcase, ChevronRight, MapPin, Plus } from "lucide-react";
+import { Briefcase, ChevronRight, MapPin, Plus } from "lucide-react";
 import { requireStaff } from "@/lib/auth/guards";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,14 +22,16 @@ function str(v: string | string[] | undefined) {
 }
 
 function TaskCounters({ c }: { c: ClientListRow }) {
-  if (c.taskAperte === 0) return <span className="text-sm text-slate-400">Nessuna</span>;
+  if (c.taskAperte === 0) return <span className="text-slate-400">Nessuna</span>;
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge color="blue">{c.taskAperte} aperte</Badge>
+    <span className="tabular inline-flex flex-wrap items-center gap-x-2.5">
+      <span className="text-slate-700">
+        {c.taskAperte} {c.taskAperte === 1 ? "aperta" : "aperte"}
+      </span>
       {c.taskScadute > 0 && (
-        <Badge color="red">
-          <AlertTriangle className="h-3 w-3" /> {c.taskScadute} scadute
-        </Badge>
+        <span className="font-medium text-red-700">
+          {c.taskScadute} {c.taskScadute === 1 ? "scaduta" : "scadute"}
+        </span>
       )}
     </span>
   );
@@ -78,12 +79,12 @@ export default async function ClientiPage(props: PageProps<"/clienti">) {
         </Alert>
       )}
 
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="mb-3 rounded-lg border border-slate-200 bg-white p-2.5">
         {/* key: i campi sono non controllati, il remount li riallinea all'URL (es. dopo «Azzera») */}
         <ClientFilters key={JSON.stringify({ ...values, stato })} values={{ ...values, stato }} staff={staff} />
       </div>
 
-      <p className="mb-3 text-sm text-slate-500" aria-live="polite">
+      <p className="etichetta mb-1.5" aria-live="polite">
         {clients.length === 0 ? "Nessun cliente" : clients.length === 1 ? "1 cliente" : `${clients.length} clienti`}
         {stato === "archiviati" ? " archiviati" : stato === "tutti" ? " (attivi e archiviati)" : ""}
         {hasFilters && values.q ? ` per “${values.q}”` : ""}
@@ -116,13 +117,13 @@ export default async function ClientiPage(props: PageProps<"/clienti">) {
       ) : (
         <>
           {/* Mobile: card */}
-          <ul className="space-y-3 md:hidden">
+          <ul className="space-y-2 md:hidden">
             {clients.map((c) => (
               <li key={c.id}>
-                <Link href={`/clienti/${c.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm active:bg-slate-50">
+                <Link href={`/clienti/${c.id}`} className="block rounded-lg border border-slate-200 bg-white p-3.5 active:bg-slate-50">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-semibold text-slate-900">{c.denominazione}</p>
+                      <p className="truncate text-[15px] font-semibold text-slate-900">{c.denominazione}</p>
                       <div className="mt-1.5">
                         <ClientBadges tipoSoggetto={c.tipoSoggetto} regimeFiscale={c.regimeFiscale} attivo={c.attivo} />
                       </div>
@@ -149,34 +150,34 @@ export default async function ClientiPage(props: PageProps<"/clienti">) {
           </ul>
 
           {/* Desktop: tabella */}
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+          <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white md:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+              <table className="w-full min-w-[760px] text-[13px]">
+                <thead className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Inquadramento</th>
-                    <th className="px-4 py-3">Referente</th>
-                    <th className="px-4 py-3">Comune</th>
-                    <th className="px-4 py-3">Attività</th>
-                    <th className="px-2 py-3" aria-label="Apri" />
+                    <th className="px-4 py-2 font-semibold">Cliente</th>
+                    <th className="px-4 py-2 font-semibold">Inquadramento</th>
+                    <th className="px-4 py-2 font-semibold">Referente</th>
+                    <th className="px-4 py-2 font-semibold">Comune</th>
+                    <th className="px-4 py-2 font-semibold">Attività</th>
+                    <th className="px-2 py-2" aria-label="Apri" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {clients.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50">
-                      <td className="max-w-xs px-4 py-3">
-                        <Link href={`/clienti/${c.id}`} className="block truncate font-medium text-slate-900 hover:text-brand-700">
+                      <td className="max-w-xs px-4 py-1.5">
+                        <Link href={`/clienti/${c.id}`} className="block truncate font-medium text-slate-900 hover:text-slate-950 hover:underline">
                           {c.denominazione}
                         </Link>
                         {(c.partitaIva || c.codiceFiscale) && (
                           <p className="truncate text-xs text-slate-500">{c.partitaIva ? `P. IVA ${c.partitaIva}` : `C.F. ${c.codiceFiscale}`}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-1.5">
                         <ClientBadges tipoSoggetto={c.tipoSoggetto} regimeFiscale={c.regimeFiscale} attivo={c.attivo} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-1.5">
                         {c.referente ? (
                           <span className="inline-flex items-center gap-2">
                             <Avatar nome={c.referente.nome} colore={c.referente.colore} size="xs" />
@@ -186,15 +187,15 @@ export default async function ClientiPage(props: PageProps<"/clienti">) {
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-4 py-1.5 text-slate-700">
                         <Luogo c={c} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-1.5">
                         <TaskCounters c={c} />
                       </td>
-                      <td className="px-2 py-3 text-right">
-                        <Link href={`/clienti/${c.id}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={`Apri ${c.denominazione}`}>
-                          <ChevronRight className="h-5 w-5" />
+                      <td className="px-2 py-1.5 text-right">
+                        <Link href={`/clienti/${c.id}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={`Apri ${c.denominazione}`}>
+                          <ChevronRight className="h-4 w-4" />
                         </Link>
                       </td>
                     </tr>

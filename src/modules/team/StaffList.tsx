@@ -268,7 +268,7 @@ function StaffCard({
   const invitoPendente = !!u.inviteExpires;
   const invitoScaduto = invitoPendente && new Date(u.inviteExpires!) < new Date();
   return (
-    <li className={cn("rounded-xl border border-slate-200 bg-white p-4 shadow-sm", !u.attivo && "opacity-70")}>
+    <li className={cn("rounded-xl border border-slate-200 bg-white p-4", !u.attivo && "opacity-70")}>
       <div className="flex items-start gap-3">
         <Avatar nome={u.nome} colore={u.colore} size="md" />
         <div className="min-w-0 flex-1">
@@ -288,12 +288,12 @@ function StaffCard({
             )}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
-            <a href={`mailto:${u.email}`} className="inline-flex min-w-0 items-center gap-1 hover:text-brand-700">
+            <a href={`mailto:${u.email}`} className="inline-flex min-w-0 items-center gap-1 hover:text-slate-950 hover:underline">
               <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <span className="truncate">{u.email}</span>
             </a>
             {u.telefono && (
-              <a href={`tel:${u.telefono}`} className="inline-flex items-center gap-1 hover:text-brand-700">
+              <a href={`tel:${u.telefono}`} className="inline-flex items-center gap-1 hover:text-slate-950 hover:underline">
                 <Phone className="h-3.5 w-3.5 text-slate-400" /> {u.telefono}
               </a>
             )}
@@ -315,7 +315,7 @@ function StaffCard({
               <>
                 <Link
                   href={`/attivita?assegnatario=${u.id}&stato=aperte&ordina=scadenza`}
-                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100"
+                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 font-medium text-slate-900 ring-1 ring-inset ring-brand-200 hover:bg-brand-100"
                 >
                   {u.taskAperte} {u.taskAperte === 1 ? "attività aperta" : "attività aperte"}
                 </Link>

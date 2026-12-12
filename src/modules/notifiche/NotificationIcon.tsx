@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const ICONE: Record<string, { icon: LucideIcon; className: string }> = {
-  ATTIVITA_ASSEGNATA: { icon: ClipboardList, className: "bg-brand-50 text-brand-600" },
+  ATTIVITA_ASSEGNATA: { icon: ClipboardList, className: "bg-brand-50 text-slate-600" },
   SCADENZA_VICINA: { icon: CalendarClock, className: "bg-yellow-50 text-yellow-700" },
   SCADENZA_OGGI: { icon: Sun, className: "bg-amber-50 text-amber-600" },
   SCADUTA: { icon: AlertTriangle, className: "bg-red-50 text-red-600" },

@@ -99,7 +99,7 @@ export default async function NotifichePage(props: PageProps<"/notifiche">) {
           action={vista === "non-lette" && totale === 0 ? <Button href="/notifiche?vista=tutte" variant="outline">Vedi tutte</Button> : undefined}
         />
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {notifiche.map((nt) => {
             const nonLetta = !nt.letta;
             const apri = isInternalLink(nt.link) ? `/api/notifiche/${nt.id}/apri` : null;
@@ -110,9 +110,9 @@ export default async function NotifichePage(props: PageProps<"/notifiche">) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{tipoLabel}</p>
+                      <p className="etichetta">{tipoLabel}</p>
                       {apri ? (
-                        <a href={apri} className={cn("block text-sm text-slate-900 hover:text-brand-700", nonLetta ? "font-semibold" : "font-medium")}>
+                        <a href={apri} className={cn("block text-sm text-slate-900 hover:text-slate-950 hover:underline", nonLetta ? "font-semibold" : "font-medium")}>
                           {nt.titolo}
                         </a>
                       ) : (
@@ -127,7 +127,7 @@ export default async function NotifichePage(props: PageProps<"/notifiche">) {
                       {formatRelative(nt.createdAt)}
                     </time>
                     {apri && (
-                      <a href={apri} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-brand-700 hover:underline sm:min-h-0">
+                      <a href={apri} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium rimando sm:min-h-0">
                         <ExternalLink className="h-3.5 w-3.5" /> Apri
                       </a>
                     )}

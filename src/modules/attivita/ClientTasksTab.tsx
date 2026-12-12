@@ -54,7 +54,7 @@ export async function ClientTasksTab({ clientId, user }: { clientId: string; use
       </Card>
 
       {chiuse.length > 0 && (
-        <details className="group rounded-xl border border-slate-200 bg-white shadow-sm">
+        <details className="group rounded-xl border border-slate-200 bg-white">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-slate-700 sm:px-5">
             <CheckCircle2 className="h-4 w-4 text-green-600" />
             Completate e annullate ({chiuse.length})
@@ -67,7 +67,7 @@ export async function ClientTasksTab({ clientId, user }: { clientId: string; use
             ))}
           </ul>
           <p className="px-4 py-2 text-xs text-slate-500 sm:px-5">
-            <Link href={`/attivita?cliente=${clientId}&stato=tutte`} className="hover:text-brand-700">
+            <Link href={`/attivita?cliente=${clientId}&stato=tutte`} className="hover:text-slate-950 hover:underline">
               Vedi tutte le attività del cliente nell&apos;elenco completo
             </Link>
           </p>

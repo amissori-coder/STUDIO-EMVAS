@@ -36,7 +36,7 @@ export default async function PortaleCartellaPage(props: PageProps<"/portale/car
   return (
     <div className="space-y-5">
       <nav aria-label="Percorso" className="flex flex-wrap items-center gap-1 text-sm text-slate-500">
-        <Link href={`/portale?cliente=${encodeURIComponent(clientId)}`} className="inline-flex min-h-8 items-center gap-1 rounded-md px-1 hover:text-brand-700">
+        <Link href={`/portale?cliente=${encodeURIComponent(clientId)}`} className="inline-flex min-h-8 items-center gap-1 rounded-md px-1 hover:text-slate-950 hover:underline">
           <LinkPending className="h-4 w-4">
             <Home className="h-4 w-4" />
           </LinkPending>{" "}
@@ -45,7 +45,7 @@ export default async function PortaleCartellaPage(props: PageProps<"/portale/car
         {parents.map((p) => (
           <span key={p.id} className="inline-flex items-center gap-1">
             <ChevronRight className="h-4 w-4 text-slate-300" />
-            <Link href={`/portale/cartelle/${p.id}`} className="inline-flex min-h-8 items-center rounded-md px-1 hover:text-brand-700">
+            <Link href={`/portale/cartelle/${p.id}`} className="inline-flex min-h-8 items-center rounded-md px-1 hover:text-slate-950 hover:underline">
               {p.nome}
             </Link>
           </span>
@@ -57,8 +57,8 @@ export default async function PortaleCartellaPage(props: PageProps<"/portale/car
       </nav>
 
       <div>
-        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">
-          <Folder className="h-6 w-6 text-brand-600" /> {folder.nome}
+        <h1 className="flex items-center gap-2 titolo-pagina">
+          <Folder className="h-6 w-6 text-slate-600" /> {folder.nome}
           {!folder.clientePuoCaricare && <Lock className="h-5 w-5 text-slate-400" aria-label="Solo consultazione" />}
         </h1>
         {folder.descrizione && <p className="mt-1 text-sm text-slate-600">{folder.descrizione}</p>}
@@ -82,7 +82,7 @@ export default async function PortaleCartellaPage(props: PageProps<"/portale/car
         <CardHeader
           title={
             <span className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-brand-600" /> Carica documenti
+              <Upload className="h-5 w-5 text-slate-600" /> Carica documenti
             </span>
           }
           description={folder.clientePuoCaricare ? "Puoi caricare più file insieme. Aggiungi una nota se vuoi dare indicazioni allo studio." : undefined}

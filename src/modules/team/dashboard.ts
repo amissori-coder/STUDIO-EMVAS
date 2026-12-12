@@ -20,6 +20,25 @@ export interface AllertaAssenza {
   totale: number;
 }
 
+/** Una riga della striscia «In arrivo»: quanto basta per riconoscere l'attività e aprirla. */
+export interface VoceInArrivo {
+  id: string;
+  titolo: string;
+  cliente: string | null;
+  mia: boolean;
+  alta: boolean;
+}
+
+/** Una colonna della striscia «In arrivo»: un giorno, oppure tutto l'arretrato. */
+export interface ColonnaInArrivo {
+  /** inizio della giornata; null per la colonna «Indietro» (attività già scadute) */
+  giorno: Date | null;
+  totale: number;
+  mie: number;
+  /** le prime da guardare: prima le proprie, poi per priorità */
+  prime: VoceInArrivo[];
+}
+
 export interface DashboardData {
   oggi: Date;
   kpi: {
@@ -35,14 +54,18 @@ export interface DashboardData {
     assenzeInAttesa: number;
     /** attività aperte senza assegnatario: ricevono il promemoria tramite referente o amministratori, ma vanno assegnate */
     senzaAssegnatario: number;
+    /** attività proprie ferme in attesa del cliente */
+    ferme: number;
   };
+  /** da quando è ferma la più vecchia delle proprie attività in attesa (null se non ce ne sono) */
+  fermaDal: Date | null;
   mieAttivita: DashTask[];
   allerte: AllertaAssenza[];
   assentiSettimana: AbsenceRecord[];
   ultimeEmail: { id: string; subject: string; fromName: string | null; fromAddr: string; receivedAt: Date; client: { id: string; denominazione: string } | null }[];
   ultimiDocumenti: { id: string; nome: string; createdAt: Date; client: { id: string; denominazione: string }; uploadedBy: { nome: string } | null }[];
-  prossimeScadenze: DashTask[];
-  prossimeScadenzeTotale: number;
+  /** arretrato e sette giorni da oggi, per tutto lo studio */
+  inArrivo: ColonnaInArrivo[];
   /** solo admin: true se per l'anno corrente non è stata generata nessuna attività da adempimenti */
   pianificazioneMancante: boolean;
   /** clienti attivi senza nessun adempimento generato per l'anno (quando lo studio ne ha già pianificati) */
@@ -57,6 +80,27 @@ function ordinaPerScadenzaEPriorita<T extends { scadenza: Date; priorita: string
   return [...tasks]
     .sort((a, b) => a.scadenza.getTime() - b.scadenza.getTime() || (PRIORITA_ORDINE[a.priorita] ?? 9) - (PRIORITA_ORDINE[b.priorita] ?? 9))
     .slice(0, take);
+}
+
+const VOCE_SELECT = { id: true, titolo: true, priorita: true, scadenza: true, assigneeId: true, client: { select: { denominazione: true } } } satisfies Prisma.TaskSelect;
+const VOCI_PER_COLONNA = 3;
+
+/** Conta le attività aperte in un intervallo di scadenza e sceglie le prime da mostrare (le proprie davanti). */
+async function colonnaInArrivo(giorno: Date | null, scadenza: Prisma.DateTimeFilter<"Task">, userId: string): Promise<ColonnaInArrivo> {
+  const base = { stato: { in: STATI_TASK_APERTI }, scadenza } satisfies Prisma.TaskWhereInput;
+  const [totale, mie, mieVoci, altreVoci] = await Promise.all([
+    prisma.task.count({ where: base }),
+    prisma.task.count({ where: { ...base, assigneeId: userId } }),
+    prisma.task.findMany({ where: { ...base, assigneeId: userId }, select: VOCE_SELECT, orderBy: { scadenza: "asc" }, take: 30 }),
+    prisma.task.findMany({ where: { ...base, NOT: { assigneeId: userId } }, select: VOCE_SELECT, orderBy: { scadenza: "asc" }, take: 30 }),
+  ]);
+  const prime = [...ordinaPerScadenzaEPriorita(mieVoci, VOCI_PER_COLONNA), ...ordinaPerScadenzaEPriorita(altreVoci, VOCI_PER_COLONNA)].slice(0, VOCI_PER_COLONNA);
+  return {
+    giorno,
+    totale,
+    mie,
+    prime: prime.map((t) => ({ id: t.id, titolo: t.titolo, cliente: t.client?.denominazione ?? null, mia: t.assigneeId === userId, alta: t.priorita === "ALTA" })),
+  };
 }
 
 export async function chatNonLette(userId: string) {
@@ -97,10 +141,11 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
     assentiSettimana,
     ultimeEmail,
     ultimiDocumenti,
-    prossimeScadenze,
-    prossimeScadenzeTotale,
     taskGenerateAnno,
     senzaAssegnatario,
+    inArrivo,
+    ferme,
+    piuVecchiaFerma,
   ] = await Promise.all([
     prisma.task.count({ where: { ...aperte, assigneeId: user.id, scadenza: { lt: oggi } } }),
     prisma.task.count({ where: { ...aperte, scadenza: { lt: oggi } } }),
@@ -142,17 +187,17 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 5,
     }),
-    prisma.task
-      .findMany({
-        where: { ...aperte, scadenza: { gte: oggi, lte: fineSettimana } },
-        include: DASH_TASK_INCLUDE,
-        orderBy: { scadenza: "asc" },
-        take: 200,
-      })
-      .then((t) => ordinaPerScadenzaEPriorita(t, 10)),
-    prisma.task.count({ where: { ...aperte, scadenza: { gte: oggi, lte: fineSettimana } } }),
     isAdmin ? prisma.task.count({ where: { templateId: { not: null }, anno } }) : Promise.resolve(1),
     prisma.task.count({ where: { ...aperte, assigneeId: null } }),
+    Promise.all([
+      colonnaInArrivo(null, { lt: oggi }, user.id),
+      ...Array.from({ length: 7 }, (_, i) => {
+        const giorno = addDays(oggi, i);
+        return colonnaInArrivo(giorno, { gte: giorno, lte: endOfDayLocal(giorno) }, user.id);
+      }),
+    ]),
+    prisma.task.count({ where: { ...aperte, assigneeId: user.id, attesa: "CLIENTE" } }),
+    prisma.task.findFirst({ where: { ...aperte, assigneeId: user.id, attesa: "CLIENTE", attesaDal: { not: null } }, select: { attesaDal: true }, orderBy: { attesaDal: "asc" } }),
   ]);
   // anche dopo la pianificazione massiva, un cliente inserito dopo resta senza scadenze finché qualcuno
   // non lo pianifica: lo si conta a parte
@@ -189,14 +234,15 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
       documentiClienti7g,
       assenzeInAttesa,
       senzaAssegnatario,
+      ferme,
     },
+    fermaDal: piuVecchiaFerma?.attesaDal ?? null,
     mieAttivita,
     allerte,
     assentiSettimana,
     ultimeEmail,
     ultimiDocumenti,
-    prossimeScadenze,
-    prossimeScadenzeTotale,
+    inArrivo,
     pianificazioneMancante: isAdmin && taskGenerateAnno === 0,
     clientiSenzaPianificazione,
   };

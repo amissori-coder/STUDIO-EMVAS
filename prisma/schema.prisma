@@ -220,6 +220,8 @@ model Task {
   scadenza         DateTime
   stato            String               @default("DA_FARE") // DA_FARE | IN_CORSO | COMPLETATA | ANNULLATA
   priorita         String               @default("MEDIA") // BASSA | MEDIA | ALTA
+  attesa           String               @default("STUDIO") // STUDIO | CLIENTE | ENTE: a chi tocca la prossima mossa
+  attesaDal        DateTime? // da quando l'attività è ferma in attesa del cliente o dell'ente
   assigneeId       String?
   assignee         User?                @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   createdById      String?

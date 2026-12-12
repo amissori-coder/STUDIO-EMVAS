@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Invito" };
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AuthShell titolo="Attivazione account" sottotitolo="Imposta la password per entrare in Studio EMVAS">
-      <div className="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">{children}</div>
+      <div className="w-full rounded-xl border border-slate-200 bg-white p-6">{children}</div>
     </AuthShell>
   );
 }

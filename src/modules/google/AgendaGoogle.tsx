@@ -30,28 +30,28 @@ export async function AgendaGoogle({ userId }: { userId: string }) {
       <CardHeader
         title={
           <span className="inline-flex items-center gap-2">
-            <CalendarDays className="h-[18px] w-[18px] text-brand-700" /> Agenda Google
+            <CalendarDays className="h-4 w-4 text-slate-500" /> Agenda Google
           </span>
         }
         description="I tuoi impegni di oggi e domani."
         actions={
-          <a href="https://calendar.google.com/" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-sm font-medium text-brand-700 hover:underline">
+          <a href="https://calendar.google.com/" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:underline lg:min-h-8">
             Apri Calendar
           </a>
         }
       />
       {errore ? (
-        <p className="px-5 pb-4 text-[13px] text-slate-500">Google Calendar non risponde in questo momento: riprova tra poco.</p>
+        <p className="px-4 py-3 text-[13px] text-slate-500">Google Calendar non risponde in questo momento: riprova tra poco.</p>
       ) : gruppi.length === 0 ? (
-        <p className="px-5 pb-4 text-[13px] text-slate-500">Nessun impegno in agenda oggi e domani.</p>
+        <p className="px-4 py-3 text-[13px] text-slate-500">Nessun impegno in agenda oggi e domani.</p>
       ) : (
         <div className="pb-1">
           {gruppi.map((g) => (
             <div key={g.titolo}>
-              <p className="border-y border-slate-100 bg-slate-50/70 px-5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.titolo}</p>
+              <p className="border-y border-slate-100 bg-slate-50/70 px-4 py-1.5 etichetta">{g.titolo}</p>
               <ul className="divide-y divide-slate-100">
                 {g.eventi.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 px-5 py-2.5">
+                  <li key={e.id} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
                       {e.link ? (
                         <a href={e.link} target="_blank" rel="noreferrer" className="block truncate text-[13px] font-medium text-slate-900 hover:underline">
@@ -66,7 +66,7 @@ export async function AgendaGoogle({ userId }: { userId: string }) {
                       </p>
                     </div>
                     {e.meet && (
-                      <a href={e.meet} target="_blank" rel="noreferrer" className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md bg-brand-50 px-2 text-xs font-medium text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100">
+                      <a href={e.meet} target="_blank" rel="noreferrer" className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:border-slate-400">
                         <Video className="h-3.5 w-3.5" /> Meet
                       </a>
                     )}

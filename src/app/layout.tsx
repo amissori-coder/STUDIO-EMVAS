@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+// Il carattere è nel pacchetto dell'applicazione: la compilazione non scarica nulla da Internet
+import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
-
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-// Carattere con le grazie per il marchio e i titoli di pagina: dà all'area riservata il tono di uno studio
-const serif = Source_Serif_4({ variable: "--font-serif", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Studio EMVAS", template: "%s · Studio EMVAS" },
@@ -17,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f1c3a",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -25,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="it" className={`${inter.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="it" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {children}
         <PwaRegister />

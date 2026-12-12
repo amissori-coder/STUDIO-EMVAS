@@ -10,8 +10,8 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
       <Sidebar user={user} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar user={user} />
-        <main className="flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        <main className="flex-1 px-4 pb-24 pt-5 lg:px-6 lg:pb-10">
+          <div className="mx-auto w-full max-w-[1400px]">{children}</div>
         </main>
         <MobileNav user={user} />
       </div>

@@ -3,20 +3,21 @@ import { cn } from "@/lib/utils";
 
 export type BadgeColor = "slate" | "blue" | "green" | "yellow" | "red" | "purple" | "orange" | "teal";
 
+// Tinte spente, senza bordo: lo stato si legge, ma non domina la riga
 const colors: Record<BadgeColor, string> = {
-  slate: "bg-slate-50 text-slate-700 ring-slate-200",
-  blue: "bg-brand-50 text-brand-700 ring-brand-200",
-  green: "bg-green-50 text-green-700 ring-green-200",
-  yellow: "bg-yellow-50 text-yellow-800 ring-yellow-200",
-  red: "bg-red-50 text-red-700 ring-red-200",
-  purple: "bg-purple-50 text-purple-700 ring-purple-200",
-  orange: "bg-orange-50 text-orange-700 ring-orange-200",
-  teal: "bg-teal-50 text-teal-700 ring-teal-200",
+  slate: "bg-slate-100 text-slate-700",
+  blue: "bg-[#e8edf4] text-[#2f4d78]",
+  green: "bg-green-100 text-green-800",
+  yellow: "bg-yellow-100 text-yellow-800",
+  red: "bg-red-100 text-red-700",
+  purple: "bg-[#eeeaf4] text-[#59467d]",
+  orange: "bg-orange-100 text-orange-800",
+  teal: "bg-[#e3efed] text-[#2b625e]",
 };
 
 export function Badge({ children, color = "slate", className }: { children: ReactNode; color?: BadgeColor; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset", colors[color], className)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] px-1.5 py-px text-[11px] font-medium leading-[18px]", colors[color], className)}>
       {children}
     </span>
   );

@@ -16,7 +16,7 @@ export async function ProssimiAppuntamenti({ userId, clientId }: { userId: strin
   if (!attivo || eventi.length === 0) return null;
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-[13px] text-slate-700">
-      <span className="inline-flex items-center gap-1.5 font-medium text-brand-900">
+      <span className="inline-flex items-center gap-1.5 font-medium text-slate-950">
         <CalendarClock className="h-4 w-4" /> {eventi.length === 1 ? "Prossimo appuntamento" : "Prossimi appuntamenti"}
       </span>
       {eventi.slice(0, 3).map((e) => (
@@ -31,7 +31,7 @@ export async function ProssimiAppuntamenti({ userId, clientId }: { userId: strin
             </span>
           )}
           {e.meet && (
-            <a href={e.meet} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1 rounded-md bg-white px-2 text-xs font-medium text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">
+            <a href={e.meet} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1 rounded-md bg-white px-2 text-xs font-medium text-slate-900 ring-1 ring-brand-200 hover:bg-brand-50">
               <Video className="h-3.5 w-3.5" /> Meet
             </a>
           )}

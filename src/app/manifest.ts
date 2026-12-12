@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Area riservata dello Studio EMVAS",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f7fa",
-    theme_color: "#0f1c3a",
+    background_color: "#f4f4f1",
+    theme_color: "#ffffff",
     lang: "it",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

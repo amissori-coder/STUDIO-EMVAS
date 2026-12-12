@@ -27,8 +27,8 @@ export function AbsenceCalendar({ anno, mese, assenze }: { anno: number; mese: n
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center etichetta sm:text-xs">
         {GIORNI.map((g) => (
           <div key={g} className="py-2">
             {g}

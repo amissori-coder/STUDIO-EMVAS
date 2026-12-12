@@ -22,16 +22,16 @@ export async function ClientDocumentsTab({ clientId, user }: { clientId: string;
   return (
     <>
       {drive?.driveFolderId && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] text-slate-600 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] text-slate-600">
           <span className="inline-flex items-center gap-2">
-            <FolderSync className="h-4 w-4 text-brand-700" />
+            <FolderSync className="h-4 w-4 text-slate-900" />
             Copia su Google Drive: {conta(drive._count.documenti, "documento", "documenti")} nell&apos;archivio dello studio.
           </span>
           <a
             href={linkCartellaDrive(drive.driveFolderId)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-8 items-center gap-1 font-medium text-brand-700 hover:underline"
+            className="inline-flex min-h-8 items-center gap-1 font-medium rimando"
           >
             <ExternalLink className="h-4 w-4" /> Apri la cartella in Drive
           </a>

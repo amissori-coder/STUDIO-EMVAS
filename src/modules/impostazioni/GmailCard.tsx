@@ -74,24 +74,24 @@ export function GmailCard({ status, messaggio, errore }: { status: GmailStatus |
         <>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Casella collegata</dt>
+              <dt className="etichetta">Casella collegata</dt>
               <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium text-slate-900">
                 <span className="break-all">{status.googleEmail}</span>
                 {status.syncError ? <Badge color="red">Errore</Badge> : <Badge color="green">Attiva</Badge>}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Ultima sincronizzazione</dt>
+              <dt className="etichetta">Ultima sincronizzazione</dt>
               <dd className="mt-0.5 text-slate-900" title={status.lastSyncTitle ?? undefined}>
                 {status.lastSyncLabel}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Email importate</dt>
+              <dt className="etichetta">Email importate</dt>
               <dd className="mt-0.5 text-slate-900">{status.emailCount}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Modalità</dt>
+              <dt className="etichetta">Modalità</dt>
               <dd className="mt-0.5 text-slate-900">{status.hasHistory ? "Incrementale (cronologia Gmail)" : "Completa alla prossima sincronizzazione"}</dd>
             </div>
           </dl>

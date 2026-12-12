@@ -28,6 +28,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@prisma/client": "6.19.3",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",

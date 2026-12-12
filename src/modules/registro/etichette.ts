@@ -69,6 +69,7 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   TASK_RIASSEGNATA: { label: "Attività riassegnata", gruppo: "attivita", colore: "purple" },
   TASK_STATO: { label: "Stato dell'attività cambiato", gruppo: "attivita", colore: "blue" },
   TASK_COMPLETATA: { label: "Attività completata", gruppo: "attivita", colore: "green" },
+  TASK_ATTESA: { label: "Attività: cambiato a chi tocca", gruppo: "attivita", colore: "blue" },
   TASK_NOTE: { label: "Note dell'attività modificate", gruppo: "attivita", colore: "slate" },
   TASK_ELIMINATA: { label: "Attività eliminata", gruppo: "attivita", colore: "red" },
   PIANIFICAZIONE: { label: "Adempimenti dell'anno pianificati", gruppo: "attivita", colore: "purple" },

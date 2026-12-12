@@ -408,7 +408,7 @@ Ogni servizio si attiva da solo e chiede a Google soltanto il proprio permesso:
 |---|---|---|
 | Gmail · lettura | Importa la posta nella sezione Email e la associa ai clienti | Lettura della posta |
 | Gmail · invio | Scrivere e rispondere ai clienti dalla piattaforma, dalla propria casella | Invio di email |
-| Calendar e Meet | Scadenze in un calendario dedicato, agenda in dashboard, appuntamenti con Meet | Gestione dei calendari |
+| Calendar e Meet | Scadenze in un calendario dedicato, agenda nella Home, appuntamenti con Meet | Gestione dei calendari |
 | Contatti | Clienti e referenti nella rubrica Google, sotto l'etichetta «Clienti Studio EMVAS» | Gestione dei contatti |
 | Drive · archivio | Copia dei documenti dei clienti in Drive, una cartella per cliente (solo amministratori) | Solo i file creati dalla piattaforma |
 

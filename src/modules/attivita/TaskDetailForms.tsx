@@ -7,7 +7,42 @@ import { Select, Textarea } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/utils";
-import { cambiaStato, riassegnaTask, salvaNote, type ActionResult } from "@/modules/attivita/actions";
+import { ATTESE_TASK } from "@/lib/constants";
+import { cambiaStato, impostaAttesa, riassegnaTask, salvaNote, type ActionResult } from "@/modules/attivita/actions";
+
+/**
+ * «Chi ha la palla»: tre scelte in fila, quella attuale in nero. Serve a distinguere il lavoro da fare
+ * da quello fermo perché si aspetta il cliente o un ente.
+ */
+export function AttesaButtons({ id, attesa, daQuando }: { id: string; attesa: string; daQuando?: string }) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(impostaAttesa, {});
+  return (
+    <div className="space-y-2">
+      <form action={action} className="flex flex-wrap items-center gap-1.5">
+        <input type="hidden" name="id" value={id} />
+        {Object.entries(ATTESE_TASK).map(([chiave, nome]) => (
+          <button
+            key={chiave}
+            type="submit"
+            name="attesa"
+            value={chiave}
+            disabled={pending}
+            aria-pressed={attesa === chiave}
+            className={cn(
+              "inline-flex h-10 items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors disabled:opacity-60 lg:h-8",
+              attesa === chiave ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400",
+            )}
+          >
+            {nome}
+          </button>
+        ))}
+        {pending && <Spinner className="h-4 w-4 text-slate-400" />}
+        {attesa !== "STUDIO" && daQuando && <span className="text-xs text-slate-500">ferma {daQuando}</span>}
+      </form>
+      {state.error && <Alert kind="error">{state.error}</Alert>}
+    </div>
+  );
+}
 
 /** Bottoni di cambio stato (usati sia nella scheda sia nella barra fissa mobile). */
 export function StatoButtons({ id, stato, compact = false, className }: { id: string; stato: string; compact?: boolean; className?: string }) {
@@ -19,12 +54,12 @@ export function StatoButtons({ id, stato, compact = false, className }: { id: st
       <form action={action} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={id} />
         {aperta && stato !== "IN_CORSO" && (
-          <Button type="submit" name="stato" value="IN_CORSO" variant="secondary" disabled={pending}>
+          <Button type="submit" name="stato" value="IN_CORSO" variant="outline" disabled={pending}>
             <Play className="h-4 w-4" /> In corso
           </Button>
         )}
         {aperta && (
-          <Button type="submit" name="stato" value="COMPLETATA" variant="primary" disabled={pending} className="bg-green-600 hover:bg-green-700 focus-visible:ring-green-500">
+          <Button type="submit" name="stato" value="COMPLETATA" variant="primary" disabled={pending}>
             <Check className="h-4 w-4" /> Completa
           </Button>
         )}
@@ -35,7 +70,7 @@ export function StatoButtons({ id, stato, compact = false, className }: { id: st
           </Button>
         )}
         {aperta && (
-          <Button type="submit" name="stato" value="ANNULLATA" variant="ghost" size={compact ? "icon" : "md"} disabled={pending} className="text-red-600 hover:bg-red-50" title="Annulla attività" aria-label={compact ? "Annulla attività" : undefined}>
+          <Button type="submit" name="stato" value="ANNULLATA" variant="ghost" size={compact ? "icon" : "md"} disabled={pending} className="text-red-700 hover:bg-red-50 hover:text-red-800" title="Annulla attività" aria-label={compact ? "Annulla attività" : undefined}>
             <Ban className="h-4 w-4" /> {!compact && "Annulla attività"}
           </Button>
         )}

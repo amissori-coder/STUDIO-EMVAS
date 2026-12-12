@@ -31,7 +31,7 @@ export function PortalDocumentList({
           <li key={d.id} className="flex items-center gap-3 px-4 py-3">
             <FileIcon nome={d.nome} mimeType={d.mimeType} className="h-6 w-6" />
             <div className="min-w-0 flex-1">
-              <a href={`/api/documenti/${d.id}`} target="_blank" rel="noopener" className="block break-words text-sm font-medium text-slate-900 hover:text-brand-700" title={d.nome}>
+              <a href={`/api/documenti/${d.id}`} target="_blank" rel="noopener" className="block break-words text-sm font-medium text-slate-900 hover:text-slate-950 hover:underline" title={d.nome}>
                 {d.nome}
               </a>
               <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">

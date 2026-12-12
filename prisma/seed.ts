@@ -179,9 +179,9 @@ async function seedDemo(adminId: string) {
     data: [
       { titolo: "Registrazione fatture di acquisto agosto", clientId: clienti[0].id, scadenza: d(-2), assigneeId: adminId, createdById: adminId, priorita: "ALTA" },
       { titolo: "Invio F24 ritenute dipendenti", clientId: clienti[0].id, scadenza: d(0), assigneeId: adminId, createdById: adminId, priorita: "ALTA" },
-      { titolo: "Controllo corrispettivi trimestre", clientId: clienti[2].id, scadenza: d(3), assigneeId: collab.id, createdById: adminId },
+      { titolo: "Controllo corrispettivi trimestre", clientId: clienti[2].id, scadenza: d(3), assigneeId: collab.id, createdById: adminId, attesa: "CLIENTE", attesaDal: d(-4) },
       { titolo: "Predisposizione fattura elettronica per cliente estero", clientId: clienti[1].id, scadenza: d(5), assigneeId: collab.id, createdById: adminId, stato: "IN_CORSO" },
-      { titolo: "Aggiornamento fascicolo antiriciclaggio", clientId: clienti[1].id, scadenza: d(12), assigneeId: adminId, createdById: adminId, priorita: "BASSA" },
+      { titolo: "Aggiornamento fascicolo antiriciclaggio", clientId: clienti[1].id, scadenza: d(12), assigneeId: adminId, createdById: adminId, priorita: "BASSA", attesa: "CLIENTE", attesaDal: d(-6) },
       { titolo: "Riunione annuale con il cliente", clientId: clienti[0].id, scadenza: d(-10), assigneeId: adminId, createdById: adminId, stato: "COMPLETATA", completatoAt: d(-9) },
     ],
   });

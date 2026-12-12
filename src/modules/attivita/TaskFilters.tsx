@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { CATEGORIE_ADEMPIMENTO, STATI_TASK } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
-import { buildTaskQuery, ORDINAMENTI, PERIODI, type TaskFilters as Filtri } from "@/modules/attivita/lib";
+import { buildTaskQuery, ORDINAMENTI, type TaskFilters as Filtri } from "@/modules/attivita/lib";
 
 export interface OpzioneUtente {
   id: string;
@@ -74,6 +74,7 @@ export function TaskFilters({
     !!filtri.template,
     !!filtri.anno,
     filtri.periodo !== "tutte",
+    !!filtri.attesa,
     !!filtri.da || !!filtri.a,
     !!filtri.ricerca,
     filtri.ordina !== "scadenza",
@@ -87,7 +88,7 @@ export function TaskFilters({
   const assegnatarioValue = filtri.assegnatario === userId ? "me" : filtri.assegnatario;
 
   return (
-    <div className={cn("rounded-xl border border-slate-200 bg-white shadow-sm", pending && "opacity-70")}>
+    <div className={cn("rounded-lg border border-slate-200 bg-white", pending && "opacity-70")}>
       <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
         <RicercaForm key={filtri.ricerca} iniziale={filtri.ricerca} onApplica={(ricerca) => applica({ ricerca })} />
         <Button type="button" variant={aperto ? "secondary" : "outline"} onClick={() => setAperto((v) => !v)} className="md:hidden" aria-expanded={aperto}>
@@ -96,9 +97,9 @@ export function TaskFilters({
           {attivi > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] text-white">{attivi}</span>}
         </Button>
       </div>
-      <div className={cn("grid grid-cols-1 gap-3 border-t border-slate-100 px-3 py-3 sm:grid-cols-2 sm:px-4 md:grid lg:grid-cols-6", aperto ? "grid" : "hidden md:grid")}>
-        <label className="text-xs font-medium text-slate-600">
-          Stato
+      <div className={cn("grid grid-cols-1 gap-3 border-t border-slate-100 px-3 py-3 sm:grid-cols-2 sm:px-4 md:grid lg:grid-cols-5", aperto ? "grid" : "hidden md:grid")}>
+        <label className="block">
+          <span className="etichetta">Stato</span>
           <Select value={filtri.stato} onChange={(e) => applica({ stato: e.target.value as Filtri["stato"] })} className="mt-1">
             <option value="aperte">Aperte (da fare + in corso)</option>
             <option value="tutte">Tutte</option>
@@ -109,8 +110,8 @@ export function TaskFilters({
             ))}
           </Select>
         </label>
-        <label className="text-xs font-medium text-slate-600">
-          Assegnatario
+        <label className="block">
+          <span className="etichetta">Assegnatario</span>
           <Select value={assegnatarioValue} onChange={(e) => applica({ assegnatario: e.target.value })} className="mt-1">
             <option value="">Chiunque</option>
             <option value="me">Le mie</option>
@@ -125,8 +126,8 @@ export function TaskFilters({
               ))}
           </Select>
         </label>
-        <label className="text-xs font-medium text-slate-600">
-          Cliente
+        <label className="block">
+          <span className="etichetta">Cliente</span>
           <Select value={filtri.cliente} onChange={(e) => applica({ cliente: e.target.value })} className="mt-1">
             <option value="">Tutti i clienti</option>
             {clienti.map((c) => (
@@ -136,8 +137,8 @@ export function TaskFilters({
             ))}
           </Select>
         </label>
-        <label className="text-xs font-medium text-slate-600">
-          Categoria
+        <label className="block">
+          <span className="etichetta">Categoria</span>
           <Select value={filtri.categoria} onChange={(e) => applica({ categoria: e.target.value })} className="mt-1">
             <option value="">Tutte le categorie</option>
             {Object.entries(CATEGORIE_ADEMPIMENTO).map(([k, v]) => (
@@ -147,18 +148,8 @@ export function TaskFilters({
             ))}
           </Select>
         </label>
-        <label className="text-xs font-medium text-slate-600">
-          Periodo
-          <Select value={filtri.periodo} onChange={(e) => applica({ periodo: e.target.value as Filtri["periodo"] })} className="mt-1">
-            {Object.entries(PERIODI).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="text-xs font-medium text-slate-600">
-          Ordina per
+        <label className="block">
+          <span className="etichetta">Ordina per</span>
           <Select value={filtri.ordina} onChange={(e) => applica({ ordina: e.target.value as Filtri["ordina"] })} className="mt-1">
             {Object.entries(ORDINAMENTI).map(([k, v]) => (
               <option key={k} value={k}>
@@ -168,28 +159,28 @@ export function TaskFilters({
           </Select>
         </label>
         {(filtri.template || filtri.anno || filtri.da || filtri.a) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:col-span-2 lg:col-span-6">
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:col-span-2 lg:col-span-5">
             {(filtri.da || filtri.a) && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 font-medium text-orange-800 ring-1 ring-inset ring-orange-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800">
                 Scadenza {filtri.da ? `dal ${formatDate(filtri.da)}` : ""} {filtri.a ? `entro il ${formatDate(filtri.a)}` : ""}
                 {!filtri.da && filtri.a ? " (incluse le scadute)" : ""}
-                <button type="button" onClick={() => applica({ da: "", a: "" })} className="rounded-full p-0.5 hover:bg-orange-100" aria-label="Rimuovi intervallo di scadenza">
+                <button type="button" onClick={() => applica({ da: "", a: "" })} className="rounded-full p-0.5 hover:bg-slate-100" aria-label="Rimuovi intervallo di scadenza">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             )}
             {filtri.template && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800">
                 Adempimento: {templateNome ?? "…"}
-                <button type="button" onClick={() => applica({ template: "" })} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="Rimuovi filtro adempimento">
+                <button type="button" onClick={() => applica({ template: "" })} className="rounded-full p-0.5 hover:bg-slate-100" aria-label="Rimuovi filtro adempimento">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             )}
             {filtri.anno && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800">
                 Anno: {filtri.anno}
-                <button type="button" onClick={() => applica({ anno: null })} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="Rimuovi filtro anno">
+                <button type="button" onClick={() => applica({ anno: null })} className="rounded-full p-0.5 hover:bg-slate-100" aria-label="Rimuovi filtro anno">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
@@ -197,7 +188,7 @@ export function TaskFilters({
           </div>
         )}
         {attivi > 0 && (
-          <div className="sm:col-span-2 lg:col-span-6">
+          <div className="sm:col-span-2 lg:col-span-5">
             <Button type="button" variant="ghost" size="sm" onClick={() => startTransition(() => router.push("/attivita"))}>
               <X className="h-4 w-4" /> Azzera filtri
             </Button>

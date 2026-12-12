@@ -16,7 +16,7 @@ import { EmailFilters } from "@/modules/email/EmailFilters";
 import { EmailRow } from "@/modules/email/EmailRow";
 import { EMAIL_PAGE_SIZE, VISTE_EMAIL, listActiveClientsForSelect, listEmails, listGoogleAccounts, parseEmailFilters } from "@/modules/email/queries";
 
-export const metadata: Metadata = { title: "Email" };
+export const metadata: Metadata = { title: "Posta" };
 
 export default async function EmailPage(props: PageProps<"/email">) {
   const user = await requireStaff();
@@ -39,7 +39,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
     }
     return (
       <>
-        <PageHeader title="Email" description="Casella unificata delle email Gmail dello studio" />
+        <PageHeader title="Posta" description="Casella unificata delle email Gmail dello studio" />
         <EmptyState
           icon={<MailX />}
           title="Nessuna casella Gmail collegata"
@@ -88,7 +88,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
     href: hrefFor(k),
     badge:
       k === "da-associare" && daAssociare > 0 ? (
-        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">{daAssociare}</span>
+        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-900">{daAssociare}</span>
       ) : undefined,
   }));
 
@@ -98,7 +98,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
 
   return (
     <>
-      <PageHeader title="Email" description="Casella unificata: tutte le email delle caselle Gmail collegate dallo staff" />
+      <PageHeader title="Posta" description="Casella unificata: tutte le email delle caselle Gmail collegate dallo staff" />
 
       <div className="space-y-4">
         <EmailAccountsBar accounts={chips} canSync={canSync} />
@@ -116,7 +116,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
 
         {clienteSelezionato && (
           <p className="text-sm text-slate-600">
-            Email del cliente <Link href={`/clienti/${clienteSelezionato.id}`} className="font-medium text-brand-700 hover:underline">{clienteSelezionato.denominazione}</Link>
+            Email del cliente <Link href={`/clienti/${clienteSelezionato.id}`} className="font-medium rimando">{clienteSelezionato.denominazione}</Link>
           </p>
         )}
 

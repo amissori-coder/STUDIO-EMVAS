@@ -51,7 +51,7 @@ export function PianificazioneMassivaForm({ annoCorrente, nClienti }: { annoCorr
           )}
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-200 text-left text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-medium">Cliente</th>
                   <th className="px-3 py-2 text-right font-medium">Create</th>
@@ -63,7 +63,7 @@ export function PianificazioneMassivaForm({ annoCorrente, nClienti }: { annoCorr
                 {state.righe.map((r) => (
                   <tr key={r.clientId}>
                     <td className="px-3 py-2">
-                      <Link href={`/clienti/${r.clientId}?tab=attivita`} className="text-brand-700 hover:underline">
+                      <Link href={`/clienti/${r.clientId}?tab=attivita`} className="rimando">
                         {r.denominazione}
                       </Link>
                       {r.errore && <span className="ml-2 text-xs text-red-600">{r.errore}</span>}

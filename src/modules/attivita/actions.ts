@@ -7,7 +7,7 @@ import { conSessione } from "@/lib/auth/sessione-scaduta";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notifications";
 import { AuthError, isAdmin, requireStaffAction } from "@/lib/auth/guards";
-import { PRIORITA_TASK, STATI_TASK, type StatoTask } from "@/lib/constants";
+import { ATTESE_TASK, PRIORITA_TASK, STATI_TASK, STATI_TASK_APERTI, type AttesaTask, type StatoTask } from "@/lib/constants";
 import { formatDate, parseDateInput } from "@/lib/utils";
 import { anteprimaPianificazione, pianificaAnno } from "@/lib/adempimenti/engine";
 import { serializzaAnteprima, type AnteprimaRiga } from "@/modules/attivita/pianificazione";
@@ -238,7 +238,8 @@ async function cambiaStatoInterno(id: string, stato: StatoTask, opts: { prendiIn
       stato,
       completatoAt: stato === "COMPLETATA" ? new Date() : null,
       ...(opts.prendiInCarico ? { assigneeId: user.id } : {}),
-      ...(chiusa ? {} : { lastReminderKind: null, lastReminderAt: null }),
+      // un'attività chiusa non aspetta più nessuno: se viene riaperta, la palla torna allo studio
+      ...(chiusa ? { attesa: "STUDIO", attesaDal: null } : { lastReminderKind: null, lastReminderAt: null }),
     },
   });
   await audit({ userId: user.id, azione: "TASK_STATO", entita: "Task", entitaId: id, dettagli: { da: esistente.stato, a: stato, prendiInCarico: !!opts.prendiInCarico } });
@@ -299,6 +300,26 @@ export async function riassegnaTask(_prev: ActionResult, formData: FormData): Pr
     const task = await prisma.task.update({ where: { id }, data: { assigneeId, lastReminderKind: null, lastReminderAt: null } });
     await audit({ userId: user.id, azione: "TASK_RIASSEGNATA", entita: "Task", entitaId: id, dettagli: { da: esistente.assigneeId, a: assigneeId } });
     await notificaAssegnazione(task, user.id, esistente.client?.denominazione, false);
+    revalidateTask(task);
+    return { ok: true };
+  } catch (e) {
+    return erroreUtente(e);
+  }
+}
+
+/** «Chi ha la palla»: segna se l'attività tocca allo studio o è ferma in attesa del cliente o di un ente. */
+export async function impostaAttesa(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  try {
+    const user = await requireStaffAction();
+    const id = fd(formData, "id");
+    const attesa = fd(formData, "attesa");
+    if (!(attesa in ATTESE_TASK)) return { error: "Valore non valido." };
+    const esistente = await prisma.task.findUnique({ where: { id }, select: { id: true, stato: true, attesa: true } });
+    if (!esistente) return { error: "Attività non trovata." };
+    if (!(STATI_TASK_APERTI as string[]).includes(esistente.stato)) return { error: "L'attività è chiusa: riaprila per cambiare a chi tocca." };
+    if (esistente.attesa === attesa) return { ok: true };
+    const task = await prisma.task.update({ where: { id }, data: { attesa: attesa as AttesaTask, attesaDal: attesa === "STUDIO" ? null : new Date() } });
+    await audit({ userId: user.id, azione: "TASK_ATTESA", entita: "Task", entitaId: id, dettagli: { da: esistente.attesa, a: attesa } });
     revalidateTask(task);
     return { ok: true };
   } catch (e) {

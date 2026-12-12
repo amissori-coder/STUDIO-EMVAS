@@ -84,7 +84,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
         <div className="space-y-6">
           <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Categorie">
             {gruppi.map((g) => (
-              <a key={g.cat} href={`#${g.cat}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700">
+              <a key={g.cat} href={`#${g.cat}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-400 hover:text-slate-950 hover:underline">
                 {CATEGORIE_ADEMPIMENTO[g.cat]} <span className="text-slate-400">{g.items.length}</span>
               </a>
             ))}
@@ -131,7 +131,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
 
                           <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                             <div className="rounded-lg bg-slate-50 px-3 py-2">
-                              <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+                              <p className="mb-1 flex items-center gap-1.5 etichetta">
                                 <CalendarClock className="h-3.5 w-3.5" /> Scadenze {t.ricorrenza !== "MENSILE" && t.ricorrenza !== "UNA_TANTUM" ? `(esempio ${anno})` : ""}
                               </p>
                               <ul className="space-y-0.5 text-slate-700">
@@ -141,7 +141,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                               </ul>
                             </div>
                             <div className="rounded-lg bg-slate-50 px-3 py-2">
-                              <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+                              <p className="mb-1 flex items-center gap-1.5 etichetta">
                                 <Eye className="h-3.5 w-3.5" /> Si applica a
                               </p>
                               <div className="flex flex-wrap gap-1">
@@ -158,7 +158,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                             <span className="inline-flex items-center gap-1">
                               <BellRing className="h-3.5 w-3.5" /> Preavviso {t.giorniPreavviso} giorni
                             </span>
-                            <Link href={`/attivita?template=${t.id}&anno=${anno}&stato=tutte`} className="hover:text-brand-700">
+                            <Link href={`/attivita?template=${t.id}&anno=${anno}&stato=tutte`} className="hover:text-slate-950 hover:underline">
                               {n} attività generate nel {anno}
                             </Link>
                           </div>

@@ -20,7 +20,7 @@ export function AbsenceFilters({ filtri, utenti }: { filtri: Filtri; utenti: { i
   const attivi = !!filtri.utente || !!filtri.stato;
 
   return (
-    <div className={cn("rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4", pending && "opacity-70")}>
+    <div className={cn("rounded-xl border border-slate-200 bg-white p-3 sm:p-4", pending && "opacity-70")}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-2 sm:justify-start">
           <Button variant="outline" size="icon" onClick={() => applica({ mese: shiftMese(filtri.mese, -1) })} aria-label="Mese precedente">
@@ -29,7 +29,7 @@ export function AbsenceFilters({ filtri, utenti }: { filtri: Filtri; utenti: { i
           <div className="text-center">
             <p className="text-base font-semibold text-slate-900">{labelMese(filtri.mese)}</p>
             {filtri.mese !== meseCorrente && (
-              <button type="button" onClick={() => applica({ mese: meseCorrente })} className="inline-flex min-h-10 items-center px-2 text-xs text-brand-700 hover:underline sm:min-h-0 sm:px-0">
+              <button type="button" onClick={() => applica({ mese: meseCorrente })} className="inline-flex min-h-10 items-center px-2 text-xs rimando sm:min-h-0 sm:px-0">
                 Torna a oggi
               </button>
             )}

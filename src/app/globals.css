@@ -1,52 +1,129 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f7fa;
-  --foreground: #0f172a;
+  --background: #f4f4f1;
+  --foreground: #171715;
 }
 
 /*
- * Identità visiva dello studio. Un solo punto in cui cambiare i colori:
- *  - brand: blu notte, per azioni principali, collegamenti e barra laterale;
- *  - accent: ottone, usato con parsimonia (marchio, voce attiva del menu).
- * Nel codice si usano le classi `brand-*` e `accent-*`, mai `blue-*`.
+ * Identità visiva dello studio: inchiostro su carta, un solo colore d'accento.
+ * Un solo punto in cui cambiare i colori:
+ *  - slate: i grigi caldi della carta (sfondi, filetti, testo);
+ *  - brand: il verde dello studio, per collegamenti, selezione e fuoco. Le tinte chiare (50-300) restano neutre,
+ *    così un elemento selezionato è grigio con il testo verde e non un riquadro colorato;
+ *  - accent: ocra, usato solo per segnare «oggi» e poco altro.
+ * Le azioni principali sono nere (vedi Button). Nel codice si usano `slate-*`, `brand-*` e `accent-*`, mai `blue-*`.
  */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-serif), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* I titoli usano lo stesso carattere del testo: niente grazie, niente effetto «copertina» */
+  --font-display: var(--font-sans);
 }
 
 @theme {
-  --color-brand-50: #f2f6fc;
-  --color-brand-100: #e2ebf8;
-  --color-brand-200: #c8d9f1;
-  --color-brand-300: #9fbce5;
-  --color-brand-400: #6f97d6;
-  --color-brand-500: #4a76c6;
-  --color-brand-600: #325bb0;
-  --color-brand-700: #284a92;
-  --color-brand-800: #1f3a73;
-  --color-brand-900: #182c57;
-  --color-brand-950: #0f1c3a;
+  --color-slate-50: #f8f8f6;
+  --color-slate-100: #f0f0ed;
+  --color-slate-200: #e4e4df;
+  --color-slate-300: #d1d1cb;
+  --color-slate-400: #9d9c96;
+  --color-slate-500: #6e6d68;
+  --color-slate-600: #55544f;
+  --color-slate-700: #3d3d39;
+  --color-slate-800: #262624;
+  --color-slate-900: #171715;
+  --color-slate-950: #0c0c0b;
 
-  --color-accent-50: #fbf7ec;
-  --color-accent-100: #f5ebcd;
-  --color-accent-200: #ebd597;
-  --color-accent-300: #dfbb5f;
-  --color-accent-400: #d3a23a;
-  --color-accent-500: #b98428;
-  --color-accent-600: #99681f;
-  --color-accent-700: #7a501c;
+  --color-brand-50: #f1f1ee;
+  --color-brand-100: #e7e7e3;
+  --color-brand-200: #d8d8d2;
+  --color-brand-300: #b5b4ae;
+  --color-brand-400: #5a9479;
+  --color-brand-500: #3a7d60;
+  --color-brand-600: #2a6a50;
+  --color-brand-700: #1f5c45;
+  --color-brand-800: #194a38;
+  --color-brand-900: #133a2c;
+  --color-brand-950: #0c261d;
 
-  /* Angoli un po' più netti e ombre più leggere dei valori predefiniti */
-  --radius-md: 0.3125rem;
-  --radius-lg: 0.4375rem;
+  --color-accent-50: #fbf6e6;
+  --color-accent-100: #f6ebc6;
+  --color-accent-200: #eeda94;
+  --color-accent-300: #e2c25c;
+  --color-accent-400: #d3a830;
+  --color-accent-500: #b98c14;
+  --color-accent-600: #976f0d;
+  --color-accent-700: #77560d;
+
+  /* Colori di stato meno saturi di quelli predefiniti: rosso mattone, verde, ocra, terracotta */
+  --color-red-50: #fcf1ef;
+  --color-red-100: #f9e1dd;
+  --color-red-200: #f2c3bc;
+  --color-red-300: #e79a8f;
+  --color-red-400: #da6b5d;
+  --color-red-500: #cb4a3b;
+  --color-red-600: #b8392b;
+  --color-red-700: #992d21;
+  --color-red-800: #7d271d;
+  --color-red-900: #66231c;
+
+  --color-green-50: #eff6f2;
+  --color-green-100: #dcede3;
+  --color-green-200: #b9dac8;
+  --color-green-300: #8fc2a7;
+  --color-green-400: #5fa583;
+  --color-green-500: #3d8b67;
+  --color-green-600: #2f7557;
+  --color-green-700: #255f47;
+  --color-green-800: #1f4d3a;
+  --color-green-900: #1a3f30;
+
+  --color-yellow-50: #fbf6e6;
+  --color-yellow-100: #f6ebc6;
+  --color-yellow-200: #eeda94;
+  --color-yellow-300: #e2c25c;
+  --color-yellow-400: #d3a830;
+  --color-yellow-500: #b98c14;
+  --color-yellow-600: #976f0d;
+  --color-yellow-700: #77560d;
+  --color-yellow-800: #5f4510;
+  --color-yellow-900: #4d3911;
+
+  --color-amber-50: #fbf6e6;
+  --color-amber-100: #f6ebc6;
+  --color-amber-200: #eeda94;
+  --color-amber-300: #e2c25c;
+  --color-amber-400: #d3a830;
+  --color-amber-500: #b98c14;
+  --color-amber-600: #976f0d;
+  --color-amber-700: #77560d;
+  --color-amber-800: #5f4510;
+  --color-amber-900: #4d3911;
+
+  --color-orange-50: #fbf2eb;
+  --color-orange-100: #f6e1d1;
+  --color-orange-200: #edc4a8;
+  --color-orange-300: #e0a078;
+  --color-orange-400: #d17f4c;
+  --color-orange-500: #c0672f;
+  --color-orange-600: #a45425;
+  --color-orange-700: #864421;
+  --color-orange-800: #6d391f;
+  --color-orange-900: #59301c;
+
+  /* Angoli contenuti e niente ombre: i riquadri si distinguono per il filetto, non perché «galleggiano» */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
   --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
-  --shadow-sm: 0 1px 2px 0 rgb(15 28 58 / 0.05);
-  --shadow-md: 0 4px 10px -2px rgb(15 28 58 / 0.08), 0 2px 4px -2px rgb(15 28 58 / 0.05);
+  --radius-2xl: 0.75rem;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 8px 24px -10px rgb(23 23 21 / 0.18), 0 0 0 1px rgb(23 23 21 / 0.04);
+  --shadow-lg: 0 14px 34px -14px rgb(23 23 21 / 0.22), 0 0 0 1px rgb(23 23 21 / 0.04);
+  --shadow-xl: 0 22px 50px -18px rgb(23 23 21 / 0.28), 0 0 0 1px rgb(23 23 21 / 0.05);
+  --shadow-2xl: 0 28px 60px -20px rgb(23 23 21 / 0.32), 0 0 0 1px rgb(23 23 21 / 0.05);
 }
 
 html {
@@ -57,7 +134,8 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-feature-settings: "cv05", "cv08", "calt";
+  font-size: 0.875rem;
+  line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -70,6 +148,42 @@ time {
 
 ::selection {
   background: var(--color-brand-200);
+}
+
+/* Titolo di pagina: stesso carattere del testo, corpo contenuto */
+.titolo-pagina {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  color: var(--color-slate-900);
+}
+@media (min-width: 640px) {
+  .titolo-pagina {
+    font-size: 1.375rem;
+  }
+}
+
+/* Etichetta piccola in maiuscolo: intestazioni di colonna, nomi di sezione, briciole */
+/* Collegamento nel testo: inchiostro, sottolineatura sottile che si scurisce al passaggio. */
+.rimando {
+  color: var(--color-slate-900);
+  text-decoration: underline;
+  text-decoration-color: var(--color-slate-300);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.rimando:hover {
+  text-decoration-color: currentColor;
+}
+
+.etichetta {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
 }
 
 /* Area sicura per dispositivi con notch (PWA) */

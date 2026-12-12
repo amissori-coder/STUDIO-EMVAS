@@ -43,7 +43,7 @@ export function ConversationList({ items, activeId }: { items: ConversationDto[]
             <button
               type="button"
               onClick={() => setShowEmpty((v) => !v)}
-              className="flex min-h-10 w-full items-center justify-between px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500 hover:bg-slate-50"
+              className="flex min-h-10 w-full items-center justify-between px-4 py-2 etichetta hover:bg-slate-50"
               aria-expanded={expandEmpty}
             >
               Senza messaggi ({withoutMessages.length})
@@ -71,7 +71,7 @@ function ConversationRow({ item, active }: { item: ConversationDto; active: bool
         className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50", active && "bg-brand-50 hover:bg-brand-50")}
         aria-current={active ? "page" : undefined}
       >
-        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", active ? "bg-brand-100 text-brand-700" : "bg-slate-100 text-slate-500")}>
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", active ? "bg-brand-100 text-slate-900" : "bg-slate-100 text-slate-500")}>
           <MessageSquare className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">

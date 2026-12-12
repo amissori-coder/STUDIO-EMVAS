@@ -106,7 +106,7 @@ export function GoogleWorkspaceCard({
           const sincronizza = SINCRONIZZA[s.chiave];
           return (
             <li key={s.chiave} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-800">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-slate-900">
                 <Icona className="h-[18px] w-[18px]" />
               </span>
               <div className="min-w-0 flex-1">
