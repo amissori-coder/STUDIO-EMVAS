@@ -19,6 +19,10 @@ interface Props {
   rispostaA?: string;
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
+  /** testo del pulsante, se diverso da «Scrivi email» / «Rispondi» */
+  etichetta?: string;
+  /** tasto che apre la finestra (vedi Scorciatoie): `c` nella Posta, `r` nell'email aperta */
+  tasto?: string;
 }
 
 /** Scrive (o risponde a) un'email dalla casella Gmail dell'utente, senza uscire dalla piattaforma. */
@@ -33,8 +37,8 @@ export function ScriviEmailButton(props: Props) {
   };
   return (
     <>
-      <Button variant={props.variant ?? "outline"} size={props.size} onClick={apri}>
-        {risposta ? <Reply className="h-4 w-4" /> : <Send className="h-4 w-4" />} {risposta ? "Rispondi" : "Scrivi email"}
+      <Button variant={props.variant ?? "outline"} size={props.size} onClick={apri} data-tasto={props.tasto} title={props.tasto ? `Tasto ${props.tasto}` : undefined}>
+        {risposta ? <Reply className="h-4 w-4" /> : <Send className="h-4 w-4" />} {props.etichetta ?? (risposta ? "Rispondi" : "Scrivi email")}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title={risposta ? "Rispondi" : "Nuova email"} size="lg">
         <Corpo key={giro} {...props} chiudi={() => setOpen(false)} />

@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { Building2, CalendarClock, Check, Hand, Hourglass, RotateCcw } from "lucide-react";
+import { Building2, CalendarClock, Hand, Hourglass } from "lucide-react";
 import { Badge, PRIORITA_COLOR, STATO_TASK_COLOR } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { PRIORITA_TASK, STATI_TASK } from "@/lib/constants";
 import { cn, describeDeadline, formatDate } from "@/lib/utils";
 import { ATTESA_BREVE, daQuanto, isTaskAperta, isTaskScaduta, type TaskListItem } from "@/modules/attivita/lib";
-import { completaTaskRapida, prendiInCaricoRapida, riapriTaskRapida } from "@/modules/attivita/actions";
+import { prendiInCaricoRapida } from "@/modules/attivita/actions";
+import { CompletaAttivita } from "@/modules/attivita/CompletaAttivita";
 
 /**
  * Riga/card di un'attività con azioni rapide (form inline con server action).
@@ -30,13 +31,12 @@ export function TaskRow({
   const miaInCorso = task.assigneeId === userId && task.stato === "IN_CORSO";
 
   return (
-    <li
-      className="flex flex-col gap-2 bg-white px-3 py-2 sm:flex-row sm:items-center sm:gap-4 sm:px-4"
-    >
+    <li data-riga className="flex flex-col gap-2 bg-white px-3 py-2 focus-within:bg-slate-50 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <Link
             href={`/attivita/${task.id}`}
+            data-riga-fuoco
             className={cn("min-w-0 flex-1 text-[13px] font-medium text-slate-900 hover:text-slate-950 hover:underline", !aperta && "text-slate-500 line-through decoration-slate-300")}
           >
             {task.titolo}
@@ -90,24 +90,7 @@ export function TaskRow({
               </button>
             </form>
           )}
-          {aperta && (
-            <form action={completaTaskRapida}>
-              <input type="hidden" name="id" value={task.id} />
-              <button type="submit" className={buttonClasses({ variant: "outline", size: "sm", className: "h-10 sm:h-8" })} title="Segna come completata">
-                <Check className="h-4 w-4" />
-                Completa
-              </button>
-            </form>
-          )}
-          {!aperta && (
-            <form action={riapriTaskRapida}>
-              <input type="hidden" name="id" value={task.id} />
-              <button type="submit" className={buttonClasses({ variant: "ghost", size: "sm", className: "h-10 sm:h-8" })} title="Riapri">
-                <RotateCcw className="h-4 w-4" />
-                Riapri
-              </button>
-            </form>
-          )}
+          <CompletaAttivita id={task.id} titolo={task.titolo} aperta={aperta} />
         </div>
       </div>
     </li>

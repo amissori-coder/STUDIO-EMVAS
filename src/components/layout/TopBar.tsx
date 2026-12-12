@@ -4,6 +4,7 @@ import { NotificationBell } from "@/components/layout/NotificationBell";
 import { RicercaGlobale } from "@/components/layout/RicercaGlobale";
 import { MenuNuovo } from "@/components/layout/MenuNuovo";
 import { Briciole } from "@/components/layout/Briciole";
+import { PulsanteScorciatoie } from "@/components/layout/Scorciatoie";
 import { Avatar } from "@/components/ui/Avatar";
 import { BrandLockup } from "@/components/ui/BrandMark";
 
@@ -22,6 +23,7 @@ export function TopBar({ user }: { user: CurrentUser }) {
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1 lg:flex-1">
         <MenuNuovo admin={user.ruolo === "ADMIN"} />
+        <PulsanteScorciatoie />
         <NotificationBell />
         <Link href="/impostazioni" className="ml-1 rounded-full lg:hidden" title="Impostazioni">
           <Avatar nome={user.nome} colore={user.colore} size="sm" />

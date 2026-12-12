@@ -30,6 +30,14 @@ export function formatRelative(d: Date | string | null | undefined) {
   return formatDistanceToNowStrict(date, { addSuffix: true, locale: it });
 }
 
+/** Data in poco spazio, come negli elenchi di Gmail: oggi l'ora, quest'anno «12 dic», prima «12/12/25». */
+export function formatDataBreve(d: Date | string, oggi = new Date()) {
+  const date = typeof d === "string" ? new Date(d) : d;
+  if (date.toDateString() === oggi.toDateString()) return format(date, "HH:mm");
+  if (date.getFullYear() === oggi.getFullYear()) return format(date, "d MMM", { locale: it });
+  return format(date, "dd/MM/yy");
+}
+
 /** Descrizione della scadenza: "scaduta da 3 giorni", "oggi", "tra 5 giorni" */
 export function describeDeadline(d: Date | string) {
   const date = typeof d === "string" ? new Date(d) : d;

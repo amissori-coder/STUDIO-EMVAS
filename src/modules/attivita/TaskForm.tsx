@@ -36,6 +36,7 @@ export function TaskForm({
   onCancel,
   cancelHref,
   collegati,
+  daEmail,
 }: {
   action: (prev: ActionResult, formData: FormData) => Promise<ActionResult>;
   valori: TaskFormValues;
@@ -48,6 +49,8 @@ export function TaskForm({
   cancelHref?: string;
   /** email e documenti già collegati all'attività: cambiando cliente vengono scollegati */
   collegati?: { email: number; documenti: number };
+  /** l'email da cui nasce l'attività (pulsante «Crea attività» della Posta): resterà collegata */
+  daEmail?: { id: string; oggetto: string; clientId: string | null; riservata: boolean };
 }) {
   const [clienteScelto, setClienteScelto] = useState(valori.clientId ?? "");
   const cambioCliente = !!valori.id && clienteScelto !== (valori.clientId ?? "");
@@ -77,7 +80,18 @@ export function TaskForm({
   return (
     <form action={formAction} className="space-y-4">
       {valori.id && <input type="hidden" name="id" value={valori.id} />}
+      {daEmail && <input type="hidden" name="emailId" value={daEmail.id} />}
       {state.error && <Alert kind="error">{state.error}</Alert>}
+      {daEmail &&
+        (daEmail.clientId && clienteScelto !== daEmail.clientId ? (
+          <Alert kind="warning">L&apos;email «{daEmail.oggetto}» è di un altro cliente: con questo cliente l&apos;attività nasce senza l&apos;email collegata.</Alert>
+        ) : (
+          <Alert kind="info">
+            Nasce dall&apos;email «{daEmail.oggetto}», che resterà collegata all&apos;attività
+            {!daEmail.clientId && clienteScelto ? " e verrà associata al cliente scelto" : ""}.
+            {daEmail.riservata && " Da quel momento l'email, che oggi vedi solo tu, sarà visibile a tutto lo staff."}
+          </Alert>
+        ))}
 
       <Field label="Titolo *" htmlFor="titolo">
         <Input id="titolo" name="titolo" required maxLength={200} defaultValue={valori.titolo ?? ""} placeholder="Es. Invio F24 ritenute dipendenti" autoFocus={!valori.id} />

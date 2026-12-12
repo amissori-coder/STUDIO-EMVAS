@@ -204,6 +204,16 @@ export function agendaGoogle(userId: string) {
   return elencoEventi(userId, "agenda", { timeMin: oggi.toISOString(), timeMax: addDays(oggi, 2).toISOString() });
 }
 
+/**
+ * Gli impegni del calendario principale dell'utente in un periodo (lo Scadenzario li mostra accanto alle
+ * scadenze, come fa Google Calendar con i suoi calendari). `al` è escluso.
+ */
+export function eventiNelPeriodo(userId: string, dal: Date, al: Date) {
+  // una voce di cache per periodo guardato: si svuota prima che cresca senza limite
+  if (cache.size > 300) cache.clear();
+  return elencoEventi(userId, `periodo:${dal.toISOString()}:${al.toISOString()}`, { timeMin: dal.toISOString(), timeMax: al.toISOString(), maxResults: "250" });
+}
+
 /** Prossimi appuntamenti fissati dalla piattaforma con un cliente (nel calendario dell'utente). */
 export function appuntamentiCliente(userId: string, clientId: string) {
   return elencoEventi(userId, `cliente:${clientId}`, { timeMin: new Date().toISOString(), maxResults: "5", privateExtendedProperty: `emvasClientId=${clientId}` });

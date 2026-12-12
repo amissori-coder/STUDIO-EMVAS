@@ -3,6 +3,8 @@ import type { CurrentUser } from "@/lib/auth/guards";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { TopBar } from "@/components/layout/TopBar";
+import { Scorciatoie } from "@/components/layout/Scorciatoie";
+import { Avvisi } from "@/components/ui/Avvisi";
 
 export function AppShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
   return (
@@ -14,6 +16,8 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
           <div className="mx-auto w-full max-w-[1400px]">{children}</div>
         </main>
         <MobileNav user={user} />
+        <Avvisi />
+        <Scorciatoie />
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ export function DocumentRow({
   currentUserId,
   folderName,
   busy,
+  onOpen,
   onNote,
   onMove,
   onDelete,
@@ -27,18 +28,32 @@ export function DocumentRow({
   /** nome della cartella (mostrato quando l'elenco non è filtrato per cartella) */
   folderName?: string | null;
   busy?: boolean;
+  /** un clic sul nome apre l'anteprima invece di una nuova scheda (Ctrl/⌘ + clic apre comunque la scheda) */
+  onOpen?: (doc: DocumentDto) => void;
   onNote: (doc: DocumentDto) => void;
   onMove: (doc: DocumentDto) => void;
   onDelete: (doc: DocumentDto) => void;
 }) {
   const actionCls = "inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50";
   return (
-    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-3 sm:px-5">
+    <li data-riga className="flex flex-col gap-2 px-4 py-3 focus-within:bg-slate-50 sm:flex-row sm:items-start sm:gap-3 sm:px-5">
       <FileIcon nome={doc.nome} mimeType={doc.mimeType} className="mt-0.5 hidden sm:block" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <FileIcon nome={doc.nome} mimeType={doc.mimeType} className="mt-0.5 sm:hidden" />
-          <a href={`/api/documenti/${doc.id}`} target="_blank" rel="noopener" className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900 hover:text-slate-950 hover:underline" title={doc.nome}>
+          <a
+            href={`/api/documenti/${doc.id}`}
+            target="_blank"
+            rel="noopener"
+            data-riga-fuoco
+            onClick={(e) => {
+              if (!onOpen || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              onOpen(doc);
+            }}
+            className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900 hover:text-slate-950 hover:underline focus:outline-none focus-visible:underline"
+            title={doc.nome}
+          >
             {doc.nome}
           </a>
         </div>

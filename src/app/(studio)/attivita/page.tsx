@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Pillole } from "@/components/ui/Pillole";
 import { TaskFilters } from "@/modules/attivita/TaskFilters";
 import { TaskRow } from "@/modules/attivita/TaskRow";
+import { AggiuntaRapida } from "@/modules/attivita/AggiuntaRapida";
 import { buildTaskQuery, PAGE_SIZE, parseTaskFilters, raggruppaPerGiorno, type TaskFilters as Filtri } from "@/modules/attivita/lib";
 import { caricaPaginaTasks } from "@/modules/attivita/queries";
 
@@ -133,6 +134,8 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
           </>
         }
       />
+
+      <AggiuntaRapida clienti={clienti.map((c) => ({ id: c.id, denominazione: c.denominazione }))} utenti={utenti.filter((u) => u.attivo).map((u) => ({ id: u.id, nome: u.nome }))} userId={user.id} tasto="c" className="mb-4" />
 
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3">
         <Pillole etichetta="Di chi" voci={viste} />

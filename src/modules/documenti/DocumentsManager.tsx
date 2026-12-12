@@ -11,6 +11,7 @@ import { Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { deleteDocumentAction, deleteFolderAction, moveDocumentAction, updateDocumentNoteAction } from "./actions";
+import { AnteprimaDocumento } from "./Anteprima";
 import { DocumentRow } from "./DocumentRow";
 import { FolderFormModal } from "./FolderFormModal";
 import { UploadDropzone } from "./UploadDropzone";
@@ -50,6 +51,7 @@ export function DocumentsManager({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [uploadOpen, setUploadOpen] = useState(() => documents.length === 0);
+  const [anteprimaId, setAnteprimaId] = useState<string | null>(null);
 
   const tree = useMemo(() => buildFolderTree(folders), [folders]);
   const flat = useMemo(() => flattenTree(tree), [tree]);
@@ -67,6 +69,10 @@ export function DocumentsManager({
     if (effective === "none") return documents.filter((d) => !d.folderId);
     return documents.filter((d) => d.folderId === effective);
   }, [documents, effective]);
+
+  // Anteprima: il file aperto e i suoi vicini nell'elenco che si sta guardando
+  const indiceAnteprima = anteprimaId ? visibleDocs.findIndex((d) => d.id === anteprimaId) : -1;
+  const inAnteprima = indiceAnteprima >= 0 ? visibleDocs[indiceAnteprima] : null;
 
   const breadcrumb = useMemo(() => {
     const chain: FolderDto[] = [];
@@ -306,6 +312,7 @@ export function DocumentsManager({
                     currentUserId={currentUserId}
                     folderName={effective === "all" ? (d.folderId ? (folderById.get(d.folderId)?.nome ?? null) : null) : undefined}
                     busy={pending}
+                    onOpen={(doc) => setAnteprimaId(doc.id)}
                     onNote={(doc) => setModal({ type: "note", doc })}
                     onMove={(doc) => setModal({ type: "move", doc })}
                     onDelete={handleDeleteDoc}
@@ -316,6 +323,24 @@ export function DocumentsManager({
           </Card>
         </div>
       </div>
+
+      <AnteprimaDocumento
+        file={
+          inAnteprima
+            ? {
+                id: inAnteprima.id,
+                nome: inAnteprima.nome,
+                mimeType: inAnteprima.mimeType,
+                size: inAnteprima.size,
+                dettaglio: [inAnteprima.folderId ? folderById.get(inAnteprima.folderId)?.nome : "Senza cartella", inAnteprima.createdAtLabel].filter(Boolean).join(" · "),
+              }
+            : null
+        }
+        posizione={inAnteprima && visibleDocs.length > 1 ? `${indiceAnteprima + 1} di ${visibleDocs.length}` : null}
+        onPrecedente={indiceAnteprima > 0 ? () => setAnteprimaId(visibleDocs[indiceAnteprima - 1]!.id) : null}
+        onSuccessivo={inAnteprima && indiceAnteprima < visibleDocs.length - 1 ? () => setAnteprimaId(visibleDocs[indiceAnteprima + 1]!.id) : null}
+        onClose={() => setAnteprimaId(null)}
+      />
 
       {modal?.type === "newFolder" && (
         <FolderFormModal open onClose={() => setModal(null)} clientId={clientId} folders={folders} defaultParentId={modal.parentId} onSaved={(id) => id && setSelected(id)} />

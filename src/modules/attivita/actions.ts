@@ -11,6 +11,7 @@ import { ATTESE_TASK, PRIORITA_TASK, STATI_TASK, STATI_TASK_APERTI, type AttesaT
 import { formatDate, parseDateInput } from "@/lib/utils";
 import { anteprimaPianificazione, pianificaAnno } from "@/lib/adempimenti/engine";
 import { serializzaAnteprima, type AnteprimaRiga } from "@/modules/attivita/pianificazione";
+import { emailVisibile } from "@/modules/email/visibilita";
 
 export interface ActionResult {
   ok?: boolean;
@@ -95,6 +96,26 @@ async function notificaAssegnazione(task: { id: string; titolo: string; scadenza
   });
 }
 
+/**
+ * Attività creata da un'email (pulsante «Crea attività» della Posta): l'email resta collegata all'attività.
+ * Vale se l'email è dello stesso cliente dell'attività, oppure se non era ancora di nessuno: in quel caso
+ * prende il cliente dell'attività. Un'email di un altro cliente non si collega.
+ */
+async function collegaEmailDiOrigine(emailId: string, task: { id: string; clientId: string | null }, autoreId: string) {
+  if (!emailId) return;
+  const email = await prisma.emailMessage.findFirst({ where: { AND: [{ id: emailId }, emailVisibile(autoreId)] }, select: { id: true, clientId: true } });
+  if (!email) return;
+  if (email.clientId && email.clientId !== task.clientId) return;
+  const associa = !email.clientId && !!task.clientId;
+  await prisma.emailMessage.update({
+    where: { id: email.id },
+    data: { taskId: task.id, ...(associa ? { clientId: task.clientId, linkAuto: false, linkedById: autoreId, linkedAt: new Date() } : {}) },
+  });
+  await audit({ userId: autoreId, azione: "EMAIL_ASSOCIATA", entita: "EmailMessage", entitaId: email.id, dettagli: { clientId: task.clientId, taskId: task.id, precedente: email.clientId, daAttivita: true } });
+  revalidatePath("/email");
+  revalidatePath(`/email/${email.id}`);
+}
+
 // ---------------------------------------------------------------------------
 // Creazione / modifica
 // ---------------------------------------------------------------------------
@@ -135,6 +156,7 @@ export async function creaTask(_prev: ActionResult, formData: FormData): Promise
       include: { client: { select: { denominazione: true } } },
     });
     await audit({ userId: user.id, azione: "TASK_CREATA", entita: "Task", entitaId: task.id, dettagli: { titolo: task.titolo, clientId: task.clientId, assigneeId: task.assigneeId, scadenza: task.scadenza } });
+    await collegaEmailDiOrigine(fd(formData, "emailId"), task, user.id);
     await notificaAssegnazione(task, user.id, task.client?.denominazione);
     revalidateTask(task);
     nuovoId = task.id;
@@ -142,6 +164,76 @@ export async function creaTask(_prev: ActionResult, formData: FormData): Promise
     return erroreUtente(e);
   }
   redirect(`/attivita/${nuovoId}`);
+}
+
+const rapidaSchema = z.object({
+  titolo: z.string().trim().min(1, "Scrivi che cosa c'è da fare.").max(200, "Titolo troppo lungo (max 200 caratteri)."),
+  scadenza: z.string().trim().min(1, "Manca la scadenza."),
+  clientId: z.string().trim().optional(),
+  assigneeId: z.string().trim().optional(),
+  priorita: z.enum(PRIORITA_KEYS).optional(),
+});
+
+/** Quanto tempo resta per annullare un'attività appena aggiunta con l'aggiunta rapida. */
+const MINUTI_PER_ANNULLARE = 10;
+
+/**
+ * Aggiunta rapida (la riga «Aggiungi un'attività»): titolo, scadenza e, se capiti dalla frase, cliente,
+ * assegnatario e priorità. Senza assegnatario indicato l'attività è di chi la scrive.
+ */
+export async function creaAttivitaRapida(input: { titolo: string; scadenza: string; clientId?: string; assigneeId?: string; priorita?: string }): Promise<ActionResult & { id?: string; titolo?: string }> {
+  try {
+    const user = await requireStaffAction();
+    const parsed = rapidaSchema.safeParse(input);
+    if (!parsed.success) return { error: primoErrore(parsed.error) };
+    const scadenza = parseDateInput(parsed.data.scadenza);
+    if (!scadenza) return { error: "Data di scadenza non valida." };
+    const rif = await validaRiferimenti({ clientId: parsed.data.clientId, assigneeId: parsed.data.assigneeId || user.id });
+    if ("error" in rif) return { error: rif.error };
+    const task = await prisma.task.create({
+      data: {
+        titolo: parsed.data.titolo,
+        clientId: rif.clientId,
+        scadenza,
+        priorita: parsed.data.priorita ?? "MEDIA",
+        assigneeId: rif.assigneeId,
+        createdById: user.id,
+        anno: scadenza.getFullYear(),
+      },
+      include: { client: { select: { denominazione: true } } },
+    });
+    await audit({ userId: user.id, azione: "TASK_CREATA", entita: "Task", entitaId: task.id, dettagli: { titolo: task.titolo, clientId: task.clientId, assigneeId: task.assigneeId, scadenza: task.scadenza, rapida: true } });
+    await notificaAssegnazione(task, user.id, task.client?.denominazione);
+    revalidateTask(task);
+    return { ok: true, id: task.id, titolo: task.titolo };
+  } catch (e) {
+    return erroreUtente(e);
+  }
+}
+
+/**
+ * «Annulla» subito dopo un'aggiunta rapida: toglie l'attività appena creata. Vale solo per chi l'ha creata,
+ * per pochi minuti e finché nessuno ci ha lavorato (stato, email o documenti collegati).
+ */
+export async function annullaAttivitaRapida(id: string): Promise<ActionResult> {
+  try {
+    const user = await requireStaffAction();
+    const task = await prisma.task.findUnique({
+      where: { id: z.string().min(1).parse(id) },
+      select: { id: true, titolo: true, clientId: true, createdById: true, createdAt: true, stato: true, _count: { select: { emails: true, documenti: true } } },
+    });
+    if (!task) return { ok: true };
+    const recente = Date.now() - task.createdAt.getTime() < MINUTI_PER_ANNULLARE * 60_000;
+    if (task.createdById !== user.id || !recente || task.stato !== "DA_FARE" || task._count.emails > 0 || task._count.documenti > 0) {
+      return { error: "Non si può più annullare da qui: apri l'attività per modificarla o eliminarla." };
+    }
+    await prisma.task.delete({ where: { id: task.id } });
+    await audit({ userId: user.id, azione: "TASK_ELIMINATA", entita: "Task", entitaId: task.id, dettagli: { titolo: task.titolo, clientId: task.clientId, annullataSubito: true } });
+    revalidateTask(task);
+    return { ok: true };
+  } catch (e) {
+    return erroreUtente(e);
+  }
 }
 
 export async function aggiornaTask(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -244,7 +336,21 @@ async function cambiaStatoInterno(id: string, stato: StatoTask, opts: { prendiIn
   });
   await audit({ userId: user.id, azione: "TASK_STATO", entita: "Task", entitaId: id, dettagli: { da: esistente.stato, a: stato, prendiInCarico: !!opts.prendiInCarico } });
   revalidateTask(task);
-  return task;
+  return { task, precedente: esistente.stato };
+}
+
+/**
+ * Cambio di stato da una riga dell'elenco (cerchio «Completa», «Riapri»): restituisce lo stato di prima,
+ * così l'avviso può offrire «Annulla» e rimettere l'attività com'era.
+ */
+export async function cambiaStatoRapido(id: string, stato: string): Promise<ActionResult & { precedente?: string }> {
+  try {
+    if (!STATO_KEYS.includes(stato)) return { error: "Stato non valido." };
+    const { precedente } = await cambiaStatoInterno(z.string().min(1).parse(id), stato as StatoTask);
+    return { ok: true, precedente };
+  } catch (e) {
+    return erroreUtente(e);
+  }
 }
 
 /** Cambio stato dal dettaglio (useActionState). */
@@ -260,15 +366,6 @@ export async function cambiaStato(_prev: ActionResult, formData: FormData): Prom
   }
 }
 
-/** Azione rapida: completa (form inline). */
-export async function completaTaskRapida(formData: FormData) {
-  return conSessione(() => completaTaskRapidaInterna(formData));
-}
-
-async function completaTaskRapidaInterna(formData: FormData) {
-  await cambiaStatoInterno(fd(formData, "id"), "COMPLETATA");
-}
-
 /** Azione rapida: prendi in carico (assegna a me + IN_CORSO). */
 export async function prendiInCaricoRapida(formData: FormData) {
   return conSessione(() => prendiInCaricoRapidaInterna(formData));
@@ -276,15 +373,6 @@ export async function prendiInCaricoRapida(formData: FormData) {
 
 async function prendiInCaricoRapidaInterna(formData: FormData) {
   await cambiaStatoInterno(fd(formData, "id"), "IN_CORSO", { prendiInCarico: true });
-}
-
-/** Azione rapida: riapri (torna DA_FARE). */
-export async function riapriTaskRapida(formData: FormData) {
-  return conSessione(() => riapriTaskRapidaInterna(formData));
-}
-
-async function riapriTaskRapidaInterna(formData: FormData) {
-  await cambiaStatoInterno(fd(formData, "id"), "DA_FARE");
 }
 
 export async function riassegnaTask(_prev: ActionResult, formData: FormData): Promise<ActionResult> {

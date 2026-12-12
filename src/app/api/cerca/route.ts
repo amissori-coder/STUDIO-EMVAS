@@ -73,7 +73,8 @@ export async function GET(request: NextRequest) {
       id: d.id,
       titolo: d.nome,
       dettaglio: [d.client.denominazione, formatDate(d.createdAt)].join(" · "),
-      href: `/clienti/${d.client.id}?tab=documenti`,
+      // apre subito l'anteprima del file, nell'archivio documenti filtrato sul suo cliente
+      href: `/documenti?cliente=${d.client.id}&apri=${d.id}`,
     })),
     ...email.map((e) => ({
       tipo: "email" as const,

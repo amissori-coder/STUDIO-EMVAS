@@ -46,7 +46,8 @@ src/instrumentation.ts                       avvio cron
 src/lib/
   db.ts                prisma client singleton
   constants.ts         enum/etichette (RUOLI, TIPI_SOGGETTO, REGIMI_FISCALI, STATI_TASK, TIPI_NOTIFICA, CARTELLE_DEFAULT…)
-  utils.ts             cn, formatDate, formatDateTime, formatRelative, describeDeadline, daysUntil, formatBytes,
+  utils.ts             cn, formatDate, formatDateTime, formatDataBreve (ora / giorno / data, come negli elenchi di Gmail),
+                       formatRelative, describeDeadline, daysUntil, formatBytes,
                        initials, safeJsonParse, toDateInputValue, parseDateInput, startOfDayLocal, addDays, normalizeEmail, truncate
   auth/session.ts      getSession, createSession, destroySession (cookie)
   auth/guards.ts       getCurrentUser (memoizzato), requireStaff/requireAdmin/requireClientUser (pagine: redirect),
@@ -77,6 +78,7 @@ src/lib/
   google/api.ts        googleFetch(account, api, path), accountConServizio(userId, servizio), GoogleApiError, nonTrovato
   google/riconcilia.ts (puro) pianoRiconciliazione, voce/improntaDati, eventoScadenza, personaGoogle - testabile
   google/calendario.ts sincronizzaCalendario(userId) (calendario dedicato, a senso unico), agendaGoogle, appuntamentiCliente,
+                       eventiNelPeriodo (gli appuntamenti del calendario principale nello Scadenzario),
                        creaAppuntamento (Meet e inviti); le letture hanno cache breve e non lanciano mai
   google/contatti.ts   sincronizzaContatti(userId): clienti e referenti nella rubrica, sotto un'etichetta dedicata
   google/drive.ts      archivio dello studio: attivaArchivio, sincronizzaArchivio, cestinaSuDrive, condividiArchivio, statoArchivio
@@ -104,10 +106,12 @@ src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|d
                        Pillole (filtri rapidi con conteggio: collegamenti in fila, quello scelto in nero),
                        Badge (+ STATO_TASK_COLOR, PRIORITA_COLOR, STATO_ASSENZA_COLOR, TIPO_ASSENZA_COLOR, REGIME_COLOR),
                        PageHeader, EmptyState, Alert, Avatar, Modal (client), Tabs (client, link-based), ConfirmButton, Spinner,
-                       BrandMark/BrandLockup (marchio)
+                       BrandMark/BrandLockup (marchio),
+                       Avvisi + avvisi.ts: `avvisa(testo, { annulla?, collegamento? })`, l'avviso in basso con «Annulla»
 src/components/layout/ AppShell, Sidebar (colonna stretta: icona e nome corto per voce, con contatori), Briciole (percorso in alto:
                        STUDIO EMVAS / Sezione / Scheda), TopBar (percorso, ricerca al centro, «Nuovo», notifiche), MobileNav,
                        NotificationBell, RicercaGlobale (Ctrl/⌘+K), MenuNuovo, AuthShell (pagine di accesso),
+                       Scorciatoie (tasti rapidi come in Google e finestra «?»: vedi Convenzioni),
                        nav.ts (NAV_ITEMS con `label` e `breve`, MOBILE_PRIMARY, voceDelPercorso)
 src/components/push/PushManager.tsx   bottone attiva/disattiva push (da usare in Impostazioni)
 src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
@@ -115,11 +119,17 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
                  utenti portale: solo admin o referente, vedi permessi.ts), queries (getClientOrNotFound, listClients), validation
   attivita/      TaskForm, TaskRow, TaskFilters, TaskEditModal, TaskDetailForms (stato, «chi ha la palla», note, riassegna),
                  ClientTasksTab (+ PianificazioneCard), CalendarioFiltri,
-                 actions (crea/aggiorna/stato/attesa/riassegna/elimina con notifiche), queries (elenco paginato), pianificazione,
+                 AggiuntaRapida (una riga: si scrive e si preme Invio) + interpreta.ts (puro: capisce data, cliente,
+                 @assegnatario e urgenza da una frase), CompletaAttivita (Completa/Riapri con «Annulla»),
+                 actions (crea/aggiorna/stato/attesa/riassegna/elimina con notifiche; creaAttivitaRapida,
+                 annullaAttivitaRapida, cambiaStatoRapido), queries (elenco paginato), pianificazione,
                  lib (filtri in URL: stato, assegnatario, cliente, periodo, attesa…; daQuanto)
   adempimenti/   TemplateForm (editor scadenze), PianificazioneMassivaForm, ClientePicker, descrivi (scadenze in forma leggibile), actions
-  email/         EmailRow, EmailFilters, EmailBody (iframe sandbox), AssociationForm, AttachmentSaveForm, SyncButton, ClientEmailsTab,
-                 actions (associa/scollega/archivia/salva allegato/sync), queries
+  email/         ElencoPosta (righe con selezione, stella, azioni rapide e in blocco), RicercaPosta + ricerca.ts (puro:
+                 operatori di ricerca come Gmail), AzioniEmail (barra dell'email aperta), EmailRow (scheda cliente),
+                 EmailBody (iframe sandbox), AssociationForm, AttachmentSaveForm, SyncButton, ClientEmailsTab,
+                 actions (aggiornaEmailAction: archivia/letta/stella su più email; associaEmailAction; scollega,
+                 salva allegato, sync), queries (VISTE_EMAIL, buildEmailWhere, contatoriPosta, conversazioni)
   chat/          ChatLayout, ConversationList, ChatConversation (polling SWR), ClientChatPanel, service (non letti, menzioni), actions, text
   team/          StaffList, TeamTabs, InviteForm, assenze (AbsenceCard/Calendar/Filters/RequestButton/Actions),
                  dashboard.ts (loadDashboard: dati della Home, compresa la striscia «In arrivo» di arretrato + 7 giorni),
@@ -128,7 +138,9 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
   impostazioni/  ProfileForm, PasswordForm, NotificationPrefsForm, GmailCard, SystemCard, actions
   google/        GoogleWorkspaceCard (Impostazioni), AgendaGoogle (Home), AppuntamentoButton, ScriviEmailButton,
                  ProssimiAppuntamenti (scheda cliente), actions (attiva/disattiva servizi, sincronizza, archivio, appuntamento, invio)
-  documenti/     ClientDocumentsTab (lato studio), DocumentsManager, UploadDropzone, FolderFormModal, DocumentRow, service (albero cartelle), actions
+  documenti/     ClientDocumentsTab (lato studio), DocumentsManager, UploadDropzone, FolderFormModal, DocumentRow, service (albero cartelle), actions;
+                 archivio di tutto lo studio (pagina /documenti): elenco.ts (viste, filtri, righe), ElencoDocumenti,
+                 RicercaDocumenti, CaricaDocumenti, Anteprima (PDF, immagini e testi a tutto schermo, anche nella scheda cliente)
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti
 src/app/(auth)/login   login (password + Google)
 src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
@@ -155,7 +167,9 @@ server async con firma `({ clientId, user }: { clientId: string; user: CurrentUs
 - `@/modules/documenti/ClientDocumentsTab` (export `ClientDocumentsTab`)
 
 Link canonici: `/clienti/[id]`, `/clienti/[id]?tab=attivita|email|chat|documenti`, `/attivita/[id]`, `/attivita/nuova?cliente=&titolo=`,
-`/email/[id]`, `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]`, `/notifiche`, `/impostazioni`,
+`/attivita/nuova?email=<id>` (attività da un'email, che le resta collegata), `/email?vista=&q=` , `/email/[id]`,
+`/scadenzario?vista=giorno|settimana|mese|programma&giorno=yyyy-MM-dd` (`mese=yyyy-MM` per il mese),
+`/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]`, `/notifiche`, `/impostazioni`,
 `/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`.
 Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, `/attivita?assegnatario=…&stato=aperte`).
 
@@ -186,6 +200,26 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
   l'esistenza di un `GoogleAccount` non significa più «Gmail collegato». Le chiamate a Google non devono mai rompere una
   pagina (letture con cache breve e risultato vuoto in caso di errore) né bloccare l'importazione della posta.
   Calendario e contatti sono a senso unico e toccano solo ciò che la piattaforma ha creato (tabella `GoogleLink`).
+- **Come in Google** (chi arriva da Gmail, Calendar e Drive deve ritrovarsi):
+  - *Annulla al posto della conferma*: un'operazione che si può rimettere com'era (archiviare, completare, aggiungere al
+    volo) si esegue subito e mostra `avvisa("…", { annulla })`; la conferma resta solo per ciò che non torna indietro.
+    L'azione restituisce ciò che ha davvero cambiato (`cambiate`), così «Annulla» rimette a posto solo quello.
+  - *Tasti rapidi* (`components/layout/Scorciatoie.tsx`): la pagina non registra tasti, li dichiara. Un pulsante o un
+    collegamento con `data-tasto="e"` risponde al tasto `e` (prima quello della riga evidenziata, poi quello fuori dagli
+    elenchi); le righe hanno `data-riga`, l'elemento da evidenziare `data-riga-fuoco`, la casella `data-riga-seleziona`;
+    il campo di ricerca della pagina ha `data-cerca` (tasto `/`). Ogni nuovo tasto va scritto nella `GUIDA` dello stesso
+    file (finestra «?»). I tasti non scattano mentre si scrive né con una finestra aperta.
+  - *Posta*: le viste sono in `VISTE_EMAIL`; la ricerca capisce gli operatori di Gmail (`from:`, `to:`, `subject:`,
+    `has:attachment`, `is:unread`, `after:`…, anche in italiano) con `interpretaRicerca`, che è pura e ha i suoi test.
+    Stella (`speciale`) e «da leggere» vivono solo nella piattaforma: i permessi Gmail sono di sola lettura e
+    l'importazione crea le righe senza più aggiornarle.
+  - *Aggiunta rapida*: `interpretaAttivita` è pura e ha i suoi test; nel dubbio non indovina (un nome che corrisponde a
+    due clienti non sceglie nessuno) e ciò che ha capito si vede e si può togliere prima di premere Invio.
+  - *Scadenzario*: una pagina sola con `?vista=`; gli appuntamenti Google sono quelli del calendario principale di chi
+    guarda (le scadenze stanno in un calendario a parte, quindi non compaiono due volte).
+  - *Documenti*: l'archivio non sposta nulla, un documento resta del suo cliente e nella sua cartella. L'anteprima mostra
+    solo ciò che `/api/documenti/[id]` serve in linea (PDF, immagini raster); i testi si leggono con `fetch` e si
+    scrivono come testo, mai come HTML.
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).

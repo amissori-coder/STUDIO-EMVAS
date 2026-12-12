@@ -30,7 +30,7 @@ function RicercaForm({ iniziale, onApplica }: { iniziale: string; onApplica: (ri
       }}
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <Input name="ricerca" value={ricerca} onChange={(e) => setRicerca(e.target.value)} placeholder="Cerca per titolo o cliente…" className="pl-9 pr-9" aria-label="Cerca attività" />
+      <Input name="ricerca" data-cerca value={ricerca} onChange={(e) => setRicerca(e.target.value)} placeholder="Cerca per titolo o cliente…" className="pl-9 pr-9" aria-label="Cerca attività" />
       {ricerca && (
         <button
           type="button"

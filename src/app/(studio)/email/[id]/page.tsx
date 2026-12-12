@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Briefcase, ExternalLink, ListChecks, MessagesSquare, Paperclip, Plus } from "lucide-react";
+import { Briefcase, ExternalLink, ListChecks, Paperclip } from "lucide-react";
 import { getCurrentUser, requireStaff } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { emailVisibile } from "@/modules/email/visibilita";
 import { clientiPerIndirizzi, gmailWebUrl, loadStudioAddresses, sanitizeEmailHtml } from "@/lib/gmail";
 import { cartellaProposta, ordinaCartelle } from "@/modules/email/cartella-allegati";
 import { STATI_TASK, STATI_TASK_APERTI } from "@/lib/constants";
-import { cn, formatDate, formatDateTime, formatRelative, truncate } from "@/lib/utils";
+import { cn, formatDataBreve, formatDate, formatDateTime, formatRelative, truncate } from "@/lib/utils";
 import { Badge, STATO_TASK_COLOR } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ArchiveButton } from "@/modules/email/ArchiveButton";
+import { AzioniEmail, SegnaLetta } from "@/modules/email/AzioniEmail";
 import { AssociationForm } from "@/modules/email/AssociationForm";
 import { AttachmentSaveForm } from "@/modules/email/AttachmentSaveForm";
 import { EmailBody } from "@/modules/email/EmailBody";
@@ -37,10 +36,6 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
   const email = await getEmailDetail(id, user.id);
   if (!email) notFound();
 
-  if (email.isUnread) {
-    await prisma.emailMessage.update({ where: { id }, data: { isUnread: false } });
-  }
-
   const toAddrs = splitAddresses(email.toAddrs);
   const ccAddrs = splitAddresses(email.ccAddrs);
   const attachments = parseAttachments(email.attachments);
@@ -48,8 +43,8 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
   const [thread, clienti, candidati, folders] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { AND: [{ threadId: email.threadId, accountId: email.accountId, id: { not: email.id } }, emailVisibile(user.id)] },
-      select: { id: true, subject: true, fromAddr: true, fromName: true, receivedAt: true, isUnread: true },
-      orderBy: { receivedAt: "asc" },
+      select: { id: true, subject: true, snippet: true, fromAddr: true, fromName: true, receivedAt: true, isUnread: true, hasAttachments: true },
+      orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
     }),
     listActiveClientsForSelect(),
     // come la sincronizzazione: prima il mittente, poi i destinatari, ignorando gli indirizzi dello studio
@@ -85,29 +80,30 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
         .join("\n")}`
     : undefined;
 
-  const creaAttivitaHref = `/attivita/nuova?${new URLSearchParams({
-    ...(email.clientId ? { cliente: email.clientId } : {}),
-    titolo: email.subject,
-  }).toString()}`;
+  // la conversazione come in Gmail: i messaggi precedenti sopra, quelli successivi sotto, questo aperto
+  const precedenti = thread.filter((m) => m.receivedAt < email.receivedAt);
+  const successivi = thread.filter((m) => m.receivedAt >= email.receivedAt);
+  const oggi = new Date();
 
   return (
     <>
+      {email.isUnread && <SegnaLetta emailId={email.id} />}
       <PageHeader
         title={email.subject || "(senza oggetto)"}
         backHref="/email"
-        backLabel="Casella email"
-        actions={
-          <>
-            <Button href={creaAttivitaHref} variant="secondary">
-              <Plus className="h-4 w-4" /> Crea attività
-            </Button>
-            <ArchiveButton emailId={email.id} archiviata={email.archiviata} />
-          </>
-        }
+        backLabel="Posta"
+        backTasto="u"
+        actions={<AzioniEmail emailId={email.id} archiviata={email.archiviata} speciale={email.speciale} creaAttivitaHref={`/attivita/nuova?email=${email.id}`} />}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="space-y-4">
+          {thread.length > 0 && (
+            <p className="etichetta">
+              Conversazione · {thread.length + 1} messaggi
+            </p>
+          )}
+          <MessaggiConversazione messaggi={precedenti} oggi={oggi} />
           <Card>
             <CardBody className="space-y-3">
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
@@ -150,6 +146,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                       clientId={email.clientId ?? undefined}
                       rispostaA={email.id}
                       size="sm"
+                      tasto="r"
                     />
                   </span>
                 )}
@@ -195,25 +192,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
             </Card>
           )}
 
-          {thread.length > 0 && (
-            <Card>
-              <CardHeader title="Conversazione" description={`Altri ${thread.length} ${thread.length === 1 ? "messaggio" : "messaggi"} nello stesso thread`} />
-              <ul className="divide-y divide-slate-100">
-                {thread.map((m) => (
-                  <li key={m.id}>
-                    <Link href={`/email/${m.id}`} className="flex flex-col gap-0.5 px-4 py-3 hover:bg-slate-50 sm:flex-row sm:items-baseline sm:justify-between sm:px-5">
-                      <span className="min-w-0 truncate text-sm">
-                        <MessagesSquare className="mr-1.5 inline h-3.5 w-3.5 text-slate-400" />
-                        <span className={m.isUnread ? "font-semibold text-slate-900" : "font-medium text-slate-800"}>{m.fromName || m.fromAddr}</span>
-                        <span className="text-slate-500"> · {m.subject || "(senza oggetto)"}</span>
-                      </span>
-                      <span className="shrink-0 text-xs text-slate-500">{formatDateTime(m.receivedAt)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          <MessaggiConversazione messaggi={successivi} oggi={oggi} />
         </div>
 
         <div className="space-y-4">
@@ -301,5 +280,39 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
         </div>
       </div>
     </>
+  );
+}
+
+interface MessaggioConversazione {
+  id: string;
+  subject: string;
+  snippet: string | null;
+  fromAddr: string;
+  fromName: string | null;
+  receivedAt: Date;
+  isUnread: boolean;
+  hasAttachments: boolean;
+}
+
+/** Gli altri messaggi della conversazione, chiusi su una riga come in Gmail: si aprono con un clic. */
+function MessaggiConversazione({ messaggi, oggi }: { messaggi: MessaggioConversazione[]; oggi: Date }) {
+  if (messaggi.length === 0) return null;
+  return (
+    <Card className="overflow-hidden">
+      <ul className="divide-y divide-slate-100">
+        {messaggi.map((m) => (
+          <li key={m.id}>
+            <Link href={`/email/${m.id}`} className="flex items-baseline gap-3 px-4 py-2.5 text-[13px] hover:bg-slate-50 sm:px-5">
+              <span className={cn("w-32 shrink-0 truncate sm:w-44", m.isUnread ? "font-semibold text-slate-900" : "font-medium text-slate-800")}>{m.fromName || m.fromAddr}</span>
+              <span className="min-w-0 flex-1 truncate text-slate-500">{m.snippet || m.subject || "(senza testo)"}</span>
+              {m.hasAttachments && <Paperclip className="h-3.5 w-3.5 shrink-0 self-center text-slate-400" aria-label="Con allegati" />}
+              <time className="tabular shrink-0 text-xs text-slate-500" title={formatDateTime(m.receivedAt)}>
+                {formatDataBreve(m.receivedAt, oggi)}
+              </time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

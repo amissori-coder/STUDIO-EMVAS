@@ -277,6 +277,8 @@ model EmailMessage {
   linkedBy       User?         @relation("EmailLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
   linkedAt       DateTime?
   archiviata     Boolean       @default(false)
+  // stella, come in Gmail: vale nella piattaforma (non cambia Gmail) ed è la stessa per chi vede l'email
+  speciale       Boolean       @default(false)
   createdAt      DateTime      @default(now())
 
   documenti Document[]

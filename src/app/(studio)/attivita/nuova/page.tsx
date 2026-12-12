@@ -6,6 +6,9 @@ import { TaskForm } from "@/modules/attivita/TaskForm";
 import { creaTask } from "@/modules/attivita/actions";
 import { caricaOpzioniForm } from "@/modules/attivita/opzioni";
 import { PRIORITA_TASK } from "@/lib/constants";
+import { prisma } from "@/lib/db";
+import { emailVisibile } from "@/modules/email/visibilita";
+import { formatDate, truncate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Nuova attività" };
 
@@ -16,14 +19,25 @@ function str(v: string | string[] | undefined) {
 export default async function NuovaAttivitaPage(props: PageProps<"/attivita/nuova">) {
   const user = await requireStaff();
   const sp = await props.searchParams;
-  const clienteId = str(sp.cliente);
+  // «Crea attività» da un'email: titolo, cliente e descrizione partono dall'email, che resterà collegata all'attività
+  const emailId = str(sp.email);
+  const email = emailId
+    ? await prisma.emailMessage.findFirst({
+        where: { AND: [{ id: emailId }, emailVisibile(user.id)] },
+        select: { id: true, subject: true, snippet: true, fromAddr: true, fromName: true, receivedAt: true, clientId: true, taskId: true },
+      })
+    : null;
+  const clienteId = str(sp.cliente) || email?.clientId || "";
   const { clienti, utenti, templates } = await caricaOpzioniForm({ includiClienteId: clienteId || null });
 
   const priorita = str(sp.priorita);
   const scadenza = str(sp.scadenza);
   const valori = {
-    titolo: str(sp.titolo).slice(0, 200),
-    descrizione: str(sp.descrizione).slice(0, 5000),
+    titolo: (str(sp.titolo) || email?.subject.replace(/^((re|r|fwd?|i|inoltro)\s*:\s*)+/i, "") || "").slice(0, 200),
+    descrizione: (
+      str(sp.descrizione) ||
+      (email ? `Dall'email di ${email.fromName || email.fromAddr} del ${formatDate(email.receivedAt)}${email.snippet ? `:\n«${truncate(email.snippet, 300)}»` : "."}` : "")
+    ).slice(0, 5000),
     clientId: clienti.some((c) => c.id === clienteId) ? clienteId : "",
     scadenza: /^\d{4}-\d{2}-\d{2}$/.test(scadenza) ? scadenza : "",
     priorita: priorita in PRIORITA_TASK ? priorita : "MEDIA",
@@ -31,14 +45,24 @@ export default async function NuovaAttivitaPage(props: PageProps<"/attivita/nuov
     templateId: templates.some((t) => t.id === str(sp.template)) ? str(sp.template) : "",
     giorniPreavviso: 7,
   };
-  const cancelHref = valori.clientId ? `/clienti/${valori.clientId}?tab=attivita` : "/attivita";
+  const cancelHref = email ? `/email/${email.id}` : valori.clientId ? `/clienti/${valori.clientId}?tab=attivita` : "/attivita";
+  const backLabel = email ? "Email" : valori.clientId ? "Scheda cliente" : "Attività";
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Nuova attività" description="Crea una scadenza o un'attività manuale, per un cliente o interna allo studio." backHref={cancelHref} backLabel={valori.clientId ? "Scheda cliente" : "Attività"} />
+      <PageHeader title="Nuova attività" description="Crea una scadenza o un'attività manuale, per un cliente o interna allo studio." backHref={cancelHref} backLabel={backLabel} />
       <Card>
         <CardBody>
-          <TaskForm action={creaTask} valori={valori} clienti={clienti} utenti={utenti} templates={templates} submitLabel="Crea attività" cancelHref={cancelHref} />
+          <TaskForm
+            action={creaTask}
+            valori={valori}
+            clienti={clienti}
+            utenti={utenti}
+            templates={templates}
+            submitLabel="Crea attività"
+            cancelHref={cancelHref}
+            daEmail={email ? { id: email.id, oggetto: email.subject || "(senza oggetto)", clientId: email.clientId, riservata: !email.clientId && !email.taskId } : undefined}
+          />
         </CardBody>
       </Card>
     </div>

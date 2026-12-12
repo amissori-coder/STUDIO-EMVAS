@@ -22,11 +22,18 @@ configurazione tecnica vedi il [README](../README.md).
 
 ## 2 bis. Come ci si muove
 
-- A sinistra c'è la **colonna delle sezioni** (Home, Attività, Scadenze, Clienti, Posta, Chat, Team, Adempimenti,
-  Registro): un'icona e una parola per voce; il pallino con il numero dice quante cose aspettano.
+- A sinistra c'è la **colonna delle sezioni** (Home, Attività, Scadenze, Clienti, Posta, Documenti, Chat, Team,
+  Adempimenti, Registro): un'icona e una parola per voce; il pallino con il numero dice quante cose aspettano.
   Sul telefono le stesse voci stanno nella barra in basso e in *Altro*.
 - In alto: il **percorso** (dove sei), la **ricerca** su clienti, attività, documenti ed email (anche con Ctrl/⌘+K),
   il pulsante **Nuovo** e la campanella delle notifiche.
+- **Come in Google.** Chi usa Gmail, Calendar e Drive ritrova gli stessi gesti:
+  - dopo un'operazione compare in basso un avviso con **Annulla** (per esempio dopo aver archiviato un'email o
+    completato un'attività): basta premerlo per rimettere tutto com'era;
+  - i **tasti rapidi** sono quelli di Google. Premi `?` per vederli tutti. I più usati: `/` cerca, `c` crea (un'attività;
+    in Posta scrive un'email; in Documenti carica), `j` e `k` scorrono le righe, `o` o Invio apre, `x` seleziona,
+    `g` poi una lettera cambia sezione (`g` `i` Posta, `g` `a` Attività, `g` `s` Scadenzario, `g` `d` Documenti).
+    Lo stesso elenco si apre dall'icona della tastiera in alto.
 - La **Home** si legge dall'alto:
   - **Il punto di oggi**: poche frasi con i numeri del giorno (attività scadute, in scadenza, colleghi assenti con
     lavori scoperti, attività ferme dal cliente). Ogni numero sottolineato apre l'elenco di cui parla. Le frasi sono
@@ -68,14 +75,25 @@ configurazione tecnica vedi il [README](../README.md).
 - **Attività** elenca le scadenze (generate o create a mano). In alto ci sono i **filtri rapidi** con il conteggio:
   di chi (*Tutto lo studio*, *Le mie*, *Non assegnate*) e quando (*Tutte le aperte*, *Scadute*, *Oggi*, *7 giorni*,
   *30 giorni*); sotto, i filtri per stato, assegnatario, cliente e categoria.
-  Da ogni riga puoi *Completare*, *Prendere in carico* o aprire il dettaglio.
+  Da ogni riga puoi *Completare* (con *Annulla* subito dopo, se hai sbagliato riga), *Prendere in carico* o aprire
+  il dettaglio.
+- **Aggiunta rapida**: nella riga in cima all'elenco scrivi l'attività come la diresti e premi Invio, per esempio
+  «F24 per Rossi venerdì», «Chiamare Verdi domani urgente», «Bilancio Alfa entro il 20 @Giulia». La piattaforma
+  riconosce la data, il cliente, la persona (con `@`) e l'urgenza, e te lo mostra prima che tu prema Invio: ogni pezzo
+  si può togliere con la sua crocetta. Se un nome corrisponde a più clienti non sceglie: lo indichi tu con
+  *Tutti i campi*. Senza data vale oggi.
 - **Chi ha la palla**: nella scheda di un'attività aperta scegli fra *Tocca a noi*, *Aspettiamo il cliente* e
   *Aspettiamo l'ente*. Un'attività in attesa mostra nell'elenco da quanti giorni è ferma; i filtri rapidi
   *Aspettiamo il cliente* / *Aspettiamo l'ente* le raccolgono, e la Home ricorda quelle ferme da più tempo.
   Chiudendo l'attività l'attesa si azzera.
 - **Nuova attività** per compiti non a catalogo (es. "Predisporre contratto di locazione").
 - Nel dettaglio: stato, priorità, scadenza, assegnatario, note interne, email e documenti collegati.
-- **Scadenzario** mostra il calendario mensile con le scadenze e le assenze del team.
+- **Scadenzario** è il calendario dello studio e funziona come Google Calendar: in alto *Oggi*, le frecce e le viste
+  **Giorno**, **Settimana**, **Mese** e **Programma** (l'elenco dei prossimi giorni che hanno qualcosa). Oltre alle
+  scadenze mostra le assenze del team e, se hai attivato *Calendar e Meet*, i tuoi appuntamenti di Google Calendar
+  (con il pulsante *Meet* per entrare nella videochiamata); *Assenze* e *Google Calendar* si accendono e spengono.
+  La riga *Aggiungi un'attività* la crea nel giorno che stai guardando. Tasti: `t` oggi, `j` e `k` avanti e indietro,
+  `d` `w` `m` `a` per le quattro viste.
 - **Promemoria automatici**: ogni mattina l'assegnatario riceve una notifica quando una scadenza si avvicina
   (secondo i giorni di preavviso), il giorno prima, il giorno stesso e quando è scaduta.
 
@@ -83,12 +101,28 @@ configurazione tecnica vedi il [README](../README.md).
 
 1. Ogni collaboratore collega la propria casella da **Impostazioni → Gmail → Collega Gmail** (autorizzazione Google in
    sola lettura). La posta viene sincronizzata ogni 10 minuti e con il pulsante *Sincronizza ora*.
-2. In **Email** compaiono i messaggi di tutte le caselle collegate. Quelli provenienti da (o inviati a) un indirizzo
+2. In **Posta** compaiono i messaggi di tutte le caselle collegate. Quelli provenienti da (o inviati a) un indirizzo
    email/PEC del cliente o di un suo contatto vengono **associati automaticamente** al cliente e il referente riceve una
    notifica.
 3. Per gli altri: apri il messaggio e usa *Associa a cliente* (e, se vuoi, a un'attività). Da un'email puoi anche
    *Creare un'attività* già compilata e *Salvare gli allegati* nella cartella documenti del cliente.
 4. *Archivia* le email che non richiedono azione. *Apri in Gmail* porta al messaggio originale.
+   La Posta si usa **come Gmail**:
+   - a sinistra le viste: *Posta in arrivo* (con quante sono da leggere), *Da associare*, *Speciali*, *Inviate*,
+     *Archiviate*, *Tutta la posta*;
+   - ogni riga mostra mittente, cliente, oggetto e inizio del testo; passandoci sopra compaiono *Archivia*,
+     *Segna come letta / da leggere* e *Crea attività*. Con le caselle a sinistra selezioni più email e le archivi,
+     le segni o le **associ a un cliente** tutte insieme;
+   - la **stella** segna le email da tenere d'occhio: le ritrovi in *Speciali*;
+   - la **ricerca** accetta le stesse scritture di Gmail: `from:rossi`, `to:`, `subject:F24`, `has:attachment`,
+     `is:unread`, `after:2026/11/01`, `before:`, le virgolette per una frase esatta, `-parola` per escludere
+     (valgono anche in italiano: `da:`, `oggetto:`, `con:allegato`). *Opzioni di ricerca* le compila per te;
+   - le email della stessa conversazione si leggono una sotto l'altra;
+   - i tasti sono quelli di Gmail: `e` archivia, `s` stella, `Maiusc`+`i` letta, `Maiusc`+`u` da leggere, `r` rispondi,
+     `u` torna all'elenco, `t` crea un'attività.
+
+   Stella e «da leggere» valgono solo nella piattaforma: in Gmail non cambia nulla, perché lo studio legge la posta
+   senza modificarla.
 5. Con **Gmail · invio** attivo (Impostazioni → Google Workspace) puoi *Rispondere* a un'email e *Scrivere* a un cliente
    dalla sua scheda senza uscire dalla piattaforma: l'email parte dalla tua casella e resta nella tua Posta inviata.
 
@@ -105,6 +139,21 @@ Da **Impostazioni → Google Workspace** ognuno attiva i servizi che vuole; ogni
   scheda del cliente, tab Documenti, compare *Apri la cartella in Drive*. Gli originali restano sul server dello studio.
 
 Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche fatte su Google vengono sovrascritte.
+
+## 6 bis. Documenti
+
+- **Documenti** è l'archivio di tutti i file dello studio, e si usa come Drive. Le viste a sinistra: *Recenti*,
+  *Dai clienti* (con quanti ne sono arrivati negli ultimi sette giorni), *Caricati da me* e *Per cliente*, dove ogni
+  cliente è una cartella.
+- **Cerca** per nome del file, cliente, cartella o nota; filtra per tipo (*PDF*, *Immagini*, *Fogli di calcolo*,
+  *Testi*, *Altro*), per periodo e per cliente.
+- Un clic sul nome apre l'**anteprima** a tutto schermo senza scaricare nulla: PDF, immagini e file di testo (anche
+  le fatture elettroniche in XML) si guardano subito; con le frecce passi al file prima e dopo, `Esc` chiude. In alto
+  ci sono *Scarica*, *Nuova scheda* e *Cartella*, che porta ai documenti del cliente. Per i file di Word ed Excel
+  l'anteprima non c'è: si scaricano. L'anteprima funziona allo stesso modo nella scheda del cliente.
+- **Carica** (tasto `c`): scegli il cliente e la cartella, poi trascini i file. Un documento sta sempre nella cartella
+  di un cliente; cartelle, spostamenti e note si gestiscono dalla scheda del cliente, sezione *Documenti*.
+- Anche la ricerca in alto trova i documenti: scegliendone uno si apre direttamente la sua anteprima.
 
 ## 7. Chat interna per cliente
 

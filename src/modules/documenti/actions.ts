@@ -4,7 +4,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { AuthError, requireStaffAction, requireUserAction } from "@/lib/auth/guards";
 import { audit } from "@/lib/audit";
-import { canUserDeleteDocument, removeDocument } from "./service";
+import { canUserDeleteDocument, getFolderTree, removeDocument } from "./service";
+import type { FolderNode } from "./shared";
 
 export interface DocActionResult {
   ok?: boolean;
@@ -229,4 +230,19 @@ export async function moveDocumentAction(documentId: string, folderId: string | 
   } catch (e) {
     return { error: errorMessage(e) };
   }
+}
+
+/** Una cartella nell'elenco «dove carico?»: l'albero messo in fila, con il livello per il rientro. */
+export interface CartellaVoce {
+  id: string;
+  nome: string;
+  livello: number;
+}
+
+/** Le cartelle di un cliente in ordine d'albero, per scegliere dove caricare dalla pagina «Documenti». */
+export async function cartelleDelClienteAction(clientId: string): Promise<CartellaVoce[]> {
+  await requireStaffAction();
+  if (typeof clientId !== "string" || !clientId) return [];
+  const inFila = (nodi: FolderNode[], livello = 0): CartellaVoce[] => nodi.flatMap((n) => [{ id: n.id, nome: n.nome, livello }, ...inFila(n.children, livello + 1)]);
+  return inFila(await getFolderTree(clientId));
 }

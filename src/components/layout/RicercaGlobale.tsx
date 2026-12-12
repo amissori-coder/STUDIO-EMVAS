@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Briefcase, CornerDownLeft, FileText, ListChecks, Mail, Plus, Search, type LucideIcon } from "lucide-react";
 import { NAV_ITEMS } from "@/components/layout/nav";
+import { EVENTO_RICERCA } from "@/components/layout/Scorciatoie";
 import { cn } from "@/lib/utils";
 import type { RisultatoRicerca } from "@/app/api/cerca/route";
 
@@ -48,8 +49,14 @@ export function RicercaGlobale({ admin }: { admin: boolean }) {
         setOpen((v) => !v);
       }
     };
+    // il tasto «/» (vedi Scorciatoie) apre la ricerca quando la pagina non ha un suo campo
+    const apri = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(EVENTO_RICERCA, apri);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(EVENTO_RICERCA, apri);
+    };
   }, []);
 
   useEffect(() => {

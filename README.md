@@ -6,10 +6,17 @@ Piattaforma web privata per lo studio (accessibile anche da telefono, installabi
 - **Adempimenti**: catalogo degli adempimenti fiscali italiani con regole di applicabilità
   (regime, tipo soggetto, periodicità IVA, dipendenti); pianificazione annuale per cliente
   con generazione automatica delle scadenze (già spostate al primo giorno lavorativo).
-- **Attività e scadenzario**: assegnazione ai collaboratori, stati, priorità, calendario.
-- **Email da Gmail**: sincronizzazione delle caselle Google dei collaboratori, associazione
+- **Attività e scadenzario**: assegnazione ai collaboratori, stati, priorità; aggiunta rapida
+  («F24 per Rossi venerdì» e Invio); calendario con le viste Giorno, Settimana, Mese e Programma,
+  con gli appuntamenti di Google Calendar accanto alle scadenze.
+- **Posta (da Gmail)**: sincronizzazione delle caselle Google dei collaboratori, associazione
   automatica ai clienti (email/PEC/contatti), collegamento manuale a clienti e attività,
-  salvataggio degli allegati tra i documenti del cliente.
+  salvataggio degli allegati tra i documenti del cliente; si usa come Gmail (viste, stella,
+  selezione multipla, ricerca con `from:`, `has:attachment`…).
+- **Documenti**: l'archivio di tutti i file dello studio, con ricerca, filtri e anteprima di PDF,
+  immagini e testi senza scaricarli.
+- **Come in Google**: gli stessi tasti rapidi di Gmail, Calendar e Drive (`?` li elenca) e
+  l'avviso con «Annulla» dopo ogni operazione che si può rimettere com'era.
 - **Chat interna per cliente** con menzioni `@Nome`.
 - **Team e assenze**: collaboratori, ferie/permessi/malattia con approvazione.
 - **Notifiche**: in-app, push (anche su telefono) ed email; promemoria scadenze; allerta

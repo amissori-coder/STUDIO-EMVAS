@@ -93,7 +93,7 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
           </label>
           <label className="text-xs font-medium text-slate-600">
             Cerca nei dettagli
-            <Input name="q" defaultValue={f.q} placeholder="Nome, email, cliente…" className="mt-1" />
+            <Input name="q" data-cerca defaultValue={f.q} placeholder="Nome, email, cliente…" className="mt-1" />
           </label>
           <label className="text-xs font-medium text-slate-600">
             Dal giorno

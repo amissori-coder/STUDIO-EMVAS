@@ -50,6 +50,7 @@ export function ClientFilters({ values, staff }: { values: FilterValues; staff: 
         <Input
           type="search"
           name="q"
+          data-cerca
           defaultValue={values.q}
           placeholder="Cerca denominazione, P. IVA, codice fiscale, email…"
           className="pl-9"

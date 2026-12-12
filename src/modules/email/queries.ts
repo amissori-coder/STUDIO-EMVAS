@@ -5,16 +5,21 @@ import { SCOPE_SERVIZIO } from "@/lib/google/servizi";
 import { emailVisibile } from "./visibilita";
 import { safeJsonParse } from "@/lib/utils";
 import type { ParsedAttachment } from "@/lib/gmail";
+import { interpretaRicerca, type RicercaEmail } from "./ricerca";
 
 export const EMAIL_PAGE_SIZE = 50;
 
+/** Le viste dell'elenco, nell'ordine in cui compaiono: come le etichette a sinistra in Gmail, più «Da associare». */
 export const VISTE_EMAIL = {
+  arrivo: "Posta in arrivo",
   "da-associare": "Da associare",
-  tutte: "Tutte",
-  "con-allegati": "Con allegati",
+  speciali: "Speciali",
+  inviate: "Inviate",
   archiviate: "Archiviate",
+  tutte: "Tutta la posta",
 } as const;
 export type VistaEmail = keyof typeof VISTE_EMAIL;
+export const VISTA_PREDEFINITA: VistaEmail = "arrivo";
 
 export interface EmailListFilters {
   vista: VistaEmail;
@@ -27,52 +32,77 @@ export interface EmailListFilters {
 export function parseEmailFilters(sp: Record<string, string | string[] | undefined>): EmailListFilters {
   const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
   const vistaRaw = str("vista");
-  const vista: VistaEmail = vistaRaw in VISTE_EMAIL ? (vistaRaw as VistaEmail) : "da-associare";
+  const vista: VistaEmail = vistaRaw in VISTE_EMAIL ? (vistaRaw as VistaEmail) : VISTA_PREDEFINITA;
   const pagina = Math.max(1, Number.parseInt(str("pagina") || "1", 10) || 1);
   return {
     vista,
     cliente: str("cliente") || undefined,
     casella: str("casella") || undefined,
-    q: str("q") || undefined,
+    q: str("q").slice(0, 300) || undefined,
     pagina,
   };
 }
 
-export function buildEmailWhere(f: EmailListFilters): Prisma.EmailMessageWhereInput {
-  const where: Prisma.EmailMessageWhereInput = {};
-  switch (f.vista) {
+/** Inviata dallo studio: Gmail la marca con l'etichetta SENT. `labelIds` può mancare, quindi il «non inviata» va scritto per esteso. */
+const INVIATA: Prisma.EmailMessageWhereInput = { labelIds: { contains: "SENT" } };
+const NON_INVIATA: Prisma.EmailMessageWhereInput = { OR: [{ labelIds: null }, { NOT: INVIATA }] };
+
+/** Le condizioni di una vista, senza ricerca né filtri (servono anche ai conteggi accanto alle etichette). */
+export function whereDellaVista(vista: VistaEmail): Prisma.EmailMessageWhereInput {
+  switch (vista) {
+    case "arrivo":
+      return { AND: [{ archiviata: false }, NON_INVIATA] };
     case "da-associare":
-      where.clientId = null;
-      where.archiviata = false;
-      break;
+      return { clientId: null, archiviata: false };
+    case "speciali":
+      return { speciale: true };
+    case "inviate":
+      return INVIATA;
     case "archiviate":
-      where.archiviata = true;
-      break;
-    case "con-allegati":
-      where.hasAttachments = true;
-      where.archiviata = false;
-      break;
+      return { archiviata: true };
     case "tutte":
-      where.archiviata = false;
-      break;
+      return {};
   }
-  if (f.cliente) {
-    // Con il filtro cliente la vista "da associare" non ha senso: mostro le email del cliente non archiviate
-    where.clientId = f.cliente;
-    if (f.vista === "da-associare") where.archiviata = false;
+}
+
+/**
+ * Le condizioni della ricerca (vedi `interpretaRicerca`).
+ * SQLite: contains ignora maiuscole/minuscole (solo lettere ASCII, non le accentate). Passando a
+ * PostgreSQL aggiungere mode: "insensitive" a ogni condizione, altrimenti la ricerca diventa sensibile.
+ */
+export function whereDellaRicerca(r: RicercaEmail): Prisma.EmailMessageWhereInput[] {
+  const ovunque = (testo: string): Prisma.EmailMessageWhereInput => ({
+    OR: [{ subject: { contains: testo } }, { fromAddr: { contains: testo } }, { fromName: { contains: testo } }, { snippet: { contains: testo } }, { bodyText: { contains: testo } }],
+  });
+  const and: Prisma.EmailMessageWhereInput[] = [];
+  for (const p of r.parole) and.push(ovunque(p));
+  // i campi facoltativi (nome del mittente, anteprima, testo) possono mancare: «non contiene» vale anche allora
+  for (const p of r.escluse) {
+    and.push({ NOT: { subject: { contains: p } } }, { NOT: { fromAddr: { contains: p } } });
+    for (const campo of ["fromName", "snippet", "bodyText"] as const) and.push({ OR: [{ [campo]: null }, { NOT: { [campo]: { contains: p } } }] });
   }
-  if (f.casella) where.accountId = f.casella;
-  if (f.q) {
-    // SQLite: contains ignora maiuscole/minuscole (solo lettere ASCII, non le accentate). Passando a
-    // PostgreSQL aggiungere mode: "insensitive" a ogni condizione, altrimenti la ricerca diventa sensibile.
-    where.OR = [
-      { subject: { contains: f.q } },
-      { fromAddr: { contains: f.q } },
-      { fromName: { contains: f.q } },
-      { snippet: { contains: f.q } },
-    ];
-  }
-  return where;
+  for (const v of r.da) and.push({ OR: [{ fromAddr: { contains: v } }, { fromName: { contains: v } }] });
+  for (const v of r.a) and.push({ OR: [{ toAddrs: { contains: v } }, { ccAddrs: { contains: v } }] });
+  for (const v of r.oggetto) and.push({ subject: { contains: v } });
+  for (const v of r.cliente) and.push({ client: { denominazione: { contains: v } } });
+  for (const v of r.allegato) and.push({ hasAttachments: true, attachments: { contains: v } });
+  if (r.conAllegati) and.push({ hasAttachments: true });
+  if (r.daLeggere !== undefined) and.push({ isUnread: r.daLeggere });
+  if (r.speciali) and.push({ speciale: true });
+  if (r.dal) and.push({ receivedAt: { gte: r.dal } });
+  if (r.al) and.push({ receivedAt: { lt: r.al } });
+  return and;
+}
+
+export function buildEmailWhere(f: EmailListFilters, oggi = new Date()): Prisma.EmailMessageWhereInput {
+  const and: Prisma.EmailMessageWhereInput[] = [];
+  // Con il filtro cliente la vista «Da associare» non ha senso: mostro le email del cliente non archiviate
+  if (f.cliente && f.vista === "da-associare") and.push({ archiviata: false });
+  else and.push(whereDellaVista(f.vista));
+  if (f.cliente) and.push({ clientId: f.cliente });
+  if (f.casella) and.push({ accountId: f.casella });
+  if (f.q) and.push(...whereDellaRicerca(interpretaRicerca(f.q, oggi)));
+  return { AND: and };
 }
 
 export const emailListSelect = {
@@ -85,6 +115,9 @@ export const emailListSelect = {
   hasAttachments: true,
   isUnread: true,
   archiviata: true,
+  speciale: true,
+  threadId: true,
+  accountId: true,
   linkAuto: true,
   clientId: true,
   taskId: true,
@@ -110,6 +143,34 @@ export async function listEmails(f: EmailListFilters, userId: string) {
     prisma.emailMessage.count({ where }),
   ]);
   return { items, total, pages: Math.max(1, Math.ceil(total / EMAIL_PAGE_SIZE)) };
+}
+
+/** La chiave di una conversazione: lo stesso `threadId` in due caselle diverse sono due conversazioni. */
+export function chiaveConversazione(e: { accountId: string; threadId: string }) {
+  return `${e.accountId}:${e.threadId}`;
+}
+
+/** Quanti messaggi (visibili a `userId`) ha ciascuna conversazione delle email elencate: solo quelle con più di uno. */
+export async function contaConversazioni(emails: { accountId: string; threadId: string }[], userId: string): Promise<Record<string, number>> {
+  const threadIds = [...new Set(emails.map((e) => e.threadId))];
+  if (threadIds.length === 0) return {};
+  const gruppi = await prisma.emailMessage.groupBy({
+    by: ["accountId", "threadId"],
+    where: { AND: [{ threadId: { in: threadIds } }, emailVisibile(userId)] },
+    _count: { _all: true },
+  });
+  const out: Record<string, number> = {};
+  for (const g of gruppi) if (g._count._all > 1) out[chiaveConversazione(g)] = g._count._all;
+  return out;
+}
+
+/** I numeri accanto alle etichette: da leggere in arrivo (come in Gmail) e quante restano da associare. */
+export async function contatoriPosta(userId: string) {
+  const [daLeggere, daAssociare] = await Promise.all([
+    prisma.emailMessage.count({ where: { AND: [whereDellaVista("arrivo"), { isUnread: true }, emailVisibile(userId)] } }),
+    prisma.emailMessage.count({ where: { AND: [whereDellaVista("da-associare"), emailVisibile(userId)] } }),
+  ]);
+  return { daLeggere, daAssociare };
 }
 
 export async function listGoogleAccounts() {

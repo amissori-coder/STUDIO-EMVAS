@@ -145,17 +145,104 @@ export async function unlinkEmailAction(emailId: string): Promise<ActionResult> 
   }
 }
 
-export async function toggleArchiveEmailAction(emailId: string): Promise<ActionResult> {
+// ---------------------------------------------------------------------------
+// Operazioni dall'elenco, su una o più email: archivia, letta / da leggere, stella
+// ---------------------------------------------------------------------------
+const OPERAZIONI_EMAIL = ["archivia", "ripristina", "letta", "da-leggere", "stella", "togli-stella"] as const;
+export type OperazioneEmail = (typeof OPERAZIONI_EMAIL)[number];
+const idsSchema = z.array(z.string().min(1)).min(1).max(200);
+
+/**
+ * Applica la stessa operazione a più email (quelle selezionate nell'elenco, o una sola).
+ * Tocca soltanto le email che l'utente può vedere; restituisce quelle cambiate davvero, così «Annulla»
+ * rimette com'erano soltanto quelle.
+ * Letta / da leggere e stella non finiscono nel registro: non cambiano nulla per lo studio.
+ */
+export async function aggiornaEmailAction(ids: string[], operazione: OperazioneEmail): Promise<ActionResult & { cambiate?: string[] }> {
+  try {
+    const user = await requireStaffAction();
+    const richieste = idsSchema.parse(ids);
+    const op = z.enum(OPERAZIONI_EMAIL).parse(operazione);
+    const data =
+      op === "archivia"
+        ? { archiviata: true }
+        : op === "ripristina"
+          ? { archiviata: false }
+          : op === "letta"
+            ? { isUnread: false }
+            : op === "da-leggere"
+              ? { isUnread: true }
+              : { speciale: op === "stella" };
+    const campo = Object.keys(data)[0] as "archiviata" | "isUnread" | "speciale";
+    const valore = Object.values(data)[0] as boolean;
+    // solo quelle visibili e che cambiano davvero: il registro non si riempie di operazioni a vuoto
+    const daCambiare = await prisma.emailMessage.findMany({
+      where: { AND: [{ id: { in: richieste } }, { [campo]: !valore }, emailVisibile(user.id)] },
+      select: { id: true, clientId: true },
+    });
+    if (daCambiare.length) {
+      await prisma.emailMessage.updateMany({ where: { id: { in: daCambiare.map((e) => e.id) } }, data });
+      if (op === "archivia" || op === "ripristina") {
+        await Promise.all(daCambiare.map((e) => audit({ userId: user.id, azione: op === "archivia" ? "EMAIL_ARCHIVIATA" : "EMAIL_RIPRISTINATA", entita: "EmailMessage", entitaId: e.id })));
+      }
+    }
+    revalidatePath("/email");
+    for (const c of new Set(daCambiare.map((e) => e.clientId))) if (c) revalidatePath(`/clienti/${c}`);
+    return { ok: true, cambiate: daCambiare.map((e) => e.id) };
+  } catch (e) {
+    return { error: errorMessage(e) };
+  }
+}
+
+/**
+ * Segna come letta l'email appena aperta. La chiama la pagina dell'email dal browser, una volta:
+ * così «Segna come da leggere» non viene annullato dal ricaricamento della pagina stessa.
+ */
+export async function segnaLettaAction(emailId: string): Promise<void> {
   try {
     const user = await requireStaffAction();
     const id = z.string().min(1).parse(emailId);
-    const email = await prisma.emailMessage.findFirst({ where: { AND: [{ id }, emailVisibile(user.id)] }, select: { id: true, archiviata: true, clientId: true } });
-    if (!email) return { error: "Email non trovata." };
-    const archiviata = !email.archiviata;
-    await prisma.emailMessage.update({ where: { id }, data: { archiviata } });
-    await audit({ userId: user.id, azione: archiviata ? "EMAIL_ARCHIVIATA" : "EMAIL_RIPRISTINATA", entita: "EmailMessage", entitaId: id });
-    revalidateEmail(id, [email.clientId]);
-    return { ok: true, message: archiviata ? "Email archiviata." : "Email ripristinata." };
+    const r = await prisma.emailMessage.updateMany({ where: { AND: [{ id }, { isUnread: true }, emailVisibile(user.id)] }, data: { isUnread: false } });
+    if (r.count) revalidatePath("/email");
+  } catch {
+    // resta da leggere: non è un errore da mostrare
+  }
+}
+
+/** Associa più email allo stesso cliente (le selezionate nell'elenco). Quelle già del cliente restano come sono. */
+export async function associaEmailAction(ids: string[], clientId: string): Promise<ActionResult & { fatte?: number }> {
+  try {
+    const user = await requireStaffAction();
+    const richieste = idsSchema.parse(ids);
+    const cliente = await prisma.client.findUnique({ where: { id: z.string().min(1).parse(clientId) }, select: { id: true, denominazione: true, referenteId: true } });
+    if (!cliente) return { error: "Cliente non trovato." };
+    const daAssociare = await prisma.emailMessage.findMany({
+      where: { AND: [{ id: { in: richieste } }, { OR: [{ clientId: null }, { clientId: { not: cliente.id } }] }, emailVisibile(user.id)] },
+      select: { id: true, clientId: true },
+    });
+    if (daAssociare.length === 0) return { ok: true, fatte: 0, message: `Erano già associate a ${cliente.denominazione}.` };
+    // cambiando cliente l'attività collegata (che era dell'altro cliente) non vale più
+    await prisma.emailMessage.updateMany({
+      where: { id: { in: daAssociare.map((e) => e.id) } },
+      data: { clientId: cliente.id, taskId: null, linkAuto: false, linkedById: user.id, linkedAt: new Date() },
+    });
+    await Promise.all(
+      daAssociare.map((e) =>
+        audit({ userId: user.id, azione: "EMAIL_ASSOCIATA", entita: "EmailMessage", entitaId: e.id, dettagli: { clientId: cliente.id, taskId: null, precedente: e.clientId, insieme: daAssociare.length } }),
+      ),
+    );
+    if (cliente.referenteId && cliente.referenteId !== user.id) {
+      await notify({
+        userId: cliente.referenteId,
+        tipo: "EMAIL_CLIENTE",
+        titolo: `${daAssociare.length === 1 ? "Email associata" : `${daAssociare.length} email associate`} a ${cliente.denominazione}`,
+        corpo: `Da ${user.nome}`,
+        link: `/email?vista=tutte&cliente=${cliente.id}`,
+      });
+    }
+    revalidatePath("/email");
+    for (const c of new Set([cliente.id, ...daAssociare.map((e) => e.clientId)])) if (c) revalidatePath(`/clienti/${c}`);
+    return { ok: true, fatte: daAssociare.length, message: `${daAssociare.length === 1 ? "Email associata" : `${daAssociare.length} email associate`} a ${cliente.denominazione}.` };
   } catch (e) {
     return { error: errorMessage(e) };
   }

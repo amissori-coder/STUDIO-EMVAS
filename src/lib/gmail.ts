@@ -247,6 +247,8 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
               attachments: parsed.attachments.length ? JSON.stringify(parsed.attachments) : null,
               labelIds: parsed.labelIds.join(","),
               isUnread: parsed.isUnread,
+              // la stella messa in Gmail arriva con l'email; dopo l'importazione vale quella della piattaforma
+              speciale: parsed.labelIds.includes("STARRED"),
               clientId,
               linkAuto: !!clientId,
               linkedAt: clientId ? new Date() : null,

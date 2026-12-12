@@ -12,3 +12,5 @@ export * from "./Modal";
 export * from "./Tabs";
 export * from "./ConfirmButton";
 export * from "./BrandMark";
+export * from "./Avvisi";
+export * from "./avvisi";
