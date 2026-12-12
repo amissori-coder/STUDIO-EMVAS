@@ -93,7 +93,7 @@ export function TaskFilters({
         <Button type="button" variant={aperto ? "secondary" : "outline"} onClick={() => setAperto((v) => !v)} className="md:hidden" aria-expanded={aperto}>
           <SlidersHorizontal className="h-4 w-4" />
           Filtri
-          {attivi > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-[11px] text-white">{attivi}</span>}
+          {attivi > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] text-white">{attivi}</span>}
         </Button>
       </div>
       <div className={cn("grid grid-cols-1 gap-3 border-t border-slate-100 px-3 py-3 sm:grid-cols-2 sm:px-4 md:grid lg:grid-cols-6", aperto ? "grid" : "hidden md:grid")}>
@@ -179,17 +179,17 @@ export function TaskFilters({
               </span>
             )}
             {filtri.template && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700 ring-1 ring-inset ring-blue-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
                 Adempimento: {templateNome ?? "…"}
-                <button type="button" onClick={() => applica({ template: "" })} className="rounded-full p-0.5 hover:bg-blue-100" aria-label="Rimuovi filtro adempimento">
+                <button type="button" onClick={() => applica({ template: "" })} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="Rimuovi filtro adempimento">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             )}
             {filtri.anno && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700 ring-1 ring-inset ring-blue-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700 ring-1 ring-inset ring-brand-200">
                 Anno: {filtri.anno}
-                <button type="button" onClick={() => applica({ anno: null })} className="rounded-full p-0.5 hover:bg-blue-100" aria-label="Rimuovi filtro anno">
+                <button type="button" onClick={() => applica({ anno: null })} className="rounded-full p-0.5 hover:bg-brand-100" aria-label="Rimuovi filtro anno">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>

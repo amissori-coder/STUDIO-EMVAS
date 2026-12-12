@@ -12,6 +12,7 @@ import {
   ListChecks,
   Mail,
   MessageSquare,
+  Plus,
   Sun,
   UserRoundX,
   type LucideIcon,
@@ -29,6 +30,9 @@ import { DashTaskRow } from "./DashTaskRow";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+/** Righe mostrate negli elenchi della dashboard: il resto si apre dalla pagina Attività. */
+const MAX_RIGHE = 8;
+
 function capitalizza(s: string) {
   return s ? s[0]!.toUpperCase() + s.slice(1) : s;
 }
@@ -41,40 +45,44 @@ function saluto(d: Date) {
   return "Buonasera";
 }
 
-function Kpi({
-  label,
-  value,
-  sub,
-  href,
-  icon: Icon,
-  tone = "slate",
-}: {
-  label: string;
-  value: number;
-  sub?: string;
-  href: string;
-  icon: LucideIcon;
-  tone?: "slate" | "red" | "amber" | "blue" | "teal" | "purple" | "yellow";
-}) {
-  const tones = {
-    slate: "text-slate-600 bg-slate-100",
-    red: "text-red-600 bg-red-50",
-    amber: "text-amber-600 bg-amber-50",
-    blue: "text-blue-600 bg-blue-50",
-    teal: "text-teal-600 bg-teal-50",
-    purple: "text-purple-600 bg-purple-50",
-    yellow: "text-yellow-700 bg-yellow-50",
-  };
+type Tono = "slate" | "red" | "amber" | "brand" | "teal" | "purple" | "yellow";
+const TONI: Record<Tono, { icona: string; valore: string; barra: string }> = {
+  slate: { icona: "text-slate-600 bg-slate-100", valore: "text-slate-900", barra: "bg-slate-300" },
+  red: { icona: "text-red-600 bg-red-50", valore: "text-red-600", barra: "bg-red-500" },
+  amber: { icona: "text-amber-600 bg-amber-50", valore: "text-amber-600", barra: "bg-amber-500" },
+  brand: { icona: "text-brand-700 bg-brand-50", valore: "text-brand-800", barra: "bg-brand-600" },
+  teal: { icona: "text-teal-700 bg-teal-50", valore: "text-teal-700", barra: "bg-teal-500" },
+  purple: { icona: "text-purple-700 bg-purple-50", valore: "text-purple-700", barra: "bg-purple-500" },
+  yellow: { icona: "text-yellow-700 bg-yellow-50", valore: "text-yellow-700", barra: "bg-yellow-500" },
+};
+
+/** Indicatore principale: etichetta, numero grande, riga di confronto. La barra colorata compare solo se c'è qualcosa da fare. */
+function Kpi({ label, value, sub, href, icon: Icon, tone = "slate" }: { label: string; value: number; sub?: string; href: string; icon: LucideIcon; tone?: Tono }) {
+  const t = TONI[tone];
+  const attivo = value > 0 && tone !== "slate";
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-colors hover:border-blue-300 sm:p-4">
-      <span className={cn("hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:inline-flex", tones[tone])}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p className={cn("text-2xl font-semibold leading-tight", value > 0 && tone !== "slate" ? tones[tone].split(" ")[0] : "text-slate-900")}>{value}</p>
-        <p className="truncate text-xs text-slate-500">{label}</p>
-        {sub && <p className="truncate text-[11px] text-slate-400">{sub}</p>}
+    <Link href={href} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition-colors hover:border-brand-300 sm:p-4">
+      {attivo && <span className={cn("absolute inset-y-0 left-0 w-[3px]", t.barra)} aria-hidden="true" />}
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+        <span className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:inline-flex", t.icona)}>
+          <Icon className="h-4 w-4" />
+        </span>
       </div>
+      <p className={cn("tabular mt-1 text-[28px] font-semibold leading-none tracking-tight", attivo ? t.valore : "text-slate-900")}>{value}</p>
+      <p className="mt-1.5 truncate text-xs text-slate-500">{sub ?? "\u00a0"}</p>
+    </Link>
+  );
+}
+
+/** Indicatore secondario, su una riga: icona, numero ed etichetta. */
+function KpiCompatto({ label, value, href, icon: Icon, tone = "slate" }: { label: string; value: number; href: string; icon: LucideIcon; tone?: Tono }) {
+  const t = TONI[tone];
+  return (
+    <Link href={href} className="flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] shadow-sm transition-colors hover:border-brand-300">
+      <Icon className={cn("h-4 w-4 shrink-0", value > 0 ? t.valore : "text-slate-400")} />
+      <span className={cn("tabular font-semibold", value > 0 ? "text-slate-900" : "text-slate-500")}>{value}</span>
+      <span className="truncate text-slate-600">{label}</span>
     </Link>
   );
 }
@@ -96,14 +104,25 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const d = await loadDashboard(user);
   const now = new Date();
   const nomeBreve = user.nome.split(/\s+/)[0] ?? user.nome;
+  const mieTotali = d.kpi.scaduteMie + d.kpi.settimanaMie;
 
   return (
     <>
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
-          {saluto(now)}, {nomeBreve}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">{capitalizza(formatDateLong(now))}</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[13px] font-medium text-slate-500">{capitalizza(formatDateLong(now))}</p>
+          <h1 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[30px] sm:leading-9">
+            {saluto(now)}, {nomeBreve}
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button href="/scadenzario" variant="outline" size="sm">
+            <CalendarRange className="h-4 w-4" /> Scadenzario
+          </Button>
+          <Button href="/attivita/nuova" size="sm">
+            <Plus className="h-4 w-4" /> Nuova attività
+          </Button>
+        </div>
       </div>
 
       {sp.errore === "solo-admin" && (
@@ -115,7 +134,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       {d.pianificazioneMancante && (
         <Alert kind="info" className="mb-4" title={`Nessun adempimento pianificato per il ${d.oggi.getFullYear()}`}>
           <p>Genera le scadenze fiscali dell&apos;anno per tutti i clienti con la pianificazione massiva.</p>
-          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-blue-700 hover:underline sm:min-h-0">
+          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline sm:min-h-0">
             Vai agli adempimenti <ArrowRight className="h-4 w-4" />
           </Link>
         </Alert>
@@ -135,42 +154,34 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             Di solito sono clienti inseriti dopo la pianificazione. Rilancia la pianificazione per tutti i clienti: le scadenze già create non vengono duplicate. Se
             un cliente non ha adempimenti previsti dal suo regime, l&apos;avviso resta: puoi ignorarlo.
           </p>
-          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-blue-700 hover:underline sm:min-h-0">
+          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline sm:min-h-0">
             Vai agli adempimenti <ArrowRight className="h-4 w-4" />
           </Link>
         </Alert>
       )}
 
-      {/* KPI */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        <Kpi label="Attività scadute" value={d.kpi.scaduteMie} sub={`${d.kpi.scaduteTotali} in tutto lo studio`} href="/attivita?assegnatario=me&stato=aperte&periodo=scadute&ordina=scadenza" icon={AlertTriangle} tone="red" />
+      {/* Indicatori */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <Kpi label="Scadute" value={d.kpi.scaduteMie} sub={`${d.kpi.scaduteTotali} in tutto lo studio`} href="/attivita?assegnatario=me&stato=aperte&periodo=scadute&ordina=scadenza" icon={AlertTriangle} tone="red" />
         <Kpi label="In scadenza oggi" value={d.kpi.oggiMie} sub={`${d.kpi.oggiTotali} in tutto lo studio`} href="/attivita?assegnatario=me&stato=aperte&periodo=oggi&ordina=scadenza" icon={Sun} tone="amber" />
-        <Kpi label="Prossimi 7 giorni" value={d.kpi.settimanaMie} sub={`${d.kpi.settimanaTotali} in tutto lo studio`} href="/attivita?assegnatario=me&stato=aperte&periodo=settimana&ordina=scadenza" icon={CalendarRange} tone="blue" />
-        <Kpi label="Email da associare" value={d.kpi.emailDaAssociare} href="/email?vista=da-associare" icon={Inbox} tone="teal" />
-        <Kpi label="Chat con messaggi nuovi" value={d.kpi.chatNonLette} href="/chat" icon={MessageSquare} tone="purple" />
-        <Kpi label="Documenti dai clienti" value={d.kpi.documentiClienti7g} sub="ultimi 7 giorni" href="#documenti-clienti" icon={FileUp} tone="teal" />
+        <Kpi label="Prossimi 7 giorni" value={d.kpi.settimanaMie} sub={`${d.kpi.settimanaTotali} in tutto lo studio`} href="/attivita?assegnatario=me&stato=aperte&periodo=settimana&ordina=scadenza" icon={CalendarRange} tone="brand" />
+        <Kpi label="Email da associare" value={d.kpi.emailDaAssociare} sub="non ancora collegate a un cliente" href="/email?vista=da-associare" icon={Inbox} tone="teal" />
+      </div>
+      <div className="-mx-4 mt-2.5 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-3 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
+        <KpiCompatto label="chat con messaggi nuovi" value={d.kpi.chatNonLette} href="/chat" icon={MessageSquare} tone="purple" />
+        <KpiCompatto label={d.kpi.documentiClienti7g === 1 ? "documento dai clienti in 7 giorni" : "documenti dai clienti in 7 giorni"} value={d.kpi.documentiClienti7g} href="#documenti-clienti" icon={FileUp} tone="teal" />
         {d.kpi.senzaAssegnatario > 0 && (
-          <Kpi
-            label="Senza assegnatario"
-            value={d.kpi.senzaAssegnatario}
-            sub="attività aperte da assegnare"
-            href="/attivita?assegnatario=nessuno&stato=aperte&ordina=scadenza"
-            icon={UserRoundX}
-            tone="red"
-          />
+          <KpiCompatto label="attività senza assegnatario" value={d.kpi.senzaAssegnatario} href="/attivita?assegnatario=nessuno&stato=aperte&ordina=scadenza" icon={UserRoundX} tone="red" />
         )}
-        {isAdmin && <Kpi label="Assenze da approvare" value={d.kpi.assenzeInAttesa} href="/team/assenze?stato=RICHIESTA" icon={CalendarClock} tone="yellow" />}
+        {isAdmin && <KpiCompatto label={d.kpi.assenzeInAttesa === 1 ? "assenza da approvare" : "assenze da approvare"} value={d.kpi.assenzeInAttesa} href="/team/assenze?stato=RICHIESTA" icon={CalendarClock} tone="yellow" />}
         {isAdmin && (
-          <Link href="/adempimenti" className="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 text-sm text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700 sm:p-4">
-            <ClipboardList className="hidden h-5 w-5 shrink-0 sm:block" />
-            <span>
-              Adempimenti e<br className="hidden sm:block" /> pianificazione annuale
-            </span>
+          <Link href="/adempimenti" className="flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-slate-300 px-3 py-2 text-[13px] text-slate-600 transition-colors hover:border-brand-300 hover:text-brand-800">
+            <ClipboardList className="h-4 w-4 shrink-0" /> Pianificazione annuale
           </Link>
         )}
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-5">
         {/* Colonna principale */}
         <div className="space-y-5 lg:col-span-3">
           <Card>
@@ -191,9 +202,16 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               </CardBody>
             ) : (
               <ul className="divide-y divide-slate-100">
-                {d.mieAttivita.map((t) => (
+                {d.mieAttivita.slice(0, MAX_RIGHE).map((t) => (
                   <DashTaskRow key={t.id} task={t} quickComplete />
                 ))}
+                {mieTotali > MAX_RIGHE && (
+                  <li>
+                    <Link href="/attivita?assegnatario=me&stato=aperte&ordina=scadenza" className="flex min-h-10 items-center justify-center gap-1 px-4 py-2 text-[13px] font-medium text-brand-700 hover:bg-slate-50">
+                      Vedi tutte le {mieTotali} <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </li>
+                )}
               </ul>
             )}
           </Card>
@@ -214,9 +232,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               </CardBody>
             ) : (
               <div className="divide-y divide-slate-100">
-                {raggruppaPerGiorno(d.prossimeScadenze).map((g) => (
+                {raggruppaPerGiorno(d.prossimeScadenze.slice(0, MAX_RIGHE)).map((g) => (
                   <section key={g.label}>
-                    <h3 className="bg-slate-50 px-3 py-1.5 text-xs font-semibold capitalize text-slate-600 sm:px-4">{g.label}</h3>
+                    <h3 className="bg-slate-50/70 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 sm:px-5">{g.label}</h3>
                     <ul className="divide-y divide-slate-100">
                       {g.items.map((t) => (
                         <DashTaskRow key={t.id} task={t} showAssignee />
@@ -258,7 +276,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       {tasks.map((t) => (
                         <li key={t.id} className="flex items-center gap-2">
                           <span className={cn("shrink-0 font-medium", t.scadenza < d.oggi ? "text-red-600" : "text-slate-500")}>{formatDate(t.scadenza)}</span>
-                          <Link href={`/attivita/${t.id}`} className="min-w-0 truncate hover:text-blue-700">
+                          <Link href={`/attivita/${t.id}`} className="min-w-0 truncate hover:text-brand-700">
                             {t.titolo}
                             {t.client ? ` (${t.client.denominazione})` : ""}
                           </Link>

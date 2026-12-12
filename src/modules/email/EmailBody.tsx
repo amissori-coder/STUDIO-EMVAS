@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 
 const FRAME_STYLE =
   "body{margin:0;padding:12px 14px;font:14px/1.5 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;color:#0f172a;overflow-wrap:anywhere;word-break:break-word}" +
-  "img{max-width:100%;height:auto}table{max-width:100%}a{color:#1d4ed8}pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #e2e8f0;color:#475569}";
+  "img{max-width:100%;height:auto}table{max-width:100%}a{color:#284a92}pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #e2e8f0;color:#475569}";
 
 function buildSrcDoc(html: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank" rel="noopener"><style>${FRAME_STYLE}</style></head><body>${html}</body></html>`;

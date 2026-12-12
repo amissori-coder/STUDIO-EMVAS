@@ -166,7 +166,7 @@ export default async function ClientiPage(props: PageProps<"/clienti">) {
                   {clients.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50">
                       <td className="max-w-xs px-4 py-3">
-                        <Link href={`/clienti/${c.id}`} className="block truncate font-medium text-slate-900 hover:text-blue-700">
+                        <Link href={`/clienti/${c.id}`} className="block truncate font-medium text-slate-900 hover:text-brand-700">
                           {c.denominazione}
                         </Link>
                         {(c.partitaIva || c.codiceFiscale) && (

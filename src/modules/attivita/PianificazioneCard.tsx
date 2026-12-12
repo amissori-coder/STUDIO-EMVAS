@@ -111,13 +111,13 @@ export function PianificazioneCard({ clientId, annoIniziale, righeIniziali }: { 
           </Alert>
         )}
 
-        <div className="flex flex-col gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-blue-900">
+        <div className="flex flex-col gap-3 rounded-lg border border-brand-100 bg-brand-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-brand-900">
             <p className="font-medium">
               {conta(daGenerare.length, "adempimento", "adempimenti")} da generare per il {anno} · {conta(totScadenze, "scadenza", "scadenze")}
-              {totEsistenti > 0 && <span className="font-normal text-blue-700"> ({totEsistenti === 1 ? "1 già creata" : `${totEsistenti} già create`})</span>}
+              {totEsistenti > 0 && <span className="font-normal text-brand-700"> ({totEsistenti === 1 ? "1 già creata" : `${totEsistenti} già create`})</span>}
             </p>
-            <Checkbox label="Salta le scadenze già passate" checked={saltaPassate} onChange={(e) => setSaltaPassate(e.target.checked)} className="mt-1 min-h-8 text-blue-900" />
+            <Checkbox label="Salta le scadenze già passate" checked={saltaPassate} onChange={(e) => setSaltaPassate(e.target.checked)} className="mt-1 min-h-8 text-brand-900" />
           </div>
           <Button type="button" onClick={genera} disabled={pending || daGenerare.length === 0}>
             {pending ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
@@ -185,7 +185,7 @@ export function PianificazioneCard({ clientId, annoIniziale, righeIniziali }: { 
         </ul>
 
         {nascoste > 0 && (
-          <button type="button" onClick={() => setMostraTutti(true)} className="text-sm text-blue-700 hover:underline">
+          <button type="button" onClick={() => setMostraTutti(true)} className="text-sm text-brand-700 hover:underline">
             Mostra anche i {nascoste} adempimenti non applicabili a questo cliente
           </button>
         )}

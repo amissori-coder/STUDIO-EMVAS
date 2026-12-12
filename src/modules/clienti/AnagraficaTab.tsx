@@ -48,9 +48,9 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
               <Row label="Partita IVA">{client.partitaIva && <span className="font-mono">{client.partitaIva}</span>}</Row>
               <Row label="Codice ATECO">{client.codiceAteco}</Row>
               <Row label="Attività">{client.attivita}</Row>
-              <Row label="Email">{client.email && <a href={`mailto:${client.email}`} className="text-blue-700 hover:underline">{client.email}</a>}</Row>
-              <Row label="PEC">{client.pec && <a href={`mailto:${client.pec}`} className="text-blue-700 hover:underline">{client.pec}</a>}</Row>
-              <Row label="Telefono">{client.telefono && <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="text-blue-700 hover:underline">{client.telefono}</a>}</Row>
+              <Row label="Email">{client.email && <a href={`mailto:${client.email}`} className="text-brand-700 hover:underline">{client.email}</a>}</Row>
+              <Row label="PEC">{client.pec && <a href={`mailto:${client.pec}`} className="text-brand-700 hover:underline">{client.pec}</a>}</Row>
+              <Row label="Telefono">{client.telefono && <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="text-brand-700 hover:underline">{client.telefono}</a>}</Row>
               <Row label="Sede">{indirizzo}</Row>
               <Row label="Referente dello studio">
                 {client.referente && (
@@ -103,7 +103,7 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
           <CardHeader
             title="Riepilogo"
             actions={
-              <Link href={`/clienti/${client.id}?tab=attivita`} className="text-sm font-medium text-blue-700 hover:underline">
+              <Link href={`/clienti/${client.id}?tab=attivita`} className="text-sm font-medium text-brand-700 hover:underline">
                 Tutte le attività
               </Link>
             }
@@ -151,7 +151,7 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
               {s.ultimaEmail ? (
                 <div className="min-w-0">
                   <p className="text-slate-500">Ultima email: {formatDateTime(s.ultimaEmail.receivedAt)}</p>
-                  <Link href={`/email/${s.ultimaEmail.id}`} className="block truncate text-blue-700 hover:underline">
+                  <Link href={`/email/${s.ultimaEmail.id}`} className="block truncate text-brand-700 hover:underline">
                     {s.ultimaEmail.subject || "(senza oggetto)"}
                   </Link>
                 </div>
@@ -177,7 +177,7 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
                 Partita IVA mancante: gli adempimenti IVA non verranno pianificati.
               </p>
             )}
-            <Link href="/adempimenti" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:underline">
+            <Link href="/adempimenti" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
               <ClipboardList className="h-4 w-4" /> Vai agli adempimenti
             </Link>
           </CardBody>

@@ -43,8 +43,8 @@ function pixel(size) {
     const dy = Math.max(radius - y, 0, y - (size - 1 - radius));
     if (dx * dx + dy * dy > radius * radius) return [0, 0, 0, 0];
     const cx = Math.floor((x - gx0) / cw), cy = Math.floor((y - gy0) / ch);
-    if (cx >= 0 && cx < 7 && cy >= 0 && cy < 9 && E[cy][cx] === "1") return [255, 255, 255, 255];
-    return [30, 64, 175, 255]; // #1e40af
+    if (cx >= 0 && cx < 7 && cy >= 0 && cy < 9 && E[cy][cx] === "1") return [223, 187, 95, 255]; // #dfbb5f (accent-300)
+    return [15, 28, 58, 255]; // #0f1c3a (brand-950)
   };
 }
 mkdirSync("public/icons", { recursive: true });

@@ -12,11 +12,11 @@ export function CodiceForm({ nome }: { nome: string }) {
 
   if (state.ricomincia) {
     return (
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Alert kind="error" className="mb-4">
           {state.error}
         </Alert>
-        <Link href="/login" className="text-sm font-medium text-blue-700 hover:underline">
+        <Link href="/login" className="text-sm font-medium text-brand-700 hover:underline">
           Torna all&apos;accesso
         </Link>
       </div>
@@ -24,7 +24,7 @@ export function CodiceForm({ nome }: { nome: string }) {
   }
 
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h2 className="text-base font-semibold text-slate-900">Verifica in due passaggi</h2>
       <p className="mt-1 text-sm text-slate-600">
         {nome}, la password è corretta.{" "}
@@ -58,7 +58,7 @@ export function CodiceForm({ nome }: { nome: string }) {
         </SubmitButton>
       </form>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button type="button" onClick={() => setRecupero((r) => !r)} className="font-medium text-blue-700 hover:underline">
+        <button type="button" onClick={() => setRecupero((r) => !r)} className="font-medium text-brand-700 hover:underline">
           {recupero ? "Usa il codice dell'app" : "Non hai il telefono? Usa un codice di recupero"}
         </button>
         <form action={annullaCodiceAction}>

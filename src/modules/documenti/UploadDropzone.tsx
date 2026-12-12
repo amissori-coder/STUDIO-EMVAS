@@ -209,7 +209,7 @@ export function UploadDropzone({
         className={cn(
           "rounded-xl border-2 border-dashed text-center transition-colors",
           compact ? "px-4 py-4" : "px-4 py-6 sm:py-8",
-          disabled ? "border-slate-200 bg-slate-50" : dragOver ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-slate-50/60 hover:border-blue-400",
+          disabled ? "border-slate-200 bg-slate-50" : dragOver ? "border-brand-500 bg-brand-50" : "border-slate-300 bg-slate-50/60 hover:border-brand-400",
         )}
       >
         <input ref={fileInput} id={inputId} type="file" multiple accept={UPLOAD_ACCEPT} className="sr-only" onChange={onInputChange} disabled={disabled} />
@@ -221,7 +221,7 @@ export function UploadDropzone({
           </div>
         ) : (
           <>
-            <CloudUpload className={cn("mx-auto text-blue-600", compact ? "h-7 w-7" : "h-10 w-10")} />
+            <CloudUpload className={cn("mx-auto text-brand-600", compact ? "h-7 w-7" : "h-10 w-10")} />
             <p className={cn("font-medium text-slate-800", compact ? "mt-1 text-sm" : "mt-2 text-base")}>
               {compact ? "Aggiungi documenti" : "Carica i tuoi documenti"}
             </p>
@@ -280,7 +280,7 @@ export function UploadDropzone({
             {status === "uploading" && (
               <div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-blue-600 transition-[width]" style={{ width: `${progress}%` }} />
+                  <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${progress}%` }} />
                 </div>
                 <p className="mt-1 text-xs text-slate-500">Caricamento in corso… {progress}%</p>
               </div>

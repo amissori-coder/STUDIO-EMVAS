@@ -121,7 +121,7 @@ export function DocumentsManager({
       onClick={() => setSelected(key)}
       className={cn(
         "flex w-full min-h-10 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
-        effective === key ? "bg-blue-50 font-medium text-blue-800" : "text-slate-700 hover:bg-slate-100",
+        effective === key ? "bg-brand-50 font-medium text-brand-800" : "text-slate-700 hover:bg-slate-100",
       )}
       style={{ paddingLeft: `${8 + depth * 16}px` }}
     >
@@ -185,7 +185,7 @@ export function DocumentsManager({
                 <ol className="mb-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">
                   {breadcrumb.slice(0, -1).map((f) => (
                     <li key={f.id} className="flex items-center gap-1">
-                      <button type="button" onClick={() => setSelected(f.id)} className="hover:text-blue-700 hover:underline">
+                      <button type="button" onClick={() => setSelected(f.id)} className="hover:text-brand-700 hover:underline">
                         {f.nome}
                       </button>
                       <ChevronRight className="h-3 w-3" />
@@ -248,7 +248,7 @@ export function DocumentsManager({
                     key={c.id}
                     type="button"
                     onClick={() => setSelected(c.id)}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700 hover:border-brand-300 hover:bg-brand-50"
                   >
                     <Folder className="h-4 w-4 text-slate-400" /> {c.nome}
                     <span className="rounded-full bg-white px-1.5 text-xs text-slate-500 ring-1 ring-slate-200">{countDeep(c)}</span>
@@ -260,7 +260,7 @@ export function DocumentsManager({
             <CardBody>
               <details className="group" open={uploadOpen} onToggle={(e) => setUploadOpen(e.currentTarget.open)}>
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-slate-700">
-                  <Upload className="h-4 w-4 text-blue-600" />
+                  <Upload className="h-4 w-4 text-brand-600" />
                   Carica documenti {effective === "all" ? "(senza cartella)" : effective === "none" ? "" : `in «${title}»`}
                   <span className="ml-auto text-xs text-slate-400 group-open:hidden">mostra</span>
                   <span className="ml-auto hidden text-xs text-slate-400 group-open:inline">nascondi</span>

@@ -108,7 +108,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
                   <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Cliente</p>
                   {task.client ? (
-                    <Link href={`/clienti/${task.client.id}`} className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline">
+                    <Link href={`/clienti/${task.client.id}`} className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline">
                       <Building2 className="h-4 w-4" />
                       {task.client.denominazione}
                       {!task.client.attivo && <Badge color="orange">Archiviato</Badge>}
@@ -116,7 +116,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
                   ) : (
                     <p className="mt-0.5 text-sm text-slate-600">Attività interna allo studio</p>
                   )}
-                  <Link href={backHref} className="text-xs text-slate-500 hover:text-blue-700">
+                  <Link href={backHref} className="text-xs text-slate-500 hover:text-brand-700">
                     {task.client ? "Vedi tutte le attività del cliente" : "Torna all'elenco"}
                   </Link>
                 </div>
@@ -216,7 +216,7 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
               <dl className="space-y-2 text-sm">
                 <Riga label="Adempimento">
                   {task.template ? (
-                    <Link href={isAdmin(user) ? `/adempimenti/${task.template.id}` : `/adempimenti#${task.template.categoria}`} className="text-blue-700 hover:underline">
+                    <Link href={isAdmin(user) ? `/adempimenti/${task.template.id}` : `/adempimenti#${task.template.categoria}`} className="text-brand-700 hover:underline">
                       {task.template.nome}
                     </Link>
                   ) : (

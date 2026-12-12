@@ -43,7 +43,7 @@ export function ClientSwitcher({
         value={currentId}
         onChange={() => form.current?.requestSubmit()}
         aria-label="Azienda"
-        className="h-10 max-w-[11rem] rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 sm:max-w-[16rem]"
+        className="h-10 max-w-[11rem] rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:max-w-[16rem]"
       >
         {clients.map((c) => (
           <option key={c.id} value={c.id}>

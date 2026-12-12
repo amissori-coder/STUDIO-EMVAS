@@ -14,7 +14,7 @@ export function FileIcon({ nome, mimeType, className }: { nome: string; mimeType
     case "sheet":
       return <FileSpreadsheet className={cn(cls, "text-green-600")} />;
     case "doc":
-      return <FileText className={cn(cls, "text-blue-600")} />;
+      return <FileText className={cn(cls, "text-brand-600")} />;
     case "archive":
       return <FileArchive className={cn(cls, "text-amber-600")} />;
     case "xml":

@@ -90,12 +90,12 @@ export function ContactsCard({ clientId, contatti }: { clientId: string; contatt
                   </p>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
                     {c.email && (
-                      <a href={`mailto:${c.email}`} className="inline-flex min-h-6 items-center gap-1 hover:text-blue-700">
+                      <a href={`mailto:${c.email}`} className="inline-flex min-h-6 items-center gap-1 hover:text-brand-700">
                         <Mail className="h-3.5 w-3.5" /> <span className="break-all">{c.email}</span>
                       </a>
                     )}
                     {c.telefono && (
-                      <a href={`tel:${c.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-6 items-center gap-1 hover:text-blue-700">
+                      <a href={`tel:${c.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-6 items-center gap-1 hover:text-brand-700">
                         <Phone className="h-3.5 w-3.5" /> {c.telefono}
                       </a>
                     )}

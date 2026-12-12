@@ -1,14 +1,52 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
+  --background: #f5f7fa;
   --foreground: #0f172a;
 }
 
+/*
+ * Identità visiva dello studio. Un solo punto in cui cambiare i colori:
+ *  - brand: blu notte, per azioni principali, collegamenti e barra laterale;
+ *  - accent: ottone, usato con parsimonia (marchio, voce attiva del menu).
+ * Nel codice si usano le classi `brand-*` e `accent-*`, mai `blue-*`.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-serif), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+@theme {
+  --color-brand-50: #f2f6fc;
+  --color-brand-100: #e2ebf8;
+  --color-brand-200: #c8d9f1;
+  --color-brand-300: #9fbce5;
+  --color-brand-400: #6f97d6;
+  --color-brand-500: #4a76c6;
+  --color-brand-600: #325bb0;
+  --color-brand-700: #284a92;
+  --color-brand-800: #1f3a73;
+  --color-brand-900: #182c57;
+  --color-brand-950: #0f1c3a;
+
+  --color-accent-50: #fbf7ec;
+  --color-accent-100: #f5ebcd;
+  --color-accent-200: #ebd597;
+  --color-accent-300: #dfbb5f;
+  --color-accent-400: #d3a23a;
+  --color-accent-500: #b98428;
+  --color-accent-600: #99681f;
+  --color-accent-700: #7a501c;
+
+  /* Angoli un po' più netti e ombre più leggere dei valori predefiniti */
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.4375rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --shadow-sm: 0 1px 2px 0 rgb(15 28 58 / 0.05);
+  --shadow-md: 0 4px 10px -2px rgb(15 28 58 / 0.08), 0 2px 4px -2px rgb(15 28 58 / 0.05);
 }
 
 html {
@@ -19,7 +57,19 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "cv05", "cv08", "calt";
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Le cifre in colonna (importi, date, contatori) restano allineate */
+.tabular,
+table,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-brand-200);
 }
 
 /* Area sicura per dispositivi con notch (PWA) */
@@ -39,7 +89,7 @@ body {
   max-width: 100%;
 }
 .email-html a {
-  color: #1d4ed8;
+  color: var(--color-brand-700);
   text-decoration: underline;
 }
 

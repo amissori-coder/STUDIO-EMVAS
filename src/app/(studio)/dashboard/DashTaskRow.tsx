@@ -14,9 +14,9 @@ export function DashTaskRow({ task, showAssignee = false, quickComplete = false 
   const scaduta = diff < 0;
   const oggi = diff === 0;
   return (
-    <li className={cn("flex items-center gap-3 px-3 py-2.5 sm:px-4", scaduta && "bg-red-50/40")}>
+    <li className={cn("flex items-center gap-3 px-3 py-2.5 sm:px-5", scaduta && "bg-red-50/40")}>
       <div className="min-w-0 flex-1">
-        <Link href={`/attivita/${task.id}`} className="block truncate text-sm font-medium text-slate-900 hover:text-blue-700">
+        <Link href={`/attivita/${task.id}`} className="block truncate text-[13px] font-medium text-slate-900 hover:text-brand-700">
           {task.titolo}
         </Link>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
@@ -24,7 +24,7 @@ export function DashTaskRow({ task, showAssignee = false, quickComplete = false 
             {formatDate(task.scadenza)} · {describeDeadline(task.scadenza)}
           </span>
           {task.client && (
-            <Link href={`/clienti/${task.client.id}`} className="inline-flex min-w-0 items-center gap-1 hover:text-blue-700">
+            <Link href={`/clienti/${task.client.id}`} className="inline-flex min-w-0 items-center gap-1 hover:text-brand-700">
               <Building2 className="h-3 w-3 shrink-0" />
               <span className="truncate">{task.client.denominazione}</span>
             </Link>

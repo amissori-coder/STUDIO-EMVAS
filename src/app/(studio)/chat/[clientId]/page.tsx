@@ -30,7 +30,7 @@ export default async function ChatClientPage(props: PageProps<"/chat/[clientId]"
   return (
     <>
       <div className="mb-4 hidden lg:block">
-        <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Chat</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Chat</h1>
         <p className="mt-1 text-sm text-slate-500">Conversazioni interne dello studio, una per cliente</p>
       </div>
       <ChatLayout user={user} activeId={client.id}>
@@ -55,7 +55,7 @@ export default async function ChatClientPage(props: PageProps<"/chat/[clientId]"
             </div>
             <Link
               href={`/clienti/${client.id}`}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
             >
               <ExternalLink className="h-4 w-4" /> <span className="hidden sm:inline">Scheda cliente</span>
             </Link>

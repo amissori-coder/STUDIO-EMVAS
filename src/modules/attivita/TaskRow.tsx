@@ -32,7 +32,7 @@ export function TaskRow({
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 border-l-4 bg-white px-3 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4",
+        "flex flex-col gap-2 border-l-[3px] bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-4",
         scaduta ? "border-l-red-500" : task.stato === "COMPLETATA" ? "border-l-green-400" : task.stato === "ANNULLATA" ? "border-l-slate-300" : task.priorita === "ALTA" ? "border-l-orange-400" : "border-l-transparent",
       )}
     >
@@ -40,7 +40,7 @@ export function TaskRow({
         <div className="flex items-start gap-2">
           <Link
             href={`/attivita/${task.id}`}
-            className={cn("min-w-0 flex-1 text-sm font-medium text-slate-900 hover:text-blue-700", !aperta && "text-slate-500 line-through decoration-slate-300")}
+            className={cn("min-w-0 flex-1 text-[13px] font-medium text-slate-900 hover:text-brand-700", !aperta && "text-slate-500 line-through decoration-slate-300")}
           >
             {task.titolo}
           </Link>
@@ -50,7 +50,7 @@ export function TaskRow({
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           {showClient && task.client && (
-            <Link href={`/clienti/${task.client.id}`} className="inline-flex items-center gap-1 hover:text-blue-700">
+            <Link href={`/clienti/${task.client.id}`} className="inline-flex items-center gap-1 hover:text-brand-700">
               <Building2 className="h-3.5 w-3.5" />
               <span className="truncate">{task.client.denominazione}</span>
             </Link>
@@ -72,7 +72,7 @@ export function TaskRow({
         {task.assignee ? (
           // wrapper: la classe base `inline-flex` di Avatar prevarrebbe su `hidden`
           <span className="hidden sm:inline-flex">
-            <Avatar nome={task.assignee.nome} colore={task.assignee.colore} size="sm" />
+            <Avatar nome={task.assignee.nome} colore={task.assignee.colore} size="xs" />
           </span>
         ) : (
           <span className="hidden text-xs text-slate-400 sm:inline">Non assegnata</span>

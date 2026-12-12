@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 type Kind = "info" | "success" | "warning" | "error";
 const styles: Record<Kind, string> = {
-  info: "bg-blue-50 text-blue-800 border-blue-200",
+  info: "bg-brand-50 text-brand-800 border-brand-200",
   success: "bg-green-50 text-green-800 border-green-200",
   warning: "bg-yellow-50 text-yellow-800 border-yellow-200",
   error: "bg-red-50 text-red-800 border-red-200",

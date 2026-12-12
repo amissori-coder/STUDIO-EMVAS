@@ -88,7 +88,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
     href: hrefFor(k),
     badge:
       k === "da-associare" && daAssociare > 0 ? (
-        <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">{daAssociare}</span>
+        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">{daAssociare}</span>
       ) : undefined,
   }));
 
@@ -116,7 +116,7 @@ export default async function EmailPage(props: PageProps<"/email">) {
 
         {clienteSelezionato && (
           <p className="text-sm text-slate-600">
-            Email del cliente <Link href={`/clienti/${clienteSelezionato.id}`} className="font-medium text-blue-700 hover:underline">{clienteSelezionato.denominazione}</Link>
+            Email del cliente <Link href={`/clienti/${clienteSelezionato.id}`} className="font-medium text-brand-700 hover:underline">{clienteSelezionato.denominazione}</Link>
           </p>
         )}
 

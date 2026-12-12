@@ -27,11 +27,11 @@ export function EmailRow({ email, showClient = true, showAccount = false }: { em
         href={`/email/${email.id}`}
         className={cn(
           "flex gap-3 px-4 py-3 transition-colors hover:bg-slate-50 sm:px-5",
-          email.isUnread ? "bg-blue-50/40" : "bg-white",
+          email.isUnread ? "bg-brand-50/40" : "bg-white",
         )}
       >
         <span className="mt-2 flex w-2 shrink-0 justify-center" aria-hidden="true">
-          <span className={cn("h-2 w-2 rounded-full", email.isUnread ? "bg-blue-600" : "bg-transparent")} />
+          <span className={cn("h-2 w-2 rounded-full", email.isUnread ? "bg-brand-600" : "bg-transparent")} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -50,7 +50,7 @@ export function EmailRow({ email, showClient = true, showAccount = false }: { em
               {showClient && email.client && (
                 <Badge color="blue">
                   {email.client.denominazione}
-                  {email.linkAuto && <span className="font-normal text-blue-500">· auto</span>}
+                  {email.linkAuto && <span className="font-normal text-brand-500">· auto</span>}
                 </Badge>
               )}
               {email.task && (

@@ -84,7 +84,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
         <div className="space-y-6">
           <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Categorie">
             {gruppi.map((g) => (
-              <a key={g.cat} href={`#${g.cat}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700">
+              <a key={g.cat} href={`#${g.cat}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700">
                 {CATEGORIE_ADEMPIMENTO[g.cat]} <span className="text-slate-400">{g.items.length}</span>
               </a>
             ))}
@@ -158,7 +158,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                             <span className="inline-flex items-center gap-1">
                               <BellRing className="h-3.5 w-3.5" /> Preavviso {t.giorniPreavviso} giorni
                             </span>
-                            <Link href={`/attivita?template=${t.id}&anno=${anno}&stato=tutte`} className="hover:text-blue-700">
+                            <Link href={`/attivita?template=${t.id}&anno=${anno}&stato=tutte`} className="hover:text-brand-700">
                               {n} attività generate nel {anno}
                             </Link>
                           </div>

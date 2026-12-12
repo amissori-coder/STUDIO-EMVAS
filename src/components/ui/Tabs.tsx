@@ -27,7 +27,7 @@ export function Tabs({ items, param, defaultKey, className }: { items: TabItem[]
             href={it.href}
             className={cn(
               "-mb-px inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-2 py-2 text-[13px] font-medium transition-colors sm:gap-2 sm:px-3 sm:py-2.5 sm:text-sm",
-              active ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
+              active ? "border-brand-700 text-brand-800" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
             )}
           >
             {it.label}

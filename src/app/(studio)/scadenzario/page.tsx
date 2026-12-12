@@ -42,7 +42,7 @@ function tonoTask(t: TaskListItem) {
   if (t.stato === "COMPLETATA") return "bg-green-50 text-green-700 line-through decoration-green-300 hover:bg-green-100";
   if (isTaskScaduta(t)) return "bg-red-100 text-red-800 hover:bg-red-200";
   if (t.priorita === "ALTA") return "bg-orange-100 text-orange-800 hover:bg-orange-200";
-  if (t.stato === "IN_CORSO") return "bg-blue-100 text-blue-800 hover:bg-blue-200";
+  if (t.stato === "IN_CORSO") return "bg-brand-100 text-brand-800 hover:bg-brand-200";
   return "bg-slate-100 text-slate-700 hover:bg-slate-200";
 }
 
@@ -50,7 +50,7 @@ function puntoTask(t: TaskListItem) {
   if (t.stato === "COMPLETATA") return "bg-green-400";
   if (isTaskScaduta(t)) return "bg-red-500";
   if (t.priorita === "ALTA") return "bg-orange-500";
-  return "bg-blue-500";
+  return "bg-brand-500";
 }
 
 export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) {
@@ -206,7 +206,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                   className={cn(
                     "min-h-[7rem] border-r border-slate-100 p-1.5 last:border-r-0",
                     fuoriMese ? "bg-slate-50/70" : festivo ? "bg-rose-50/40" : d.getDay() === 6 ? "bg-slate-50/40" : "bg-white",
-                    isSel && "ring-2 ring-inset ring-blue-400",
+                    isSel && "ring-2 ring-inset ring-brand-400",
                   )}
                 >
                   <div className="mb-1 flex items-center justify-between">
@@ -214,7 +214,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                       href={base({ giorno: k })}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium hover:bg-slate-200",
-                        isOggi ? "bg-blue-600 text-white hover:bg-blue-700" : fuoriMese ? "text-slate-400" : festivo ? "text-rose-600" : "text-slate-700",
+                        isOggi ? "bg-brand-600 text-white hover:bg-brand-700" : fuoriMese ? "text-slate-400" : festivo ? "text-rose-600" : "text-slate-700",
                       )}
                     >
                       {d.getDate()}
@@ -237,7 +237,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                     ))}
                     {items.length > 3 && (
                       <li>
-                        <Link href={base({ giorno: k })} className="block px-1.5 text-[11px] font-medium text-blue-700 hover:underline">
+                        <Link href={base({ giorno: k })} className="block px-1.5 text-[11px] font-medium text-brand-700 hover:underline">
                           {items.length - 3 === 1 ? "+1 altra" : `+${items.length - 3} altre`}
                         </Link>
                       </li>
@@ -275,10 +275,10 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
                 className={cn(
                   "flex h-12 flex-col items-center justify-center gap-1 border-b border-r border-slate-100 text-sm",
                   fuoriMese ? "text-slate-300" : festivo ? "text-rose-600" : "text-slate-800",
-                  isSel && "bg-blue-50",
+                  isSel && "bg-brand-50",
                 )}
               >
-                <span className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full", isOggi && "bg-blue-600 font-semibold text-white")}>{d.getDate()}</span>
+                <span className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full", isOggi && "bg-brand-600 font-semibold text-white")}>{d.getDate()}</span>
                 <span className="flex h-1.5 items-center gap-0.5">
                   {items.slice(0, 3).map((t) => (
                     <span key={t.id} className={cn("h-1.5 w-1.5 rounded-full", puntoTask(t))} />
@@ -294,7 +294,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
         <Legenda colore="bg-red-500">Scaduta</Legenda>
         <Legenda colore="bg-orange-500">Priorità alta</Legenda>
-        <Legenda colore="bg-blue-500">Da fare / in corso</Legenda>
+        <Legenda colore="bg-brand-500">Da fare / in corso</Legenda>
         <Legenda colore="bg-green-400">Completata</Legenda>
         <Legenda colore="bg-purple-400">Assenza</Legenda>
       </div>
@@ -351,7 +351,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
             <div className="space-y-4">
               {agenda.map((g) => (
                 <div key={g.k}>
-                  <Link href={`${base({ giorno: g.k })}#giorno`} className={cn("mb-1 block text-sm font-semibold", g.k === chiaveOggi ? "text-blue-700" : "text-slate-700")}>
+                  <Link href={`${base({ giorno: g.k })}#giorno`} className={cn("mb-1 block text-sm font-semibold", g.k === chiaveOggi ? "text-brand-700" : "text-slate-700")}>
                     {capitalize(formatDateLong(g.d))}
                     {g.k === chiaveOggi && " · oggi"}
                   </Link>

@@ -62,7 +62,7 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{client.denominazione}</h1>
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">{client.denominazione}</h1>
             <div className="mt-2">
               <ClientBadges tipoSoggetto={client.tipoSoggetto} regimeFiscale={client.regimeFiscale} attivo={client.attivo} />
             </div>
@@ -81,12 +81,12 @@ export default async function ClientePage(props: PageProps<"/clienti/[id]">) {
                 </span>
               )}
               {client.email && (
-                <a href={`mailto:${client.email}`} className="inline-flex min-h-8 items-center gap-1 text-blue-700 hover:underline">
+                <a href={`mailto:${client.email}`} className="inline-flex min-h-8 items-center gap-1 text-brand-700 hover:underline">
                   <Mail className="h-4 w-4" /> <span className="break-all">{client.email}</span>
                 </a>
               )}
               {client.telefono && (
-                <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-8 items-center gap-1 text-blue-700 hover:underline">
+                <a href={`tel:${client.telefono.replace(/\s+/g, "")}`} className="inline-flex min-h-8 items-center gap-1 text-brand-700 hover:underline">
                   <Phone className="h-4 w-4" /> {client.telefono}
                 </a>
               )}

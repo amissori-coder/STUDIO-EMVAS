@@ -43,7 +43,7 @@ export function AbsenceCalendar({ anno, mese, assenze }: { anno: number; mese: n
           const isOggi = sameDay(giorno, oggi);
           return (
             <div key={giorno.toISOString()} className={cn("min-h-16 border-b border-r border-slate-100 p-1 sm:min-h-24 sm:p-1.5", weekend && "bg-slate-50/60")}>
-              <p className={cn("mb-1 text-xs font-medium", isOggi ? "inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-white" : "text-slate-600")}>{giorno.getDate()}</p>
+              <p className={cn("mb-1 text-xs font-medium", isOggi ? "inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white" : "text-slate-600")}>{giorno.getDate()}</p>
               <ul className="space-y-0.5">
                 {assenti.slice(0, 4).map((a) => (
                   <li

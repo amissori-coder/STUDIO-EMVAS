@@ -40,7 +40,7 @@ export function NotificationPrefsForm({
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">Avvisi sul telefono o sul computer anche con l&apos;app chiusa (richiede l&apos;attivazione su ogni dispositivo).</span>
               </span>
-              <input type="checkbox" name="notificaPush" defaultChecked={notificaPush} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <input type="checkbox" name="notificaPush" defaultChecked={notificaPush} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
             </label>
           </li>
           <li className="flex items-start gap-3 px-3 py-3">
@@ -53,7 +53,7 @@ export function NotificationPrefsForm({
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">Riepiloghi e avvisi importanti (scadenze oggi/scadute, esito assenze) alla tua email.</span>
               </span>
-              <input type="checkbox" name="notificaEmail" defaultChecked={notificaEmail} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <input type="checkbox" name="notificaEmail" defaultChecked={notificaEmail} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
             </label>
           </li>
         </ul>

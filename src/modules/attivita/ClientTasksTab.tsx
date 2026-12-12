@@ -67,7 +67,7 @@ export async function ClientTasksTab({ clientId, user }: { clientId: string; use
             ))}
           </ul>
           <p className="px-4 py-2 text-xs text-slate-500 sm:px-5">
-            <Link href={`/attivita?cliente=${clientId}&stato=tutte`} className="hover:text-blue-700">
+            <Link href={`/attivita?cliente=${clientId}&stato=tutte`} className="hover:text-brand-700">
               Vedi tutte le attività del cliente nell&apos;elenco completo
             </Link>
           </p>

@@ -68,10 +68,10 @@ function ConversationRow({ item, active }: { item: ConversationDto; active: bool
     <li>
       <Link
         href={`/chat/${item.id}`}
-        className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50", active && "bg-blue-50 hover:bg-blue-50")}
+        className={cn("flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50", active && "bg-brand-50 hover:bg-brand-50")}
         aria-current={active ? "page" : undefined}
       >
-        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", active ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500")}>
+        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", active ? "bg-brand-100 text-brand-700" : "bg-slate-100 text-slate-500")}>
           <MessageSquare className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -87,7 +87,7 @@ function ConversationRow({ item, active }: { item: ConversationDto; active: bool
               {item.preview ?? "Nessun messaggio"}
             </span>
             {item.unread > 0 && (
-              <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold text-white">
+              <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">
                 {item.unread > 99 ? "99+" : item.unread}
               </span>
             )}

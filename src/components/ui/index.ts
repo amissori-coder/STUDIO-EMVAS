@@ -11,3 +11,4 @@ export * from "./Avatar";
 export * from "./Modal";
 export * from "./Tabs";
 export * from "./ConfirmButton";
+export * from "./BrandMark";

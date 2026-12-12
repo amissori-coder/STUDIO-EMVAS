@@ -59,7 +59,7 @@ function ordinaPerScadenzaEPriorita<T extends { scadenza: Date; priorita: string
     .slice(0, take);
 }
 
-async function chatNonLette(userId: string) {
+export async function chatNonLette(userId: string) {
   const reads = await prisma.chatRead.findMany({ where: { userId }, select: { clientId: true, lastReadAt: true } });
   const groups = await prisma.chatMessage.groupBy({
     by: ["clientId"],

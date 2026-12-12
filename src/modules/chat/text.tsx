@@ -39,7 +39,7 @@ export function renderMessageText(testo: string, regex: RegExp, opts: { own?: bo
           href={url}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className={opts.own ? "underline decoration-white/60 hover:decoration-white" : "text-blue-700 underline hover:text-blue-900"}
+          className={opts.own ? "underline decoration-white/60 hover:decoration-white" : "text-brand-700 underline hover:text-brand-900"}
         >
           {url}
         </a>,

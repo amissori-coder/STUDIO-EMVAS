@@ -29,7 +29,7 @@ export function AbsenceFilters({ filtri, utenti }: { filtri: Filtri; utenti: { i
           <div className="text-center">
             <p className="text-base font-semibold text-slate-900">{labelMese(filtri.mese)}</p>
             {filtri.mese !== meseCorrente && (
-              <button type="button" onClick={() => applica({ mese: meseCorrente })} className="inline-flex min-h-10 items-center px-2 text-xs text-blue-700 hover:underline sm:min-h-0 sm:px-0">
+              <button type="button" onClick={() => applica({ mese: meseCorrente })} className="inline-flex min-h-10 items-center px-2 text-xs text-brand-700 hover:underline sm:min-h-0 sm:px-0">
                 Torna a oggi
               </button>
             )}

@@ -84,7 +84,7 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
   const riepilogo = [
     { label: "Scadute", n: nScadute, icon: AlertTriangle, href: `/attivita${buildTaskQuery({ periodo: "scadute" })}`, tone: nScadute > 0 ? "text-red-600" : "text-slate-500", active: filtri.periodo === "scadute" },
     { label: "Oggi", n: nOggi, icon: Sun, href: `/attivita${buildTaskQuery({ periodo: "oggi" })}`, tone: nOggi > 0 ? "text-amber-600" : "text-slate-500", active: filtri.periodo === "oggi" },
-    { label: "Prossimi 7 giorni", n: nSettimana, icon: CalendarRange, href: `/attivita${buildTaskQuery({ periodo: "settimana" })}`, tone: "text-blue-600", active: filtri.periodo === "settimana" },
+    { label: "Prossimi 7 giorni", n: nSettimana, icon: CalendarRange, href: `/attivita${buildTaskQuery({ periodo: "settimana" })}`, tone: "text-brand-600", active: filtri.periodo === "settimana" },
   ];
 
   return (
@@ -110,8 +110,8 @@ export default async function AttivitaPage(props: PageProps<"/attivita">) {
             key={r.label}
             href={r.href}
             className={cn(
-              "flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 shadow-sm transition-colors hover:border-blue-300 sm:gap-3 sm:px-4 sm:py-3",
-              r.active ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200",
+              "flex items-center gap-2 rounded-xl border bg-white px-3 py-2.5 shadow-sm transition-colors hover:border-brand-300 sm:gap-3 sm:px-4 sm:py-3",
+              r.active ? "border-brand-400 ring-2 ring-brand-100" : "border-slate-200",
             )}
           >
             <r.icon className={cn("hidden h-5 w-5 shrink-0 sm:block", r.tone)} />

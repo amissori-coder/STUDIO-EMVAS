@@ -105,21 +105,21 @@ export default async function NotifichePage(props: PageProps<"/notifiche">) {
             const apri = isInternalLink(nt.link) ? `/api/notifiche/${nt.id}/apri` : null;
             const tipoLabel = TIPI_NOTIFICA[nt.tipo as keyof typeof TIPI_NOTIFICA] ?? nt.tipo;
             return (
-              <li key={nt.id} className={cn("flex gap-3 px-3 py-3 sm:px-4", nonLetta ? "bg-blue-50/60" : "bg-white")}>
+              <li key={nt.id} className={cn("flex gap-3 px-3 py-3 sm:px-4", nonLetta ? "bg-brand-50/60" : "bg-white")}>
                 <NotificationIcon tipo={nt.tipo} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{tipoLabel}</p>
                       {apri ? (
-                        <a href={apri} className={cn("block text-sm text-slate-900 hover:text-blue-700", nonLetta ? "font-semibold" : "font-medium")}>
+                        <a href={apri} className={cn("block text-sm text-slate-900 hover:text-brand-700", nonLetta ? "font-semibold" : "font-medium")}>
                           {nt.titolo}
                         </a>
                       ) : (
                         <p className={cn("text-sm text-slate-900", nonLetta ? "font-semibold" : "font-medium")}>{nt.titolo}</p>
                       )}
                     </div>
-                    {nonLetta && <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" aria-label="Non letta" />}
+                    {nonLetta && <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-brand-600" aria-label="Non letta" />}
                   </div>
                   {nt.corpo && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{nt.corpo}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -127,7 +127,7 @@ export default async function NotifichePage(props: PageProps<"/notifiche">) {
                       {formatRelative(nt.createdAt)}
                     </time>
                     {apri && (
-                      <a href={apri} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-blue-700 hover:underline sm:min-h-0">
+                      <a href={apri} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-brand-700 hover:underline sm:min-h-0">
                         <ExternalLink className="h-3.5 w-3.5" /> Apri
                       </a>
                     )}

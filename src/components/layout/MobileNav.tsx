@@ -49,7 +49,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex flex-col items-center gap-1 rounded-xl px-2 py-3 text-xs font-medium",
-                      active ? "bg-blue-50 text-blue-700" : "bg-slate-50 text-slate-700 hover:bg-slate-100",
+                      active ? "bg-brand-50 text-brand-700" : "bg-slate-50 text-slate-700 hover:bg-slate-100",
                     )}
                   >
                     <item.icon className="h-5 w-5" />
@@ -77,7 +77,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
             <Link
               key={item.href}
               href={item.href}
-              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-blue-700" : "text-slate-500")}
+              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-800" : "text-slate-500")}
             >
               <item.icon className="h-5 w-5" />
               {item.label}
@@ -87,7 +87,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-blue-700" : "text-slate-500")}
+          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-brand-700" : "text-slate-500")}
         >
           <Menu className="h-5 w-5" />
           Altro

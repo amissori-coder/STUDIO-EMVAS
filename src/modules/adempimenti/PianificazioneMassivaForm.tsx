@@ -63,7 +63,7 @@ export function PianificazioneMassivaForm({ annoCorrente, nClienti }: { annoCorr
                 {state.righe.map((r) => (
                   <tr key={r.clientId}>
                     <td className="px-3 py-2">
-                      <Link href={`/clienti/${r.clientId}?tab=attivita`} className="text-blue-700 hover:underline">
+                      <Link href={`/clienti/${r.clientId}?tab=attivita`} className="text-brand-700 hover:underline">
                         {r.denominazione}
                       </Link>
                       {r.errore && <span className="ml-2 text-xs text-red-600">{r.errore}</span>}

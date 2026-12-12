@@ -119,7 +119,7 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
         {f.oggetto && (
           <p className="mt-3 text-xs text-slate-500">
             Solo le operazioni su un oggetto ({ENTITA[f.entita] ?? f.entita}).{" "}
-            <Link href={href(f, { entita: "", oggetto: "", pagina: 1 })} className="text-blue-700 hover:underline">
+            <Link href={href(f, { entita: "", oggetto: "", pagina: 1 })} className="text-brand-700 hover:underline">
               Mostra tutte
             </Link>
           </p>
@@ -180,7 +180,7 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
                       <p className="mt-1 text-sm text-slate-600">
                         {ENTITA[r.entita] ?? r.entita}:{" "}
                         {r.oggetto.href ? (
-                          <Link href={r.oggetto.href} className="font-medium text-blue-700 hover:underline">
+                          <Link href={r.oggetto.href} className="font-medium text-brand-700 hover:underline">
                             {r.oggetto.etichetta}
                           </Link>
                         ) : (

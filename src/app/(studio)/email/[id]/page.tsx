@@ -128,7 +128,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                   href={gmailWebUrl(email.account.googleEmail, email.gmailId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ml-auto inline-flex min-h-10 items-center gap-1 text-sm font-medium text-blue-700 hover:underline"
+                  className="ml-auto inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
                 >
                   <ExternalLink className="h-4 w-4" /> Apri in Gmail
                 </a>
@@ -196,7 +196,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                   <p className="flex items-start gap-2">
                     <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                     <span className="min-w-0">
-                      <Link href={`/clienti/${email.client.id}`} className="font-medium text-blue-700 hover:underline">
+                      <Link href={`/clienti/${email.client.id}`} className="font-medium text-brand-700 hover:underline">
                         {email.client.denominazione}
                       </Link>
                       <span className="block text-xs text-slate-500">
@@ -209,7 +209,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                     <p className="flex items-start gap-2">
                       <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                       <span className="min-w-0">
-                        <Link href={`/attivita/${email.task.id}`} className="font-medium text-blue-700 hover:underline">
+                        <Link href={`/attivita/${email.task.id}`} className="font-medium text-brand-700 hover:underline">
                           {email.task.titolo}
                         </Link>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
@@ -262,7 +262,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
               </ul>
               {email.clientId && (
                 <CardBody className="border-t border-slate-100 py-2">
-                  <Link href={`/clienti/${email.clientId}?tab=documenti`} className="text-sm font-medium text-blue-700 hover:underline">
+                  <Link href={`/clienti/${email.clientId}?tab=documenti`} className="text-sm font-medium text-brand-700 hover:underline">
                     Apri i documenti del cliente
                   </Link>
                 </CardBody>

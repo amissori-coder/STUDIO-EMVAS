@@ -332,7 +332,7 @@ export function ChatConversation({ clientId, currentUser, staff, initialMessages
                             <div
                               className={cn(
                                 "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm shadow-sm",
-                                own ? "rounded-br-sm bg-blue-600 text-white" : "rounded-bl-sm border border-slate-200 bg-white text-slate-800",
+                                own ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm border border-slate-200 bg-white text-slate-800",
                               )}
                             >
                               {renderMessageText(m.testo, regex, { own })}
@@ -376,7 +376,7 @@ export function ChatConversation({ clientId, currentUser, staff, initialMessages
                   onClick={() => insertMention(s)}
                   className={cn(
                     "flex w-full items-center gap-2 px-3 py-2 text-left text-sm",
-                    i === activeSuggestion ? "bg-blue-50 text-blue-800" : "text-slate-700 hover:bg-slate-50",
+                    i === activeSuggestion ? "bg-brand-50 text-brand-800" : "text-slate-700 hover:bg-slate-50",
                   )}
                 >
                   <Avatar nome={s.nome} colore={s.colore} size="xs" />
@@ -418,7 +418,7 @@ export function ChatConversation({ clientId, currentUser, staff, initialMessages
             maxLength={MAX_LEN}
             placeholder="Scrivi un messaggio…"
             aria-label="Messaggio"
-            className="block max-h-40 min-h-10 flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="block max-h-40 min-h-10 flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
             onChange={(e) => {
               setText(e.target.value);
               setCaret(e.target.selectionStart ?? e.target.value.length);
@@ -432,7 +432,7 @@ export function ChatConversation({ clientId, currentUser, staff, initialMessages
             type="button"
             onClick={() => void send()}
             disabled={sending || !text.trim()}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white shadow-sm hover:bg-brand-700 disabled:opacity-50"
             title="Invia"
             aria-label="Invia messaggio"
           >
