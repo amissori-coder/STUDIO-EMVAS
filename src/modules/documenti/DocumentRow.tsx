@@ -61,7 +61,7 @@ export function DocumentRow({
           <span>{formatBytes(doc.size)}</span>
           {/* etichetta calcolata sul server: formattarla qui col fuso del browser causerebbe un hydration mismatch */}
           <time dateTime={doc.createdAt}>{doc.createdAtLabel}</time>
-          <span>{doc.uploadedBy?.id === currentUserId ? "caricato da te" : `da ${uploaderLabel(doc, currentUserId)}`}</span>
+          <span>{doc.automatico ? "dalla posta, salvato da solo" : doc.uploadedBy?.id === currentUserId ? "caricato da te" : `da ${uploaderLabel(doc, currentUserId)}`}</span>
           {folderName !== undefined && <span className="text-slate-400">{folderName ?? "Senza cartella"}</span>}
           {doc.daCliente && <Badge color="blue">Dal cliente</Badge>}
           {doc.email && (

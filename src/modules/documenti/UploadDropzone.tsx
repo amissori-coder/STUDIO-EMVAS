@@ -11,6 +11,8 @@ export interface UploadDropzoneProps {
   clientId: string;
   /** cartella di destinazione (null/undefined = senza cartella, consentito solo allo staff) */
   folderId?: string | null;
+  /** i file rispondono a una richiesta dello studio: la cartella la decide la richiesta */
+  requestId?: string | null;
   /** chiamato al termine di un caricamento riuscito */
   onDone?: (documenti: DocumentDto[]) => void;
   /** dimensione massima per file in byte (default 25 MB) */
@@ -68,6 +70,7 @@ function uploadWithProgress(body: FormData, onProgress: (pct: number) => void) {
 export function UploadDropzone({
   clientId,
   folderId,
+  requestId,
   onDone,
   maxBytes = DEFAULT_MAX,
   allowCamera = true,
@@ -151,6 +154,7 @@ export function UploadDropzone({
       const body = new FormData();
       body.set("clientId", clientId);
       if (folderId) body.set("folderId", folderId);
+      if (requestId) body.set("requestId", requestId);
       if (note.trim()) body.set("note", note.trim());
       for (const f of lotto) body.append("files", f, f.name);
       try {

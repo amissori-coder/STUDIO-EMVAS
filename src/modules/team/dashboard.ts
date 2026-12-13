@@ -5,6 +5,7 @@ import { emailVisibile } from "@/modules/email/visibilita";
 import type { CurrentUser } from "@/lib/auth/guards";
 import { STATI_TASK_APERTI } from "@/lib/constants";
 import { addDays, endOfDayLocal, startOfDayLocal } from "@/lib/utils";
+import { DA_SMISTARE } from "@/lib/allegati-filtro";
 import { ABSENCE_INCLUDE, type AbsenceRecord } from "./queries";
 
 export const DASH_TASK_INCLUDE = {
@@ -51,6 +52,11 @@ export interface DashboardData {
     emailDaAssociare: number;
     chatNonLette: number;
     documentiClienti7g: number;
+    /** allegati della posta salvati da soli che aspettano di essere spostati nella cartella giusta */
+    documentiDaSmistare: number;
+    /** documenti richiesti ai clienti: consegne da controllare e richieste scadute senza risposta */
+    richiesteConsegnate: number;
+    richiesteScadute: number;
     assenzeInAttesa: number;
     /** attività aperte senza assegnatario: ricevono il promemoria tramite referente o amministratori, ma vanno assegnate */
     senzaAssegnatario: number;
@@ -146,6 +152,9 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
     inArrivo,
     ferme,
     piuVecchiaFerma,
+    documentiDaSmistare,
+    richiesteConsegnate,
+    richiesteScadute,
   ] = await Promise.all([
     prisma.task.count({ where: { ...aperte, assigneeId: user.id, scadenza: { lt: oggi } } }),
     prisma.task.count({ where: { ...aperte, scadenza: { lt: oggi } } }),
@@ -198,6 +207,9 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
     ]),
     prisma.task.count({ where: { ...aperte, assigneeId: user.id, attesa: "CLIENTE" } }),
     prisma.task.findFirst({ where: { ...aperte, assigneeId: user.id, attesa: "CLIENTE", attesaDal: { not: null } }, select: { attesaDal: true }, orderBy: { attesaDal: "asc" } }),
+    prisma.document.count({ where: { folder: { sistema: DA_SMISTARE } } }),
+    prisma.documentRequest.count({ where: { stato: "CONSEGNATA" } }),
+    prisma.documentRequest.count({ where: { stato: "APERTA", scadenza: { lt: new Date() } } }),
   ]);
   // anche dopo la pianificazione massiva, un cliente inserito dopo resta senza scadenze finché qualcuno
   // non lo pianifica: lo si conta a parte
@@ -232,6 +244,9 @@ export async function loadDashboard(user: CurrentUser): Promise<DashboardData> {
       emailDaAssociare,
       chatNonLette: chat,
       documentiClienti7g,
+      documentiDaSmistare,
+      richiesteConsegnate,
+      richiesteScadute,
       assenzeInAttesa,
       senzaAssegnatario,
       ferme,

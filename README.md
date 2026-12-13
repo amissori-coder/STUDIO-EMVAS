@@ -11,18 +11,24 @@ Piattaforma web privata per lo studio (accessibile anche da telefono, installabi
   con gli appuntamenti di Google Calendar accanto alle scadenze.
 - **Posta (da Gmail)**: sincronizzazione delle caselle Google dei collaboratori, associazione
   automatica ai clienti (email/PEC/contatti), collegamento manuale a clienti e attività,
-  salvataggio degli allegati tra i documenti del cliente; si usa come Gmail (viste, stella,
-  selezione multipla, ricerca con `from:`, `has:attachment`…).
+  allegati delle email dei clienti salvati da soli tra i loro documenti (cartella «Da smistare»,
+  visibile solo allo studio); si usa come Gmail (viste, stella, selezione multipla, ricerca con
+  `from:`, `has:attachment`…).
 - **Documenti**: l'archivio di tutti i file dello studio, con ricerca, filtri e anteprima di PDF,
-  immagini e testi senza scaricarli.
+  immagini e testi senza scaricarli; «Da smistare» raccoglie i file arrivati da soli, da spostare
+  nella cartella giusta.
+- **Richieste di documenti**: lo studio chiede un documento al cliente con una scadenza; il
+  cliente lo trova in cima al portale e lo carica lì; solleciti automatici dopo la scadenza,
+  «manca ancora…» se non basta, e l'attività collegata che passa da sola ad «Aspettiamo il cliente».
 - **Come in Google**: gli stessi tasti rapidi di Gmail, Calendar e Drive (`?` li elenca) e
   l'avviso con «Annulla» dopo ogni operazione che si può rimettere com'era.
 - **Chat interna per cliente** con menzioni `@Nome`.
 - **Team e assenze**: collaboratori, ferie/permessi/malattia con approvazione.
 - **Notifiche**: in-app, push (anche su telefono) ed email; promemoria scadenze; allerta
   quando un collaboratore assente ha attività in scadenza.
-- **Portale clienti**: i clienti accedono con le proprie credenziali e caricano i documenti
-  nelle cartelle predisposte dallo studio.
+- **Portale clienti**: i clienti accedono con le proprie credenziali, vedono che cosa lo studio
+  sta aspettando da loro, caricano i documenti nelle cartelle predisposte dallo studio e li
+  aprono in anteprima senza scaricarli.
 
 ## Avvio rapido (sviluppo)
 

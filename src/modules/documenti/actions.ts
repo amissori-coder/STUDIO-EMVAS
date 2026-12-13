@@ -28,6 +28,7 @@ function errorMessage(e: unknown, fallback = "Si è verificato un errore. Riprov
 
 function revalidateDocs(clientId: string, folderIds: (string | null | undefined)[] = []) {
   revalidatePath(`/clienti/${clientId}`);
+  revalidatePath("/documenti");
   revalidatePath("/portale");
   for (const id of folderIds) if (id) revalidatePath(`/portale/cartelle/${id}`);
 }
@@ -104,8 +105,10 @@ export async function updateFolderAction(_prev: DocActionResult, formData: FormD
     const user = await requireStaffAction();
     const folderId = z.string().min(1).safeParse(formData.get("folderId"));
     if (!folderId.success) return { error: "Cartella non valida." };
-    const existing = await prisma.documentFolder.findUnique({ where: { id: folderId.data }, select: { id: true, clientId: true, parentId: true, nome: true } });
+    const existing = await prisma.documentFolder.findUnique({ where: { id: folderId.data }, select: { id: true, clientId: true, parentId: true, nome: true, sistema: true } });
     if (!existing) return { error: "Cartella non trovata." };
+    // «Da smistare» riceve da sola gli allegati della posta: deve restare riconoscibile e riservata allo studio
+    if (existing.sistema) return { error: `La cartella «${existing.nome}» è gestita dalla piattaforma: non si può rinominare, spostare o mostrare al cliente.` };
     const parsed = readFolderForm(formData);
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dati non validi." };
     if (parsed.data.clientId !== existing.clientId) return { error: "Cartella non valida." };
@@ -158,11 +161,12 @@ export async function deleteFolderAction(folderId: string, conferma = false): Pr
   try {
     const user = await requireStaffAction();
     const id = z.string().min(1).parse(folderId);
-    const folder = await prisma.documentFolder.findUnique({ where: { id }, select: { id: true, clientId: true, nome: true, parentId: true } });
+    const folder = await prisma.documentFolder.findUnique({ where: { id }, select: { id: true, clientId: true, nome: true, parentId: true, sistema: true } });
     if (!folder) return { error: "Cartella non trovata." };
     const ids = await collectFolderIds(folder.id);
     const sottocartelle = ids.length - 1;
     const count = await prisma.document.count({ where: { folderId: { in: ids } } });
+    if (folder.sistema && count > 0) return { error: `Prima sposta nelle loro cartelle i documenti di «${folder.nome}»: vuota si può eliminare (torna da sola al prossimo allegato).` };
     if ((count > 0 || sottocartelle > 0) && !conferma) return { needsConfirm: true, count, sottocartelle };
     if (count > 0) await prisma.document.updateMany({ where: { folderId: { in: ids } }, data: { folderId: null } });
     await prisma.documentFolder.delete({ where: { id: folder.id } });
@@ -237,12 +241,20 @@ export interface CartellaVoce {
   id: string;
   nome: string;
   livello: number;
+  /** il cliente la vede nel portale (lei e tutte le cartelle che la contengono) */
+  visibileCliente: boolean;
+  /** «Da smistare»: la cartella dove arrivano da soli gli allegati della posta */
+  sistema: boolean;
 }
 
 /** Le cartelle di un cliente in ordine d'albero, per scegliere dove caricare dalla pagina «Documenti». */
 export async function cartelleDelClienteAction(clientId: string): Promise<CartellaVoce[]> {
   await requireStaffAction();
   if (typeof clientId !== "string" || !clientId) return [];
-  const inFila = (nodi: FolderNode[], livello = 0): CartellaVoce[] => nodi.flatMap((n) => [{ id: n.id, nome: n.nome, livello }, ...inFila(n.children, livello + 1)]);
+  const inFila = (nodi: FolderNode[], livello = 0, visibile = true): CartellaVoce[] =>
+    nodi.flatMap((n) => {
+      const laVede = visibile && n.visibileCliente;
+      return [{ id: n.id, nome: n.nome, livello, visibileCliente: laVede, sistema: !!n.sistema }, ...inFila(n.children, livello + 1, laVede)];
+    });
   return inFila(await getFolderTree(clientId));
 }

@@ -175,7 +175,7 @@ export function DocumentsManager({
               selectorItem(
                 node.id,
                 node.nome,
-                effective === node.id ? <FolderOpen /> : <Folder />,
+                node.sistema ? <Inbox /> : effective === node.id ? <FolderOpen /> : <Folder />,
                 node.count,
                 depth,
                 !node.visibileCliente ? <EyeOff className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Nascosta al cliente" /> : !node.clientePuoCaricare ? <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Solo lettura per il cliente" /> : null,
@@ -233,12 +233,17 @@ export function DocumentsManager({
                 </div>
                 {selectedFolder && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setModal({ type: "newFolder", parentId: selectedFolder.id })}>
-                      <FolderPlus className="h-4 w-4" /> Sottocartella
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => setModal({ type: "editFolder", folder: selectedFolder })}>
-                      <Pencil className="h-4 w-4" /> Modifica
-                    </Button>
+                    {/* «Da smistare» è gestita dalla piattaforma: niente sottocartelle né modifiche, solo da svuotare */}
+                    {!selectedFolder.sistema && (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => setModal({ type: "newFolder", parentId: selectedFolder.id })}>
+                          <FolderPlus className="h-4 w-4" /> Sottocartella
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setModal({ type: "editFolder", folder: selectedFolder })}>
+                          <Pencil className="h-4 w-4" /> Modifica
+                        </Button>
+                      </>
+                    )}
                     <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => handleDeleteFolder(selectedFolder)} disabled={pending}>
                       <Trash2 className="h-4 w-4" /> Elimina
                     </Button>

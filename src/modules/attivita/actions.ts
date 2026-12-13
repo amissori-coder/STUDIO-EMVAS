@@ -12,6 +12,7 @@ import { formatDate, parseDateInput } from "@/lib/utils";
 import { anteprimaPianificazione, pianificaAnno } from "@/lib/adempimenti/engine";
 import { serializzaAnteprima, type AnteprimaRiga } from "@/modules/attivita/pianificazione";
 import { emailVisibile } from "@/modules/email/visibilita";
+import { allegatiDopoAssociazione } from "@/lib/allegati-posta";
 
 export interface ActionResult {
   ok?: boolean;
@@ -112,6 +113,8 @@ async function collegaEmailDiOrigine(emailId: string, task: { id: string; client
     data: { taskId: task.id, ...(associa ? { clientId: task.clientId, linkAuto: false, linkedById: autoreId, linkedAt: new Date() } : {}) },
   });
   await audit({ userId: autoreId, azione: "EMAIL_ASSOCIATA", entita: "EmailMessage", entitaId: email.id, dettagli: { clientId: task.clientId, taskId: task.id, precedente: email.clientId, daAttivita: true } });
+  // l'email ha preso il cliente dell'attività: i suoi allegati vanno nella «Da smistare» di quel cliente
+  if (associa) await allegatiDopoAssociazione(email.id, { da: null, a: task.clientId }, autoreId);
   revalidatePath("/email");
   revalidatePath(`/email/${email.id}`);
 }

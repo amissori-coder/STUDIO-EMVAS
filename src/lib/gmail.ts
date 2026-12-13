@@ -20,6 +20,10 @@ export * from "@/lib/gmail-parse";
 import type { GoogleAccount } from "@prisma/client";
 import { indirizzoApi } from "@/lib/google/indirizzi";
 import { SCOPE_SERVIZIO } from "@/lib/google/servizi";
+import { ALLEGATI, archiviaAllegati, archiviaAllegatiInSospeso, fraseAllegati } from "@/lib/allegati-posta";
+
+/** Quante email per giro salvano gli allegati mentre vengono importate (le altre: al giro successivo). */
+const ALLEGATI_SUBITO = 20;
 
 const gmailApi = () => `${indirizzoApi("gmail")}/users/me`;
 
@@ -149,11 +153,11 @@ export interface SyncResult {
  * caso di errore, non avanza (né avanza il punto di ripresa), così nulla resta indietro.
  */
 export async function syncGoogleAccount(accountId: string, origine: OrigineJob = "MANUALE"): Promise<SyncResult> {
-  const r = await conLucchetto(`casella:${accountId}`, origine, () => sincronizzaCasella(accountId));
+  const r = await conLucchetto(`casella:${accountId}`, origine, () => sincronizzaCasella(accountId, origine));
   return r.preso ? r.risultato : { imported: 0, linked: 0, skipped: 0, restanti: 0, giaInCorso: true };
 }
 
-async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
+async function sincronizzaCasella(accountId: string, origine: OrigineJob): Promise<SyncResult> {
   const account = await prisma.googleAccount.findUnique({ where: { id: accountId }, include: { user: true } });
   if (!account) return { imported: 0, linked: 0, skipped: 0, restanti: 0, error: "Account non trovato" };
 
@@ -196,6 +200,8 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
     if (piano.daScaricare.length) {
       const studioAddresses = await loadStudioAddresses();
       const selfAddr = normalizeEmail(account.googleEmail);
+      // gli allegati si salvano subito per le prime email del giro; le altre le riprende il giro dopo
+      let allegatiSubito = ALLEGATI_SUBITO;
 
       for (const id of piano.daScaricare) {
         let msg: GmailMessage;
@@ -227,6 +233,12 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
           clientId = recipients.length ? await findClientByEmails(recipients) : null;
         }
 
+        const isNew = notificabile && (!ricercaPerData || !ultimaCompleta || parsed.receivedAt > ultimaCompleta);
+        // Allegati da salvare da soli in «Da smistare»: solo posta ricevuta. La posta già associata che
+        // c'era prima del collegamento della casella resta fuori (non si riversa un mese di allegati tra
+        // i documenti); quella ancora senza cliente aspetta che qualcuno la associ.
+        const allegatiDaSalvare = !isSent && parsed.attachments.length > 0 && (isNew || !clientId);
+
         let created: { id: string };
         try {
           created = await prisma.emailMessage.create({
@@ -252,6 +264,7 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
               clientId,
               linkAuto: !!clientId,
               linkedAt: clientId ? new Date() : null,
+              allegatiStato: allegatiDaSalvare ? ALLEGATI.DA_SALVARE : null,
             },
             select: { id: true },
           });
@@ -263,11 +276,14 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
         result.imported++;
         if (clientId) {
           result.linked++;
-          const isNew = notificabile && (!ricercaPerData || !ultimaCompleta || parsed.receivedAt > ultimaCompleta);
-          if (isNew && senderIsClient && !isSent) await avvisaEmailCliente(clientId, created.id, parsed.subject);
+          const allegati = allegatiDaSalvare && allegatiSubito-- > 0 ? await archiviaAllegati(created.id, { origine }) : null;
+          if (isNew && senderIsClient && !isSent) await avvisaEmailCliente(clientId, created.id, parsed.subject, allegati ? fraseAllegati(allegati) : "");
         }
       }
     }
+
+    // quel che è rimasto in attesa (un allegato che non si è scaricato, un giro troppo pieno): mai bloccante
+    await archiviaAllegatiInSospeso({ accountId, origine }).catch((e) => console.error("[gmail] allegati in sospeso:", (e as Error).message ?? e));
 
     await prisma.googleAccount.update({
       where: { id: accountId },
@@ -286,10 +302,11 @@ async function sincronizzaCasella(accountId: string): Promise<SyncResult> {
  * Avviso di una nuova email del cliente: al referente; se non c'è o non è attivo, agli amministratori,
  * altrimenti l'email non la vedrebbe nessuno finché qualcuno non apre la posta.
  */
-async function avvisaEmailCliente(clientId: string, emailId: string, oggetto: string) {
+async function avvisaEmailCliente(clientId: string, emailId: string, oggetto: string, allegati = "") {
   const client = await prisma.client.findUnique({ where: { id: clientId }, select: { denominazione: true, referenteId: true } });
   if (!client) return;
-  const avviso = { tipo: "EMAIL_CLIENTE" as const, titolo: `Email da ${client.denominazione}`, corpo: truncate(oggetto, 120), link: `/email/${emailId}` };
+  const corpo = allegati ? `${truncate(oggetto, 100)} · ${allegati}` : truncate(oggetto, 120);
+  const avviso = { tipo: "EMAIL_CLIENTE" as const, titolo: `Email da ${client.denominazione}`, corpo, link: `/email/${emailId}` };
   const alReferente = client.referenteId ? await notify({ ...avviso, userId: client.referenteId }) : null;
   if (!alReferente) await notifyAdmins({ ...avviso, titolo: `Email da ${client.denominazione} (cliente senza referente attivo)` });
 }

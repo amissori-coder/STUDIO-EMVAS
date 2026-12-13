@@ -7,6 +7,8 @@ import { prisma } from "@/lib/db";
 import { emailVisibile } from "@/modules/email/visibilita";
 import { clientiPerIndirizzi, gmailWebUrl, loadStudioAddresses, sanitizeEmailHtml } from "@/lib/gmail";
 import { cartellaProposta, ordinaCartelle } from "@/modules/email/cartella-allegati";
+import { ALLEGATI, DA_SMISTARE, TESTO_ESCLUSIONE, motivoEsclusione, type AllegatoDaValutare } from "@/lib/allegati-filtro";
+import { getMaxUploadBytes, isAllowedFilename } from "@/lib/storage";
 import { STATI_TASK, STATI_TASK_APERTI } from "@/lib/constants";
 import { cn, formatDataBreve, formatDate, formatDateTime, formatRelative, truncate } from "@/lib/utils";
 import { Badge, STATO_TASK_COLOR } from "@/components/ui/Badge";
@@ -14,7 +16,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AzioniEmail, SegnaLetta } from "@/modules/email/AzioniEmail";
 import { AssociationForm } from "@/modules/email/AssociationForm";
-import { AttachmentSaveForm } from "@/modules/email/AttachmentSaveForm";
+import { AttachmentSaveForm, type NotaAllegato } from "@/modules/email/AttachmentSaveForm";
 import { EmailBody } from "@/modules/email/EmailBody";
 import { EmailSender } from "@/modules/email/EmailRow";
 import { isGoogleConfigured } from "@/lib/auth/google";
@@ -65,7 +67,24 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
   // mai una cartella visibile al cliente per scelta automatica (vedi cartellaProposta)
   const defaultFolderId = cartellaProposta(folders);
   const cartelleOrdinate = ordinaCartelle(folders);
-  const savedNames = new Set(email.documenti.map((d) => d.nome));
+  // i documenti che contano sono quelli del cliente attuale dell'email (se ha cambiato cliente, quelli vecchi no)
+  const salvati = email.documenti.filter((d) => d.clientId === email.clientId);
+  const savedNames = new Set(salvati.map((d) => d.nome));
+  const limiteFile = getMaxUploadBytes();
+  /** Che ne è stato di un allegato: salvato (e dove), escluso dal salvataggio automatico (e perché), in arrivo. */
+  const notaAllegato = (a: AllegatoDaValutare): NotaAllegato | null => {
+    const doc = salvati.find((d) => d.nome === a.filename);
+    if (doc) {
+      const dove = doc.folder?.sistema === DA_SMISTARE ? "salvato da solo in «Da smistare»" : `nei documenti${doc.folder ? ` · ${doc.folder.nome}` : ""}`;
+      return { testo: dove, href: `/documenti?cliente=${doc.clientId}&apri=${doc.id}`, tono: "ok" };
+    }
+    if (!email.allegatiStato) return null;
+    const motivo = motivoEsclusione(a, { maxBytes: limiteFile, tipoConsentito: isAllowedFilename });
+    if (motivo) return { testo: `non salvato da solo: ${TESTO_ESCLUSIONE[motivo]}`, tono: "info" };
+    if (email.allegatiStato === ALLEGATI.ERRORE) return { testo: "non è stato possibile salvarlo da solo: usa «Salva tra i documenti»", tono: "errore" };
+    if (email.allegatiStato === ALLEGATI.DA_SALVARE) return { testo: email.clientId ? "in arrivo in «Da smistare»" : "si salva da solo appena associ l'email a un cliente", tono: "info" };
+    return null;
+  };
   const bodyHtml = email.bodyHtml ? sanitizeEmailHtml(email.bodyHtml) : null;
 
   // «Rispondi»: dalla casella Gmail di chi guarda. Se il messaggio è partito dallo studio si risponde ai destinatari.
@@ -172,7 +191,15 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
             <Card>
               <CardHeader
                 title={`Allegati (${attachments.length})`}
-                description={email.clientId ? "Salva gli allegati direttamente nell'area documenti del cliente." : "Associa l'email a un cliente per salvare gli allegati tra i suoi documenti."}
+                description={
+                  email.allegatiStato
+                    ? email.clientId
+                      ? "Si salvano da soli in «Da smistare», tra i documenti del cliente: da lì li sposti nella cartella giusta."
+                      : "Appena associ l'email a un cliente si salvano da soli tra i suoi documenti, in «Da smistare»."
+                    : email.clientId
+                      ? "Salva gli allegati direttamente nell'area documenti del cliente."
+                      : "Associa l'email a un cliente per salvare gli allegati tra i suoi documenti."
+                }
               />
               <CardBody>
                 <ul className="space-y-2">
@@ -185,6 +212,7 @@ export default async function EmailDetailPage(props: PageProps<"/email/[id]">) {
                       defaultFolderId={defaultFolderId}
                       enabled={!!email.clientId}
                       alreadySaved={savedNames.has(a.filename)}
+                      nota={notaAllegato(a)}
                     />
                   ))}
                 </ul>

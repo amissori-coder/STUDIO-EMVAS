@@ -25,6 +25,7 @@ const ICONE: Record<string, { icon: LucideIcon; className: string }> = {
   CHAT_MESSAGGIO: { icon: MessageSquare, className: "bg-purple-50 text-purple-600" },
   EMAIL_CLIENTE: { icon: Mail, className: "bg-teal-50 text-teal-600" },
   DOCUMENTO_CARICATO: { icon: FileUp, className: "bg-teal-50 text-teal-600" },
+  RICHIESTA_DOCUMENTI: { icon: FileUp, className: "bg-teal-50 text-teal-600" },
   ASSENZA_RICHIESTA: { icon: CalendarClock, className: "bg-yellow-50 text-yellow-700" },
   ASSENZA_APPROVATA: { icon: CalendarCheck, className: "bg-green-50 text-green-600" },
   ASSENZA_RIFIUTATA: { icon: CalendarX, className: "bg-red-50 text-red-600" },

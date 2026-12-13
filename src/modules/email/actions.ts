@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { emailVisibile } from "./visibilita";
@@ -14,11 +15,21 @@ import { deleteUpload, getMaxUploadBytes, isAllowedFilename, saveUpload } from "
 import { cartellaDiSalvataggio } from "./cartella-allegati";
 import { formatBytes, truncate } from "@/lib/utils";
 import { parseAttachments } from "./queries";
+import { allegatiDopoAssociazione, fraseAllegati, ritiraAllegati, type EsitoAllegati } from "@/lib/allegati-posta";
 
 export interface ActionResult {
   ok?: boolean;
   error?: string;
   message?: string;
+}
+
+/** Chiude la frase con il punto, senza raddoppiarlo quando il nome del cliente finisce già con un punto («S.r.l.»). */
+function conPunto(testo: string) {
+  return testo.endsWith(".") ? testo : `${testo}.`;
+}
+
+function maiuscola(frase: string) {
+  return frase.charAt(0).toUpperCase() + frase.slice(1);
 }
 
 function errorMessage(e: unknown) {
@@ -27,9 +38,13 @@ function errorMessage(e: unknown) {
   return msg ? truncate(msg, 300) : "Si è verificato un errore.";
 }
 
+/** Oltre questo numero di email associate insieme, gli allegati si salvano dopo aver risposto. */
+const ALLEGATI_IN_ATTESA_DELLA_RISPOSTA = 3;
+
 function revalidateEmail(id: string, clientIds: (string | null | undefined)[] = []) {
   revalidatePath("/email");
   revalidatePath(`/email/${id}`);
+  revalidatePath("/documenti");
   for (const c of clientIds) if (c) revalidatePath(`/clienti/${c}`);
 }
 
@@ -105,17 +120,19 @@ export async function linkEmailAction(_prev: ActionResult, formData: FormData): 
       entitaId: emailId,
       dettagli: { clientId, taskId: validTaskId, precedente: email.clientId },
     });
+    // gli allegati seguono l'email: via dalla «Da smistare» del cliente di prima, dentro quella del nuovo
+    const allegati = fraseAllegati(await allegatiDopoAssociazione(emailId, { da: email.clientId, a: clientId }, user.id));
     if (client.referenteId && client.referenteId !== user.id && email.clientId !== clientId) {
       await notify({
         userId: client.referenteId,
         tipo: "EMAIL_CLIENTE",
         titolo: `Email associata a ${client.denominazione}`,
-        corpo: `${user.nome}: ${truncate(email.subject, 120)}`,
+        corpo: `${user.nome}: ${truncate(email.subject, allegati ? 90 : 120)}${allegati ? ` · ${allegati}` : ""}`,
         link: `/email/${emailId}`,
       });
     }
     revalidateEmail(emailId, [clientId, email.clientId]);
-    return { ok: true, message: `Email associata a ${client.denominazione}.` };
+    return { ok: true, message: `${conPunto(`Email associata a ${client.denominazione}`)}${allegati ? ` ${maiuscola(allegati)}.` : ""}` };
   } catch (e) {
     return { error: errorMessage(e) };
   }
@@ -138,8 +155,10 @@ export async function unlinkEmailAction(emailId: string): Promise<ActionResult> 
       entitaId: id,
       dettagli: { precedenteClientId: email.clientId, precedenteTaskId: email.taskId },
     });
+    // gli allegati salvati da soli e non ancora smistati non restano tra i documenti di chi non c'entra più
+    const ritirati = email.clientId ? await ritiraAllegati(id, email.clientId, user.id) : 0;
     revalidateEmail(id, [email.clientId]);
-    return { ok: true, message: "Associazione rimossa." };
+    return { ok: true, message: `Associazione rimossa.${ritirati ? ` ${ritirati === 1 ? "1 allegato tolto" : `${ritirati} allegati tolti`} da «Da smistare».` : ""}` };
   } catch (e) {
     return { error: errorMessage(e) };
   }
@@ -220,7 +239,7 @@ export async function associaEmailAction(ids: string[], clientId: string): Promi
       where: { AND: [{ id: { in: richieste } }, { OR: [{ clientId: null }, { clientId: { not: cliente.id } }] }, emailVisibile(user.id)] },
       select: { id: true, clientId: true },
     });
-    if (daAssociare.length === 0) return { ok: true, fatte: 0, message: `Erano già associate a ${cliente.denominazione}.` };
+    if (daAssociare.length === 0) return { ok: true, fatte: 0, message: conPunto(`Erano già associate a ${cliente.denominazione}`) };
     // cambiando cliente l'attività collegata (che era dell'altro cliente) non vale più
     await prisma.emailMessage.updateMany({
       where: { id: { in: daAssociare.map((e) => e.id) } },
@@ -240,9 +259,24 @@ export async function associaEmailAction(ids: string[], clientId: string): Promi
         link: `/email?vista=tutte&cliente=${cliente.id}`,
       });
     }
+    // Gli allegati seguono le email. Poche email: subito, così il messaggio dice quanti ne sono arrivati;
+    // tante: dopo aver risposto (scaricarli tutti farebbe aspettare chi ha premuto «Associa»).
+    const seguiAllegati = async () => {
+      const totale: EsitoAllegati = { salvati: 0, esclusi: 0 };
+      for (const e of daAssociare) totale.salvati += (await allegatiDopoAssociazione(e.id, { da: e.clientId, a: cliente.id }, user.id)).salvati;
+      return totale;
+    };
+    let allegati = "";
+    if (daAssociare.length <= ALLEGATI_IN_ATTESA_DELLA_RISPOSTA) allegati = fraseAllegati(await seguiAllegati());
+    else after(() => seguiAllegati().then(() => undefined, (e) => console.error("[email] allegati dopo l'associazione:", e)));
     revalidatePath("/email");
+    revalidatePath("/documenti");
     for (const c of new Set([cliente.id, ...daAssociare.map((e) => e.clientId)])) if (c) revalidatePath(`/clienti/${c}`);
-    return { ok: true, fatte: daAssociare.length, message: `${daAssociare.length === 1 ? "Email associata" : `${daAssociare.length} email associate`} a ${cliente.denominazione}.` };
+    return {
+      ok: true,
+      fatte: daAssociare.length,
+      message: `${conPunto(`${daAssociare.length === 1 ? "Email associata" : `${daAssociare.length} email associate`} a ${cliente.denominazione}`)}${allegati ? ` ${maiuscola(allegati)}.` : ""}`,
+    };
   } catch (e) {
     return { error: errorMessage(e) };
   }

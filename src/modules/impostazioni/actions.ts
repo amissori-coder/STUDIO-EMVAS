@@ -160,6 +160,8 @@ function riepilogoGiornalieri(r: Awaited<ReturnType<typeof eseguiJobGiornalieriT
   }
   if ("error" in r.assenze) parti.push(`Allerte assenze non riuscite: ${r.assenze.error}`);
   else parti.push(r.assenze.allerte === 1 ? "1 allerta per assenze" : `${r.assenze.allerte} allerte per assenze`);
+  if ("error" in r.richieste) parti.push(`Solleciti ai clienti non riusciti: ${r.richieste.error}`);
+  else if (r.richieste.sollecitate > 0) parti.push(r.richieste.sollecitate === 1 ? "1 sollecito a un cliente per documenti richiesti" : `${r.richieste.sollecitate} solleciti ai clienti per documenti richiesti`);
   return parti.join(" · ") + ".";
 }
 

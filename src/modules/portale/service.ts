@@ -113,6 +113,7 @@ export async function getPortalFolderTree(clientId: string): Promise<PortalFolde
       clientePuoCaricare: f.clientePuoCaricare,
       ordine: f.ordine,
       count: f._count.documenti,
+      sistema: null, // le cartelle di sistema non sono mai visibili al cliente
     })),
   );
   // buildFolderTree considera "radice" anche chi ha un padre non presente (perché nascosto): scartiamo quei rami.
@@ -187,12 +188,12 @@ export async function getPortalFolderDocuments(folderId: string): Promise<Docume
   return docs.map(perIlPortale);
 }
 
-/** Ultimi documenti visibili al cliente (in cartelle visibili oppure caricati da lui senza cartella). */
+/** Ultimi documenti visibili al cliente (in cartelle visibili, oppure caricati da lui senza cartella o in risposta a una richiesta). */
 export async function getPortalRecentDocuments(user: CurrentUser, clientId: string, limit = 8): Promise<DocumentDto[]> {
   const tree = await getPortalFolderTree(clientId);
   const ids = collectIds(tree);
   const docs = await prisma.document.findMany({
-    where: { clientId, OR: [{ folderId: { in: ids } }, { folderId: null, daCliente: true, uploadedById: user.id }] },
+    where: { clientId, OR: [{ folderId: { in: ids } }, { daCliente: true, uploadedById: user.id, OR: [{ folderId: null }, { requestId: { not: null } }] }] },
     include: DOCUMENT_INCLUDE,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,

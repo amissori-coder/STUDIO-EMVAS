@@ -17,9 +17,9 @@ export const JOB_PIANIFICATI: Record<NomeJob, { etichetta: string; cadenza: stri
 export const MINUTI_LUCCHETTO_ABBANDONATO = 60;
 
 /** Esito dei job giornalieri: un errore nei promemoria è un errore dell'esecuzione, non un successo. */
-export function esitoGiornalieri(r: { promemoria: object; assenze: object }): EsitoJob {
+export function esitoGiornalieri(r: { promemoria: object; assenze: object; richieste?: object }): EsitoJob {
   if ("error" in r.promemoria) return "ERRORE"; // senza promemoria l'esecuzione non ha fatto il suo lavoro
-  return "error" in r.assenze ? "PARZIALE" : "OK";
+  return "error" in r.assenze || (r.richieste && "error" in r.richieste) ? "PARZIALE" : "OK";
 }
 
 /** Esito dell'importazione: se TUTTE le caselle falliscono la posta non arriva, e non è un successo. */

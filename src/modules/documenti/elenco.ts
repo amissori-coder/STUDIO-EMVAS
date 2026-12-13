@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { addDays, formatDataBreve, formatDateTime, startOfDayLocal } from "@/lib/utils";
+import { DA_SMISTARE } from "@/lib/allegati-filtro";
 
 /**
  * L'archivio di tutti i documenti dello studio (pagina «Documenti»): le viste, i filtri e l'elenco.
@@ -9,6 +10,7 @@ import { addDays, formatDataBreve, formatDateTime, startOfDayLocal } from "@/lib
  */
 export const VISTE_DOCUMENTI = {
   recenti: "Recenti",
+  "da-smistare": "Da smistare",
   "dai-clienti": "Dai clienti",
   miei: "Caricati da me",
   clienti: "Per cliente",
@@ -89,6 +91,8 @@ function whereDelleParole(q: string): Prisma.DocumentWhereInput[] {
 
 export function whereDocumenti(f: FiltriDocumenti, userId: string, oggi: Date): Prisma.DocumentWhereInput {
   const and: Prisma.DocumentWhereInput[] = [...whereDelleParole(f.q)];
+  // gli allegati della posta salvati da soli, finché qualcuno non li sposta nella cartella giusta
+  if (f.vista === "da-smistare") and.push({ folder: { sistema: DA_SMISTARE } });
   if (f.vista === "dai-clienti") and.push({ daCliente: true });
   if (f.vista === "miei") and.push({ uploadedById: userId });
   if (f.tipo) and.push(whereDelTipo(f.tipo));
@@ -99,7 +103,7 @@ export function whereDocumenti(f: FiltriDocumenti, userId: string, oggi: Date): 
 
 const INCLUDE_ELENCO = {
   client: { select: { id: true, denominazione: true } },
-  folder: { select: { nome: true } },
+  folder: { select: { id: true, nome: true, sistema: true } },
   uploadedBy: { select: { id: true, nome: true } },
   email: { select: { id: true, subject: true } },
   task: { select: { id: true, titolo: true } },
@@ -120,6 +124,9 @@ export interface DocumentoElenco {
   caricatoDa: string;
   cliente: { id: string; nome: string };
   cartella: string | null;
+  cartellaId: string | null;
+  /** è ancora in «Da smistare»: aspetta di essere spostato nella cartella giusta */
+  daSmistare: boolean;
   email: { id: string; oggetto: string } | null;
   attivita: { id: string; titolo: string } | null;
 }
@@ -134,9 +141,11 @@ function versoElenco(d: DocumentoConRiferimenti, userId: string, oggi: Date): Do
     daCliente: d.daCliente,
     data: formatDataBreve(d.createdAt, oggi),
     dataCompleta: formatDateTime(d.createdAt),
-    caricatoDa: d.uploadedBy?.id === userId ? "Tu" : (d.uploadedBy?.nome ?? (d.daCliente ? "Cliente" : "Studio")),
+    caricatoDa: d.automatico ? "Dalla posta" : d.uploadedBy?.id === userId ? "Tu" : (d.uploadedBy?.nome ?? (d.daCliente ? "Cliente" : "Studio")),
     cliente: { id: d.client.id, nome: d.client.denominazione },
     cartella: d.folder?.nome ?? null,
+    cartellaId: d.folder?.id ?? null,
+    daSmistare: d.folder?.sistema === DA_SMISTARE,
     email: d.email ? { id: d.email.id, oggetto: d.email.subject || "Email" } : null,
     attivita: d.task ? { id: d.task.id, titolo: d.task.titolo } : null,
   };
@@ -200,6 +209,11 @@ export async function clientiConDocumenti(q: string, oggi: Date): Promise<Client
     documenti: c._count.documenti,
     ultimo: c.documenti[0] ? formatDataBreve(c.documenti[0].createdAt, oggi) : null,
   }));
+}
+
+/** Quanti documenti aspettano in «Da smistare» (il numero accanto alla vista, e nella Home). */
+export async function documentiDaSmistare() {
+  return prisma.document.count({ where: { folder: { sistema: DA_SMISTARE } } });
 }
 
 /** Quanti documenti hanno caricato i clienti negli ultimi sette giorni (il numero accanto a «Dai clienti»). */

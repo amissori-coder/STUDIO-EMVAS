@@ -132,6 +132,8 @@ export interface DocumentDto {
   /** data/ora formattata sul server (fuso dello studio): i client component la usano così com'è, senza riformattarla */
   createdAtLabel: string;
   uploadedBy: { id: string; nome: string } | null;
+  /** allegato di un'email salvato da solo dalla piattaforma (nessuno l'ha caricato a mano) */
+  automatico: boolean;
   email: { id: string; subject: string } | null;
   task: { id: string; titolo: string } | null;
 }
@@ -148,6 +150,8 @@ export interface FolderDto {
   ordine: number;
   /** numero di documenti direttamente nella cartella */
   count: number;
+  /** cartella gestita dalla piattaforma ("DA_SMISTARE": gli allegati della posta salvati da soli), altrimenti null */
+  sistema: string | null;
 }
 
 export interface FolderNode extends FolderDto {

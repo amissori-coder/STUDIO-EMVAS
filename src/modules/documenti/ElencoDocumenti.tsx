@@ -2,11 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Download, ListChecks, Mail } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FolderInput, ListChecks, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { avvisa } from "@/components/ui/avvisi";
 import { cn, formatBytes } from "@/lib/utils";
+import { moveDocumentAction } from "./actions";
 import { AnteprimaDocumento, type FileInAnteprima } from "./Anteprima";
 import { FileIcon } from "./FileIcon";
+import { SpostaDocumento, type DocumentoDaSpostare } from "./SpostaDocumento";
 import type { DocumentoElenco } from "./elenco";
 
 function perAnteprima(d: DocumentoElenco): FileInAnteprima {
@@ -24,7 +27,8 @@ const AZIONE = "inline-flex h-10 w-10 items-center justify-center rounded-full t
 
 /**
  * L'elenco dei documenti di tutto lo studio: un clic sul nome apre l'anteprima (come in Drive),
- * con j/k ci si sposta tra le righe e con o / Invio si apre quella evidenziata.
+ * con j/k ci si sposta tra le righe e con o / Invio si apre quella evidenziata; «Sposta in…» (v) lo
+ * mette in un'altra cartella dello stesso cliente, e con «Annulla» torna dov'era.
  */
 export function ElencoDocumenti({
   righe,
@@ -50,11 +54,24 @@ export function ElencoDocumenti({
     return i >= 0 ? { lista: righe, indice: i } : { lista: [aperto], indice: 0 };
   });
 
+  const [daSpostare, setDaSpostare] = useState<DocumentoDaSpostare | null>(null);
+
   const file = anteprima ? anteprima.lista[anteprima.indice] : undefined;
   const sposta = (verso: 1 | -1) => setAnteprima((a) => (a && a.lista[a.indice + verso] ? { ...a, indice: a.indice + verso } : a));
   function chiudi() {
     setAnteprima(null);
     if (aperto && chiudiHref) router.replace(chiudiHref, { scroll: false });
+  }
+
+  function spostato(d: DocumentoDaSpostare, cartella: { nome: string; visibileCliente: boolean }) {
+    const prima = d.cartellaId;
+    avvisa(`«${d.nome}» spostato in ${cartella.nome}${cartella.visibileCliente ? ": ora il cliente lo vede nel portale" : ""}`, {
+      annulla: async () => {
+        await moveDocumentAction(d.id, prima);
+        router.refresh();
+      },
+    });
+    router.refresh();
   }
 
   return (
@@ -68,7 +85,7 @@ export function ElencoDocumenti({
             <span className="hidden w-28 shrink-0 xl:block">Caricato da</span>
             <span className="w-16 shrink-0 text-right">Data</span>
             <span className="w-16 shrink-0 text-right">Peso</span>
-            <span className="w-[4.5rem] shrink-0" />
+            <span className="w-[6.5rem] shrink-0" />
           </div>
           <ul>
             {righe.map((d, i) => (
@@ -111,7 +128,7 @@ export function ElencoDocumenti({
                   {d.data}
                 </time>
                 <span className="tabular hidden w-16 shrink-0 text-right text-xs text-slate-600 lg:block">{formatBytes(d.size)}</span>
-                <div className="flex w-10 shrink-0 items-center justify-end lg:w-[4.5rem]">
+                <div className={cn("flex shrink-0 items-center justify-end lg:w-[6.5rem]", d.daSmistare ? "w-20" : "w-10")}>
                   {d.email && (
                     <Link href={`/email/${d.email.id}`} className={cn(AZIONE, "hidden lg:inline-flex")} title={`Arrivato con l'email «${d.email.oggetto}»`} aria-label="Apri l'email da cui arriva">
                       <Mail className="h-4 w-4" />
@@ -122,6 +139,16 @@ export function ElencoDocumenti({
                       <ListChecks className="h-4 w-4" />
                     </Link>
                   )}
+                  <button
+                    type="button"
+                    data-tasto="v"
+                    onClick={() => setDaSpostare({ id: d.id, nome: d.nome, clientId: d.cliente.id, cliente: d.cliente.nome, cartellaId: d.cartellaId })}
+                    className={cn(AZIONE, !d.daSmistare && "hidden lg:inline-flex")}
+                    title="Sposta in… (v)"
+                    aria-label={`Sposta ${d.nome} in un'altra cartella`}
+                  >
+                    <FolderInput className="h-4 w-4" />
+                  </button>
                   <a href={`/api/documenti/${d.id}`} download={d.nome} className={AZIONE} title="Scarica" aria-label={`Scarica ${d.nome}`}>
                     <Download className="h-4 w-4" />
                   </a>
@@ -152,6 +179,8 @@ export function ElencoDocumenti({
           </div>
         </div>
       )}
+
+      <SpostaDocumento documento={daSpostare} onClose={() => setDaSpostare(null)} onSpostato={spostato} />
 
       <AnteprimaDocumento
         file={file ? perAnteprima(file) : null}

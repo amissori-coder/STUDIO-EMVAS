@@ -50,22 +50,23 @@ model User {
   assenzeApprovate   Absence[]          @relation("AbsenceApprover")
   documentiCaricati  Document[]
   emailCollegate     EmailMessage[]     @relation("EmailLinkedBy")
+  richiesteDocumenti DocumentRequest[]
   auditLogs          AuditLog[]
 }
 
 // Account Google collegato a un utente staff (login + accesso Gmail)
 model GoogleAccount {
-  id           String    @id @default(cuid())
-  userId       String    @unique
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  googleEmail  String
-  accessToken  String
-  refreshToken String?
-  expiresAt    DateTime
-  scope        String
-  historyId    String?
-  lastSyncAt   DateTime?
-  syncError    String?
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail    String
+  accessToken    String
+  refreshToken   String?
+  expiresAt      DateTime
+  scope          String
+  historyId      String?
+  lastSyncAt     DateTime?
+  syncError      String?
   // Google Calendar: calendario dedicato alle scadenze dell'utente
   calendarId     String?
   calendarSyncAt DateTime?
@@ -74,8 +75,8 @@ model GoogleAccount {
   contactGroup   String?
   contactsSyncAt DateTime?
   contactsError  String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   emails EmailMessage[]
   links  GoogleLink[]
@@ -122,7 +123,7 @@ model Client {
   attivo         Boolean  @default(true)
   referenteId    String?
   referente      User?    @relation("ClientReferente", fields: [referenteId], references: [id], onDelete: SetNull)
-  driveFolderId String? // cartella del cliente nell'archivio Google Drive dello studio
+  driveFolderId  String? // cartella del cliente nell'archivio Google Drive dello studio
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -134,6 +135,7 @@ model Client {
   chatReads ChatRead[]
   cartelle  DocumentFolder[]
   documenti Document[]
+  richieste DocumentRequest[]
   overrides ClientAdempimentoOverride[]
 
   @@index([denominazione])
@@ -239,6 +241,7 @@ model Task {
 
   emails    EmailMessage[]
   documenti Document[]
+  richieste DocumentRequest[]
 
   @@index([clientId])
   @@index([assigneeId])
@@ -250,36 +253,41 @@ model Task {
 // Email importate da Gmail
 // ---------------------------------------------------------------------------
 model EmailMessage {
-  id             String        @id @default(cuid())
-  accountId      String
-  account        GoogleAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  gmailId        String
-  threadId       String
-  fromAddr       String
-  fromName       String?
-  toAddrs        String // indirizzi separati da virgola
-  ccAddrs        String?
-  subject        String
-  snippet        String?
-  bodyText       String?
-  bodyHtml       String?
-  receivedAt     DateTime
-  hasAttachments Boolean       @default(false)
-  attachments    String? // JSON [{filename,mimeType,size,attachmentId}]
-  labelIds       String?
-  isUnread       Boolean       @default(false)
-  clientId       String?
-  client         Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  taskId         String?
-  task           Task?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
-  linkAuto       Boolean       @default(false)
-  linkedById     String?
-  linkedBy       User?         @relation("EmailLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
-  linkedAt       DateTime?
-  archiviata     Boolean       @default(false)
+  id                String        @id @default(cuid())
+  accountId         String
+  account           GoogleAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  gmailId           String
+  threadId          String
+  fromAddr          String
+  fromName          String?
+  toAddrs           String // indirizzi separati da virgola
+  ccAddrs           String?
+  subject           String
+  snippet           String?
+  bodyText          String?
+  bodyHtml          String?
+  receivedAt        DateTime
+  hasAttachments    Boolean       @default(false)
+  attachments       String? // JSON [{filename,mimeType,size,attachmentId}]
+  labelIds          String?
+  isUnread          Boolean       @default(false)
+  clientId          String?
+  client            Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  taskId            String?
+  task              Task?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  linkAuto          Boolean       @default(false)
+  linkedById        String?
+  linkedBy          User?         @relation("EmailLinkedBy", fields: [linkedById], references: [id], onDelete: SetNull)
+  linkedAt          DateTime?
+  archiviata        Boolean       @default(false)
   // stella, come in Gmail: vale nella piattaforma (non cambia Gmail) ed è la stessa per chi vede l'email
-  speciale       Boolean       @default(false)
-  createdAt      DateTime      @default(now())
+  speciale          Boolean       @default(false)
+  // Allegati salvati da soli in «Da smistare» (vedi modules/email/allegati-automatici.ts):
+  // null = non previsto (posta inviata, senza allegati, o già presente quando la casella è stata collegata),
+  // DA_SALVARE = da fare appena l'email ha un cliente, SALVATI, ERRORE (tre tentativi falliti)
+  allegatiStato     String?
+  allegatiTentativi Int           @default(0)
+  createdAt         DateTime      @default(now())
 
   documenti Document[]
 
@@ -288,6 +296,7 @@ model EmailMessage {
   @@index([taskId])
   @@index([receivedAt])
   @@index([threadId])
+  @@index([allegatiStato])
 }
 
 // ---------------------------------------------------------------------------
@@ -387,39 +396,83 @@ model DocumentFolder {
   clientePuoCaricare Boolean          @default(true)
   ordine             Int              @default(0)
   driveFolderId      String?
+  // Cartella gestita dalla piattaforma: "DA_SMISTARE" (al più una per cliente, sempre riservata allo studio).
+  // Le cartelle normali hanno null: in SQLite più null non violano l'unicità.
+  sistema            String?
   createdAt          DateTime         @default(now())
 
   documenti Document[]
+  richieste DocumentRequest[]
 
+  @@unique([clientId, sistema])
   @@index([clientId])
 }
 
 model Document {
-  id           String          @id @default(cuid())
+  id           String           @id @default(cuid())
   clientId     String
-  client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client       Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
   folderId     String?
-  folder       DocumentFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folder       DocumentFolder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
   nome         String
   mimeType     String
   size         Int
   storagePath  String
   uploadedById String?
-  uploadedBy   User?           @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
-  daCliente    Boolean         @default(false)
+  uploadedBy   User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  daCliente    Boolean          @default(false)
   note         String?
   emailId      String?
-  email        EmailMessage?   @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  email        EmailMessage?    @relation(fields: [emailId], references: [id], onDelete: SetNull)
   taskId       String?
-  task         Task?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  task         Task?            @relation(fields: [taskId], references: [id], onDelete: SetNull)
   driveFileId  String? // copia nell'archivio Google Drive
   driveError   String?
-  createdAt    DateTime        @default(now())
+  // allegato di un'email salvato da solo: finché resta in «Da smistare» segue l'associazione dell'email
+  automatico   Boolean          @default(false)
+  // caricato dal cliente in risposta a una richiesta dello studio
+  requestId    String?
+  request      DocumentRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
 
   chatMessages ChatMessage[]
 
   @@index([clientId])
   @@index([folderId])
+  @@index([requestId])
+}
+
+// ---------------------------------------------------------------------------
+// Richieste di documenti dallo studio al cliente (compaiono nell'area clienti finché non vengono chiuse)
+// ---------------------------------------------------------------------------
+model DocumentRequest {
+  id           String          @id @default(cuid())
+  clientId     String
+  client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  titolo       String // che cosa serve: «Estratto conto di novembre»
+  nota         String? // spiegazione per il cliente (la legge il cliente)
+  // cartella in cui finiscono i file caricati dal cliente per questa richiesta
+  folderId     String?
+  folder       DocumentFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  scadenza     DateTime? // entro quando servono
+  // APERTA (il cliente deve caricare) | CONSEGNATA (ha caricato: lo studio controlla) | CHIUSA | ANNULLATA
+  stato        String          @default("APERTA")
+  // attività che aspetta questi documenti: passa ad «Aspettiamo il cliente» e torna allo studio alla consegna
+  taskId       String?
+  task         Task?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+  consegnataAt DateTime?
+  chiusaAt     DateTime?
+  // solleciti al cliente (a mano o automatici dopo la scadenza)
+  solleciti    Int             @default(0)
+  sollecitoAt  DateTime?
+
+  documenti Document[]
+
+  @@index([clientId, stato])
+  @@index([stato, scadenza])
 }
 
 // ---------------------------------------------------------------------------

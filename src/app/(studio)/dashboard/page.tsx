@@ -451,6 +451,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             <ul className="divide-y divide-slate-100">
               <DaSmistare href="/email?vista=da-associare" label="Email da associare a un cliente" n={d.kpi.emailDaAssociare} />
               <DaSmistare href="/chat" label="Chat con messaggi nuovi" n={d.kpi.chatNonLette} />
+              <DaSmistare href="/documenti?vista=da-smistare" label="Documenti arrivati da mettere in cartella" n={d.kpi.documentiDaSmistare} />
+              <DaSmistare href="/documenti/richieste" label="Documenti richiesti: consegne da controllare" n={d.kpi.richiesteConsegnate} />
+              <DaSmistare href="/documenti/richieste" label="Documenti richiesti e non arrivati alla scadenza" n={d.kpi.richiesteScadute} allarme />
               <DaSmistare href="#documenti-clienti" label="Documenti arrivati dai clienti in 7 giorni" n={d.kpi.documentiClienti7g} />
               <DaSmistare href="/attivita?assegnatario=nessuno" label="Attività senza assegnatario" n={d.kpi.senzaAssegnatario} allarme />
               {isAdmin && <DaSmistare href="/team/assenze?stato=RICHIESTA" label="Assenze da approvare" n={d.kpi.assenzeInAttesa} />}

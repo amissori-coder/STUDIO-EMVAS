@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, Files, Folder, Inbox, Upload, type LucideIcon } from "lucide-react";
+import { Clock, FileQuestion, Files, Folder, Inbox, MailOpen, Upload, type LucideIcon } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/guards";
 import { getMaxUploadBytes } from "@/lib/storage";
@@ -11,6 +11,7 @@ import { Pillole, type Pillola } from "@/components/ui/Pillole";
 import { CaricaDocumenti } from "@/modules/documenti/CaricaDocumenti";
 import { ElencoDocumenti } from "@/modules/documenti/ElencoDocumenti";
 import { RicercaDocumenti } from "@/modules/documenti/RicercaDocumenti";
+import { contaRichieste } from "@/modules/richieste/service";
 import {
   DOCUMENTI_PER_PAGINA,
   PERIODI_DOCUMENTO,
@@ -19,6 +20,7 @@ import {
   VISTE_DOCUMENTI,
   clientiConDocumenti,
   documentiDaiClientiRecenti,
+  documentiDaSmistare,
   documentoPerAnteprima,
   elencoDocumenti,
   leggiFiltriDocumenti,
@@ -29,10 +31,11 @@ import {
 
 export const metadata: Metadata = { title: "Documenti" };
 
-const ICONE: Record<VistaDocumenti, LucideIcon> = { recenti: Clock, "dai-clienti": Inbox, miei: Upload, clienti: Folder };
+const ICONE: Record<VistaDocumenti, LucideIcon> = { recenti: Clock, "da-smistare": MailOpen, "dai-clienti": Inbox, miei: Upload, clienti: Folder };
 
 const VUOTE: Record<Exclude<VistaDocumenti, "clienti">, { titolo: string; testo: string }> = {
   recenti: { titolo: "Ancora nessun documento", testo: "I documenti caricati dallo studio e dai clienti compaiono qui, i più recenti in alto." },
+  "da-smistare": { titolo: "Niente da smistare", testo: "Gli allegati delle email dei clienti arrivano qui da soli: da qui li sposti nella cartella giusta." },
   "dai-clienti": { titolo: "Nessun documento dai clienti", testo: "Quando un cliente carica un file dal portale lo trovi qui." },
   miei: { titolo: "Non hai ancora caricato documenti", testo: "Con «Carica» scegli il cliente e trascini i file." },
 };
@@ -45,7 +48,7 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
   const perCliente = f.vista === "clienti";
   const daAprire = (Array.isArray(sp.apri) ? sp.apri[0] : sp.apri) ?? "";
 
-  const [clienti, elenco, cartelle, daiClienti, aperto] = await Promise.all([
+  const [clienti, elenco, cartelle, daiClienti, daSmistare, aperto, richieste] = await Promise.all([
     prisma.client.findMany({
       where: { OR: [{ attivo: true }, ...(f.cliente ? [{ id: f.cliente }] : [])] },
       select: { id: true, denominazione: true },
@@ -54,8 +57,12 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
     perCliente ? null : elencoDocumenti(f, user.id, oggi),
     perCliente ? clientiConDocumenti(f.q, oggi) : null,
     documentiDaiClientiRecenti(oggi),
+    documentiDaSmistare(),
     documentoPerAnteprima(daAprire, user.id, oggi),
+    contaRichieste(oggi),
   ]);
+  // accanto a «Richieste ai clienti»: quello che tocca allo studio (consegne da controllare) e le scadute
+  const richiesteDaGuardare = richieste.consegnate + richieste.scadute;
 
   // Collegamenti: ogni cambio parte dai filtri attuali (cambiare vista o filtro riporta alla prima pagina)
   const parametri: Record<string, string> = {};
@@ -82,7 +89,8 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
     label: VISTE_DOCUMENTI[k],
     // «Per cliente» è un'altra cosa (cartelle, non file): si porta dietro solo le parole cercate
     href: k === "clienti" ? `/documenti?vista=clienti${f.q ? `&q=${encodeURIComponent(f.q)}` : ""}` : href({ vista: k }),
-    n: k === "dai-clienti" ? daiClienti : undefined,
+    n: k === "dai-clienti" ? daiClienti : k === "da-smistare" ? daSmistare : undefined,
+    suggerimento: k === "dai-clienti" ? "Caricati dai clienti negli ultimi sette giorni" : "Allegati della posta da spostare nella cartella giusta",
     attiva: k === f.vista,
     icon: ICONE[k],
   }));
@@ -100,14 +108,16 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
     ? `${conta(cartelle?.length ?? 0, "cliente", "clienti")}: ogni cliente ha la sua cartella`
     : filtrata
       ? `${conta(elenco?.totale ?? 0, "documento trovato", "documenti trovati")}`
-      : `${conta(elenco?.totale ?? 0, "documento", "documenti")} · tutti i file dello studio, i più recenti in alto`;
+      : f.vista === "da-smistare"
+        ? `${conta(elenco?.totale ?? 0, "documento", "documenti")} · allegati arrivati per email, da spostare nella cartella giusta`
+        : `${conta(elenco?.totale ?? 0, "documento", "documenti")} · tutti i file dello studio, i più recenti in alto`;
 
   return (
     <>
       <PageHeader title="Documenti" description={descrizione} actions={<CaricaDocumenti clienti={clienti} clientePredefinito={f.cliente || undefined} maxBytes={getMaxUploadBytes()} tasto="c" />} />
 
       <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-5">
-        <Pillole voci={pillole} etichetta="Viste dei documenti" className="mb-3 lg:hidden" />
+        <Pillole voci={[...pillole, { href: "/documenti/richieste", label: "Richieste ai clienti", n: richiesteDaGuardare || undefined, attiva: false }]} etichetta="Viste dei documenti" className="mb-3 lg:hidden" />
         <nav aria-label="Viste dei documenti" className="hidden lg:block">
           <ul className="space-y-0.5">
             {viste.map((v) => (
@@ -120,7 +130,7 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
                   <v.icon className={cn("h-4 w-4 shrink-0", v.attiva ? "text-white" : "text-slate-500")} strokeWidth={1.75} />
                   <span className="min-w-0 flex-1 truncate">{v.label}</span>
                   {!!v.n && (
-                    <span className={cn("tabular text-xs", v.attiva ? "text-white/80" : "font-semibold text-brand-600")} title="Caricati dai clienti negli ultimi sette giorni">
+                    <span className={cn("tabular text-xs", v.attiva ? "text-white/80" : "font-semibold text-brand-600")} title={v.suggerimento}>
                       {v.n}
                     </span>
                   )}
@@ -128,6 +138,17 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
               </li>
             ))}
           </ul>
+          <div className="mt-2 border-t border-slate-200 pt-2">
+            <Link href="/documenti/richieste" className="flex h-8 items-center gap-2.5 rounded-full px-3 text-[13px] text-slate-700 transition-colors hover:bg-slate-200/70">
+              <FileQuestion className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={1.75} />
+              <span className="min-w-0 flex-1 truncate">Richieste ai clienti</span>
+              {richiesteDaGuardare > 0 && (
+                <span className="tabular text-xs font-semibold text-brand-600" title="Consegne da controllare e richieste scadute">
+                  {richiesteDaGuardare}
+                </span>
+              )}
+            </Link>
+          </div>
         </nav>
 
         <div className="min-w-0 space-y-3">

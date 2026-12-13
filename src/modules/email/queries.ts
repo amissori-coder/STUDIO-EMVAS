@@ -3,8 +3,6 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { SCOPE_SERVIZIO } from "@/lib/google/servizi";
 import { emailVisibile } from "./visibilita";
-import { safeJsonParse } from "@/lib/utils";
-import type { ParsedAttachment } from "@/lib/gmail";
 import { interpretaRicerca, type RicercaEmail } from "./ricerca";
 
 export const EMAIL_PAGE_SIZE = 50;
@@ -190,19 +188,7 @@ export async function listActiveClientsForSelect() {
   });
 }
 
-export function parseAttachments(raw: string | null | undefined): ParsedAttachment[] {
-  const list = safeJsonParse<unknown>(raw, []);
-  if (!Array.isArray(list)) return [];
-  return list
-    .filter((a): a is ParsedAttachment => !!a && typeof a === "object" && typeof (a as ParsedAttachment).attachmentId === "string")
-    .map((a) => ({
-      filename: String(a.filename ?? "allegato"),
-      mimeType: String(a.mimeType ?? "application/octet-stream"),
-      size: Number(a.size ?? 0) || 0,
-      attachmentId: a.attachmentId,
-      ...(typeof a.partId === "string" ? { partId: a.partId } : {}),
-    }));
-}
+export { parseAttachments } from "@/lib/gmail-parse";
 
 export function splitAddresses(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -221,7 +207,10 @@ export async function getEmailDetail(id: string, userId: string) {
       client: { select: { id: true, denominazione: true, referenteId: true } },
       task: { select: { id: true, titolo: true, stato: true, scadenza: true } },
       linkedBy: { select: { nome: true } },
-      documenti: { select: { id: true, nome: true, folderId: true, createdAt: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
+      documenti: {
+        select: { id: true, nome: true, clientId: true, folderId: true, createdAt: true, folder: { select: { nome: true, sistema: true } } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      },
     },
   });
 }

@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileQuestion, FolderOpen, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileQuestion, FileText, FolderOpen, X } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
 import { FileIcon } from "./FileIcon";
 import { extensionOf, isInlineMime, safeMimeType } from "./shared";
@@ -22,6 +22,29 @@ export interface FileInAnteprima {
 const TESTO_MAX = 300_000;
 
 type Tipo = "pdf" | "immagine" | "testo" | "nessuna";
+
+const TOCCO = "(pointer: coarse)";
+
+/**
+ * Telefono o tablet (si usa col dito). Lì un PDF dentro la pagina non si legge: su iPhone se ne vede
+ * solo il primo foglio, su Android viene scaricato. Meglio aprirlo nel lettore del dispositivo.
+ */
+export function useTocco() {
+  return useSyncExternalStore(
+    (avvisa) => {
+      const m = window.matchMedia(TOCCO);
+      m.addEventListener("change", avvisa);
+      return () => m.removeEventListener("change", avvisa);
+    },
+    () => window.matchMedia(TOCCO).matches,
+    () => false,
+  );
+}
+
+/** Vero se, cliccando il nome di questo file, conviene aprirlo direttamente invece dell'anteprima. */
+export function siApreFuori(f: { nome: string; mimeType: string }) {
+  return safeMimeType(f.mimeType) === "application/pdf" && typeof window !== "undefined" && window.matchMedia(TOCCO).matches;
+}
 
 function tipoDi(f: FileInAnteprima): Tipo {
   const mime = safeMimeType(f.mimeType);
@@ -83,6 +106,7 @@ export function AnteprimaDocumento({
     if (!aperta && el.open) el.close();
   }, [aperta]);
 
+  const tocco = useTocco();
   const tipo = file ? tipoDi(file) : "nessuna";
   const href = file ? `/api/documenti/${file.id}` : "";
 
@@ -142,7 +166,16 @@ export function AnteprimaDocumento({
               </button>
             )}
 
-            {tipo === "pdf" && <iframe key={file.id} src={href} title={file.nome} className="h-full w-full max-w-5xl rounded-md bg-white" />}
+            {tipo === "pdf" && !tocco && <iframe key={file.id} src={href} title={file.nome} className="h-full w-full max-w-5xl rounded-md bg-white" />}
+            {tipo === "pdf" && tocco && (
+              <div className="max-w-sm rounded-xl bg-white/10 px-6 py-7 text-center">
+                <FileText className="mx-auto h-8 w-8 text-white/70" strokeWidth={1.5} />
+                <p className="mt-3 text-sm font-medium">Su telefono e tablet il PDF si apre nel lettore del dispositivo</p>
+                <a href={href} target="_blank" rel="noopener" className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-medium text-slate-900 hover:bg-slate-100">
+                  <ExternalLink className="h-4 w-4" /> Apri il PDF
+                </a>
+              </div>
+            )}
             {tipo === "immagine" && (
               // il file arriva dall'archivio protetto dello studio: niente ottimizzazione di next/image
               // eslint-disable-next-line @next/next/no-img-element

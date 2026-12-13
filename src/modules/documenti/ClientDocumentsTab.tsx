@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { linkCartellaDrive } from "@/lib/google/drive";
 import { conta } from "@/lib/utils";
 import { getMaxUploadBytes } from "@/lib/storage";
+import { RichiesteCliente } from "@/modules/richieste/RichiesteCliente";
 import { DocumentsManager } from "./DocumentsManager";
 import { getClientDocuments, getFolderList } from "./service";
 
@@ -17,7 +18,7 @@ export async function ClientDocumentsTab({ clientId, user }: { clientId: string;
   const [folders, documents, drive] = await Promise.all([
     getFolderList(clientId),
     getClientDocuments(clientId, { limit: LIMITE_DOCUMENTI }),
-    prisma.client.findUnique({ where: { id: clientId }, select: { driveFolderId: true, _count: { select: { documenti: { where: { driveFileId: { not: null } } } } } } }),
+    prisma.client.findUnique({ where: { id: clientId }, select: { driveFolderId: true, attivo: true, _count: { select: { documenti: { where: { driveFileId: { not: null } } } } } } }),
   ]);
   return (
     <>
@@ -37,6 +38,7 @@ export async function ClientDocumentsTab({ clientId, user }: { clientId: string;
           </a>
         </div>
       )}
+      <RichiesteCliente clientId={clientId} attivo={drive?.attivo ?? false} />
       <DocumentsManager
         clientId={clientId}
         currentUserId={user.id}

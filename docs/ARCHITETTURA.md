@@ -87,6 +87,13 @@ src/lib/
   gmail-parse.ts       parsing puro dei messaggi Gmail (parseAddress, parseGmailMessage, sanitizeEmailHtml) - testabile
   gmail.ts             (ri-esporta gmail-parse) syncGoogleAccount(accountId), syncAllGoogleAccounts(), fetchGmailAttachment(accountId, gmailId, attachmentId),
                        findClientByEmails(addresses), sanitizeEmailHtml(html), gmailWebUrl(googleEmail, gmailId), parseAddress
+  allegati-filtro.ts   (puro) quali allegati non si salvano da soli (motivoEsclusione: firme, loghi, file tecnici, troppo
+                       grandi) e daSalvareAncora (niente doppioni); nomi e stati: DA_SMISTARE, ALLEGATI
+  allegati-posta.ts    salvataggio automatico degli allegati: cartellaDaSmistare(clientId), archiviaAllegati(emailId),
+                       ritiraAllegati, allegatiDopoAssociazione(emailId, {da, a}, autore), archiviaAllegatiInSospeso
+  richieste-stato.ts   (puro) stati delle richieste di documenti e regole dei solleciti (daSollecitareDaSola, sollecitabileAMano)
+  richieste.ts         richieste di documenti, la parte usata da API e job: avvisaCliente (con l'esito vero: persone ed
+                       email), fraseAvviso, consegnaRichiesta (chiamata dal caricamento), sollecitaRichiesteScadute
   notifications.ts     notify({userId,tipo,titolo,corpo?,link?,push?,email?}), notifyMany(ids, …), notifyAdmins(…, excludeUserId?),
                        sendPushToUser, countUnreadNotifications, isPushConfigured, appUrl
   mailer.ts            sendEmail({to,subject,text,html?}), isMailerConfigured
@@ -99,7 +106,8 @@ src/lib/
                             (segnaposto {anno} {annoPrec} {annoPrec2}); idx stabile: mese per le mensili, mese*100+giorno per le voci fisse
   adempimenti/engine.ts     (ri-esporta regole) anteprimaPianificazione(clientId, anno),
                             pianificaAnno({clientId, anno, createdById, templateIds?, assigneeId?, saltaPassate?})
-  cron/jobs.ts         jobPromemoriaScadenze, jobAllertaAssenze (deduplicata: stessa allerta non ripetuta), jobSincronizzaGmail, eseguiJobGiornalieri
+  cron/jobs.ts         jobPromemoriaScadenze, jobAllertaAssenze (deduplicata: stessa allerta non ripetuta), jobSincronizzaGmail,
+                       eseguiJobGiornalieri (anche i solleciti delle richieste di documenti scadute)
   cron/auth.ts         authorizeCron(request, job): Bearer CRON_SECRET (solo header) oppure sessione admin solo su POST
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
@@ -140,8 +148,14 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
                  ProssimiAppuntamenti (scheda cliente), actions (attiva/disattiva servizi, sincronizza, archivio, appuntamento, invio)
   documenti/     ClientDocumentsTab (lato studio), DocumentsManager, UploadDropzone, FolderFormModal, DocumentRow, service (albero cartelle), actions;
                  archivio di tutto lo studio (pagina /documenti): elenco.ts (viste, filtri, righe), ElencoDocumenti,
-                 RicercaDocumenti, CaricaDocumenti, Anteprima (PDF, immagini e testi a tutto schermo, anche nella scheda cliente)
-  portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti
+                 RicercaDocumenti, CaricaDocumenti, Anteprima (PDF, immagini e testi a tutto schermo, anche nella scheda
+                 cliente e nel portale; su telefono i PDF si aprono fuori: useTocco, siApreFuori),
+                 SpostaDocumento («Sposta in…»: le cartelle del cliente, con scritto chi le vede)
+  richieste/     richieste di documenti al cliente: service (elenchi per scheda cliente, pagina di tutte le richieste e
+                 portale), actions (crea, sollecita, chiudi, «manca ancora…», annulla, ripristina), RichiesteCliente
+                 (card nella sezione Documenti della scheda), ChiediDocumento (modulo), ElencoRichieste (righe e azioni)
+  portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti; PortalRichieste
+                 («Lo studio ti chiede», con il caricamento dentro ogni richiesta), PortalDocumentList (con anteprima)
 src/app/(auth)/login   login (password + Google)
 src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
@@ -152,7 +166,8 @@ src/app/api/...        route handler:
   notifiche, notifiche/unread, notifiche/[id]/apri              elenco/contatore/apertura notifiche (solo proprie)
   chat/[clientId]/messages                                      polling e invio messaggi (staff)
   email/tasks                                                   attività aperte di un cliente per il form di associazione (staff)
-  documenti/upload, documenti/[id]                              caricamento (multipart) e download/eliminazione con controllo accessi
+  documenti/upload, documenti/[id]                              caricamento (multipart; con `requestId` risponde a una richiesta
+                                                                dello studio) e download/eliminazione con controllo accessi
   nav/contatori                                                 contatori della barra laterale (staff)
   cerca                                                         ricerca globale: clienti, attività, documenti, email visibili (staff)
   health                                                        stato del server
@@ -169,7 +184,8 @@ server async con firma `({ clientId, user }: { clientId: string; user: CurrentUs
 Link canonici: `/clienti/[id]`, `/clienti/[id]?tab=attivita|email|chat|documenti`, `/attivita/[id]`, `/attivita/nuova?cliente=&titolo=`,
 `/attivita/nuova?email=<id>` (attività da un'email, che le resta collegata), `/email?vista=&q=` , `/email/[id]`,
 `/scadenzario?vista=giorno|settimana|mese|programma&giorno=yyyy-MM-dd` (`mese=yyyy-MM` per il mese),
-`/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]`, `/notifiche`, `/impostazioni`,
+`/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file),
+`/documenti?vista=da-smistare`, `/documenti/richieste` (tutte le richieste di documenti aperte), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]`, `/notifiche`, `/impostazioni`,
 `/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`.
 Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, `/attivita?assegnatario=…&stato=aperte`).
 
@@ -220,16 +236,32 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
   - *Documenti*: l'archivio non sposta nulla, un documento resta del suo cliente e nella sua cartella. L'anteprima mostra
     solo ciò che `/api/documenti/[id]` serve in linea (PDF, immagini raster); i testi si leggono con `fetch` e si
     scrivono come testo, mai come HTML.
+  - *Allegati salvati da soli*: `EmailMessage.allegatiStato` (null = niente da fare, `DA_SALVARE`, `SALVATI`, `ERRORE`
+    dopo tre tentativi). L'importazione segna `DA_SALVARE` solo la posta nuova in arrivo con allegati; `archiviaAllegati`
+    lavora solo se l'email ha un cliente, sotto il lucchetto `allegati`, e crea documenti `automatico: true` (senza
+    autore) nella cartella di sistema `DocumentFolder.sistema = "DA_SMISTARE"` (una per cliente, mai visibile al
+    cliente, non modificabile). Ogni punto che cambia il cliente di un'email deve chiamare
+    `allegatiDopoAssociazione(emailId, { da, a }, autore)`: ritira gli allegati non ancora smistati del vecchio
+    cliente e salva per il nuovo. Che cosa si salva lo decide `motivoEsclusione` (puro, con i suoi test).
+  - *Richieste di documenti* (`DocumentRequest`): `APERTA` → `CONSEGNATA` (il cliente ha caricato) → `CHIUSA`, oppure
+    `ANNULLATA`; `consegnataAt` è valorizzato solo se c'è una consegna dall'ultima apertura (serve al ripristino). La
+    scadenza si salva a **fine giornata**. Il caricamento con `requestId` decide da sé la cartella (quella della
+    richiesta, altrimenti «Da smistare») e vale come permesso: non passa dai controlli sulle cartelle. L'attività
+    collegata segue la richiesta (`attesa` CLIENTE ↔ STUDIO), ma non torna allo studio finché un'altra sua richiesta è
+    aperta. Il portale non ha la campanella: il cliente è raggiunto solo dall'email (se SMTP è configurato), quindi
+    ogni azione restituisce `fraseAvviso(esito)` e l'interfaccia la mostra com'è, senza promettere avvisi non partiti.
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).
 - Ogni mutazione rilevante registra un `audit(...)` con l'autore (`userId`): solo i tentativi di accesso
-  (`AZIONI_SENZA_AUTORE`) si registrano senza. Ogni nuova `azione` va aggiunta con la sua etichetta
+  (`AZIONI_SENZA_AUTORE`) e le operazioni che la piattaforma fa da sola (`AZIONI_AUTOMATICHE`: allegati salvati
+  dall'importazione, solleciti automatici) si registrano senza. Ogni nuova `azione` va aggiunta con la sua etichetta
   italiana in `src/modules/registro/etichette.ts` (il test `tests/unit/registro.test.ts` lo verifica
   leggendo il codice). Gli amministratori consultano il registro in `/registro`.
 - Notifiche: alla creazione/assegnazione di un'attività notifica l'assegnatario (`ATTIVITA_ASSEGNATA`);
   nuovo messaggio chat → referente cliente + utenti menzionati (`@Nome`); documento caricato dal cliente → referente;
-  richiesta assenza → admin; esito assenza → richiedente.
+  risposta a una richiesta di documenti → chi l'ha fatta e il referente (`RICHIESTA_DOCUMENTI`, al posto dell'avviso
+  generico di caricamento); richiesta assenza → admin; esito assenza → richiedente.
 - Non modificare `prisma/schema.prisma` senza coordinamento: se serve un campo, segnalalo. Ogni modifica
   dello schema richiede una migrazione (`npm run db:migrate:nuova -- --name <descrizione>`) committata
   insieme al codice: lo schema non si applica più con db push.
@@ -275,6 +307,8 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # smoke test Playwright (serve
 # Integrazione Google contro un server finto locale (nessun account Google necessario):
 PORTA=4010 npm run google:finto                  # in un terminale
 # la piattaforma va avviata con GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto GOOGLE_API_BASE=http://127.0.0.1:4010
+# il server finto ha anche una casella di posta: POST /__posta { da, oggetto, testo, allegati: [{ nome, tipo, base64 }] }
+# consegna un'email che la sincronizzazione successiva importa (serve a provare gli allegati salvati da soli)
 BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e2e:google
 ```
 

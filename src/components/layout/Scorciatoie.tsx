@@ -78,6 +78,7 @@ const GUIDA: { titolo: string; voci: [tasti: string, cosa: string][] }[] = [
       ["o oppure Invio", "Apri l'anteprima del file"],
       ["← / →", "File precedente / successivo (nell'anteprima)"],
       ["Esc", "Chiudi l'anteprima"],
+      ["v", "Sposta la riga in un'altra cartella"],
     ],
   },
   {

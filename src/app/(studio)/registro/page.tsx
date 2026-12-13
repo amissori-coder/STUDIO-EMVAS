@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { History, KeyRound, Terminal, UserX } from "lucide-react";
+import { History, KeyRound, Terminal, UserX, Cog } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/guards";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
@@ -163,6 +163,11 @@ export default async function RegistroPage(props: PageProps<"/registro">) {
                       <>
                         <Terminal className="h-4 w-4 shrink-0 text-slate-400" />
                         <span className="text-sm italic text-slate-500">Dal server</span>
+                      </>
+                    ) : r.autore.tipo === "automatico" ? (
+                      <>
+                        <Cog className="h-4 w-4 shrink-0 text-slate-400" />
+                        <span className="text-sm italic text-slate-500">In automatico</span>
                       </>
                     ) : (
                       <>

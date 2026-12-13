@@ -6,6 +6,9 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PortalDocumentList } from "@/modules/portale/PortalDocumentList";
 import { PortalFolderCard } from "@/modules/portale/PortalFolderCard";
+import { PortalRichieste } from "@/modules/portale/PortalRichieste";
+import { richiestePerPortale } from "@/modules/richieste/service";
+import { getMaxUploadBytes } from "@/lib/storage";
 import { getPortalClients, getPortalFolderTree, getPortalRecentDocuments, resolvePortalClient, type PortalFolder } from "@/modules/portale/service";
 
 export const metadata: Metadata = { title: "Area clienti" };
@@ -47,6 +50,7 @@ export default async function PortalePage(props: PageProps<"/portale">) {
 
   const [folders, recenti] = await Promise.all([getPortalFolderTree(client.id), getPortalRecentDocuments(user, client.id, 8)]);
   const nomi = folderNameMap(folders);
+  const richieste = await richiestePerPortale(client.id, user.id, new Set(nomi.keys()));
 
   return (
     <div className="space-y-6">
@@ -60,8 +64,12 @@ export default async function PortalePage(props: PageProps<"/portale">) {
         )}
       </div>
 
+      <PortalRichieste clientId={client.id} richieste={richieste} maxBytes={getMaxUploadBytes()} />
+
       <Alert kind="info" title="Come funziona">
-        Carica qui i documenti richiesti dallo studio: apri la cartella giusta, tocca «Scegli file» (oppure «Scatta una foto» dal telefono) e conferma.
+        {richieste.length > 0
+          ? "Quando lo studio ti chiede un documento lo trovi qui sopra: tocca «Scegli file» (oppure «Scatta una foto» dal telefono) e conferma. Per mandare altro, apri la cartella giusta qui sotto."
+          : "Carica qui i documenti per lo studio: apri la cartella giusta, tocca «Scegli file» (oppure «Scatta una foto» dal telefono) e conferma. Quando lo studio ti chiede un documento preciso, la richiesta compare in cima a questa pagina."}{" "}
         Lo studio riceve subito un avviso per ogni caricamento.
       </Alert>
 
@@ -96,7 +104,7 @@ export default async function PortalePage(props: PageProps<"/portale">) {
             </p>
           </CardBody>
         ) : (
-          <PortalDocumentList documents={recenti} currentUserId={user.id} folderNames={nomi} />
+          <PortalDocumentList documents={recenti} currentUserId={user.id} folderNames={Object.fromEntries(nomi)} />
         )}
       </Card>
     </div>

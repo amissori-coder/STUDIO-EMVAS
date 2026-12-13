@@ -14,6 +14,10 @@ interface Stato {
   calendari: Record<string, Json>;
   eventi: Record<string, Json & { id: string; calendario: string }>;
   inviate: { id: string; threadId: string; mime: string }[];
+  /** posta in arrivo consegnata dal test con /__posta: messaggi nel formato di Gmail, con gli allegati a parte */
+  posta: { storia: number; messaggio: Json & { id: string } }[];
+  allegati: Record<string, string>; // attachmentId -> contenuto in base64url
+  storia: number;
   file: Record<string, Json & { id: string }>;
   caricamenti: Record<string, Json>;
   permessi: Json[];
@@ -23,7 +27,7 @@ interface Stato {
   /** permessi che il finto utente deseleziona nella schermata di consenso */
   nega: string[];
 }
-const nuovoStato = (): Stato => ({ email: process.env.FINTO_EMAIL ?? "studio@finto.test", token: {}, calendari: {}, eventi: {}, inviate: [], file: {}, caricamenti: {}, permessi: [], gruppi: {}, contatti: {}, chiamate: [], nega: [] });
+const nuovoStato = (): Stato => ({ email: process.env.FINTO_EMAIL ?? "studio@finto.test", token: {}, calendari: {}, eventi: {}, inviate: [], posta: [], allegati: {}, storia: 1, file: {}, caricamenti: {}, permessi: [], gruppi: {}, contatti: {}, chiamate: [], nega: [] });
 let stato = nuovoStato();
 let n = 0;
 const id = (p: string) => `${p}${++n}`;
@@ -59,6 +63,46 @@ const server = http.createServer(async (req, res) => {
     if (p === "/__nega") {
       stato.nega = (url.searchParams.get("valore") ?? "").split(" ").filter(Boolean);
       return rispondi(200, { nega: stato.nega });
+    }
+    if (p === "/__posta") {
+      // consegna un'email nella casella finta: { da, a?, cc?, oggetto, testo?, etichette?, allegati?: [{ nome, tipo, base64?, testo?, inline? }] }
+      const b = json();
+      const idMsg = id("msg");
+      const allegati = ((b.allegati as Json[] | undefined) ?? []).map((a, i) => {
+        const idAll = id("att");
+        const contenuto = a.base64 ? Buffer.from(String(a.base64), "base64") : Buffer.from(String(a.testo ?? "contenuto di prova"), "utf8");
+        stato.allegati[idAll] = contenuto.toString("base64url");
+        return {
+          partId: String(i + 1),
+          mimeType: String(a.tipo ?? "application/octet-stream"),
+          filename: String(a.nome),
+          headers: a.inline ? [{ name: "Content-ID", value: `<img${i}@finto.test>` }, { name: "Content-Disposition", value: `inline; filename="${String(a.nome)}"` }] : [{ name: "Content-Disposition", value: `attachment; filename="${String(a.nome)}"` }],
+          body: { attachmentId: idAll, size: Number(a.dimensione ?? contenuto.length) },
+        };
+      });
+      stato.storia += 1;
+      stato.posta.push({
+        storia: stato.storia,
+        messaggio: {
+          id: idMsg,
+          threadId: (b.conversazione as string) ?? id("thr"),
+          labelIds: (b.etichette as string[] | undefined) ?? ["INBOX", "UNREAD"],
+          snippet: String(b.testo ?? "").slice(0, 100),
+          internalDate: String(Date.now()),
+          payload: {
+            mimeType: "multipart/mixed",
+            headers: [
+              { name: "From", value: String(b.da) },
+              { name: "To", value: String(b.a ?? stato.email) },
+              ...(b.cc ? [{ name: "Cc", value: String(b.cc) }] : []),
+              { name: "Subject", value: String(b.oggetto ?? "(senza oggetto)") },
+              { name: "Message-ID", value: `<${idMsg}@finto.test>` },
+            ],
+            parts: [{ partId: "0", mimeType: "text/plain", body: { data: Buffer.from(String(b.testo ?? ""), "utf8").toString("base64url") } }, ...allegati],
+          },
+        },
+      });
+      return rispondi(200, { id: idMsg });
     }
     if (p === "/__email") {
       stato.email = url.searchParams.get("valore") ?? stato.email;
@@ -160,10 +204,23 @@ const server = http.createServer(async (req, res) => {
         return rispondi(200, { id: m.id, threadId: m.threadId, labelIds: ["SENT"] });
       }
       if (!serve("https://www.googleapis.com/auth/gmail.readonly")) return errore(403, "Permesso di lettura mancante");
-      if (resto === "profile") return rispondi(200, { emailAddress: stato.email, historyId: "1" });
-      if (resto === "messages") return rispondi(200, { messages: [], resultSizeEstimate: 0 });
-      if (resto === "history") return rispondi(200, { history: [], historyId: "1" });
-      if (resto.startsWith("messages/")) return rispondi(200, { id: resto.slice(9), payload: { headers: [{ name: "Message-ID", value: "<originale@finto.test>" }] } });
+      if (resto === "profile") return rispondi(200, { emailAddress: stato.email, historyId: String(stato.storia) });
+      if (resto === "messages") return rispondi(200, { messages: stato.posta.map((m) => ({ id: m.messaggio.id, threadId: m.messaggio.threadId })), resultSizeEstimate: stato.posta.length });
+      if (resto === "history") {
+        const da = Number(url.searchParams.get("startHistoryId") ?? 0);
+        const nuovi = stato.posta.filter((m) => m.storia > da);
+        return rispondi(200, { history: nuovi.map((m) => ({ id: String(m.storia), messagesAdded: [{ message: { id: m.messaggio.id, threadId: m.messaggio.threadId } }] })), historyId: String(stato.storia) });
+      }
+      const allegato = /^messages\/([^/]+)\/attachments\/(.+)$/.exec(resto);
+      if (allegato) {
+        const dato = stato.allegati[allegato[2]];
+        return dato ? rispondi(200, { data: dato, size: Buffer.from(dato, "base64url").length }) : errore(404, "Allegato non trovato");
+      }
+      if (resto.startsWith("messages/")) {
+        const consegnato = stato.posta.find((m) => m.messaggio.id === resto.slice(9));
+        if (consegnato) return rispondi(200, consegnato.messaggio);
+        return rispondi(200, { id: resto.slice(9), payload: { headers: [{ name: "Message-ID", value: "<originale@finto.test>" }] } });
+      }
       return errore(404, "Non trovato");
     }
 

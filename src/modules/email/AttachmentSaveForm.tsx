@@ -1,6 +1,8 @@
 "use client";
 import { useActionState } from "react";
+import Link from "next/link";
 import { FileDown, FileText, CheckCircle2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Select } from "@/components/ui/Input";
 import { formatBytes } from "@/lib/utils";
@@ -13,6 +15,13 @@ export interface AttachmentInfo {
   attachmentId: string;
 }
 
+/** Che ne è stato dell'allegato: già tra i documenti (con il collegamento), escluso dal salvataggio automatico, in arrivo. */
+export interface NotaAllegato {
+  testo: string;
+  href?: string;
+  tono: "ok" | "info" | "errore";
+}
+
 export function AttachmentSaveForm({
   emailId,
   attachment,
@@ -20,6 +29,7 @@ export function AttachmentSaveForm({
   defaultFolderId,
   enabled,
   alreadySaved,
+  nota,
 }: {
   emailId: string;
   attachment: AttachmentInfo;
@@ -27,6 +37,7 @@ export function AttachmentSaveForm({
   defaultFolderId: string | null;
   enabled: boolean;
   alreadySaved: boolean;
+  nota?: NotaAllegato | null;
 }) {
   const [state, action] = useActionState<ActionResult, FormData>(saveAttachmentAction, {});
   const saved = alreadySaved || !!state.ok;
@@ -41,12 +52,24 @@ export function AttachmentSaveForm({
           </p>
           <p className="text-xs text-slate-500">
             {formatBytes(attachment.size)} · {attachment.mimeType}
-            {saved && (
+            {saved && !nota && (
               <span className="ml-2 inline-flex items-center gap-1 text-green-700">
                 <CheckCircle2 className="h-3.5 w-3.5" /> salvato nei documenti
               </span>
             )}
           </p>
+          {nota && (
+            <p className={cn("mt-0.5 flex items-center gap-1 text-xs", nota.tono === "ok" ? "text-green-700" : nota.tono === "errore" ? "text-red-700" : "text-slate-500")}>
+              {nota.tono === "ok" && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+              {nota.href ? (
+                <Link href={nota.href} className="hover:underline" title="Apri il documento">
+                  {nota.testo}
+                </Link>
+              ) : (
+                nota.testo
+              )}
+            </p>
+          )}
           {state.error && <p className="mt-1 text-xs text-red-600">{state.error}</p>}
         </div>
       </div>

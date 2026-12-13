@@ -29,6 +29,7 @@ export function toDocumentDto(d: DocumentWithRefs): DocumentDto {
     createdAt: d.createdAt.toISOString(),
     createdAtLabel: formatDateTime(d.createdAt),
     uploadedBy: d.uploadedBy ? { id: d.uploadedBy.id, nome: d.uploadedBy.nome } : null,
+    automatico: d.automatico,
     email: d.email ? { id: d.email.id, subject: d.email.subject } : null,
     task: d.task ? { id: d.task.id, titolo: d.task.titolo } : null,
   };
@@ -51,6 +52,7 @@ export async function getFolderList(clientId: string): Promise<FolderDto[]> {
     clientePuoCaricare: f.clientePuoCaricare,
     ordine: f.ordine,
     count: f._count.documenti,
+    sistema: f.sistema,
   }));
 }
 

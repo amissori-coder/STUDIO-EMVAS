@@ -1,5 +1,5 @@
 // Parsing puro dei messaggi Gmail (nessun accesso al DB): utilizzabile anche nei test.
-import { normalizeEmail } from "@/lib/utils";
+import { normalizeEmail, safeJsonParse } from "@/lib/utils";
 import { sanitizeHtml } from "@/lib/html-sanitize";
 
 // ---- Tipi minimi della Gmail API ----
@@ -37,6 +37,24 @@ export interface ParsedAttachment {
   attachmentId: string;
   /** Id della parte MIME (stabile per il messaggio), utile per ritrovare l'allegato. */
   partId?: string;
+  /** Incorporato nel testo dell'email (ha un Content-ID e non è dichiarato «attachment»): di solito un logo. */
+  inline?: boolean;
+}
+
+/** Gli allegati di un'email così come sono stati salvati al momento dell'importazione (JSON nella riga). */
+export function parseAttachments(raw: string | null | undefined): ParsedAttachment[] {
+  const list = safeJsonParse<unknown>(raw, []);
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((a): a is ParsedAttachment => !!a && typeof a === "object" && typeof (a as ParsedAttachment).attachmentId === "string")
+    .map((a) => ({
+      filename: String(a.filename ?? "allegato"),
+      mimeType: String(a.mimeType ?? "application/octet-stream"),
+      size: Number(a.size ?? 0) || 0,
+      attachmentId: a.attachmentId,
+      ...(typeof a.partId === "string" ? { partId: a.partId } : {}),
+      ...(a.inline === true ? { inline: true } : {}),
+    }));
 }
 
 export function decodeBase64Url(data: string) {
@@ -89,12 +107,14 @@ function walkParts(part: GmailPart | undefined, acc: { text: string[]; html: str
   if (!part) return;
   const mime = part.mimeType ?? "";
   if (part.filename && part.body?.attachmentId) {
+    const incorporato = !!header(part.headers, "Content-ID") && !/^\s*attachment/i.test(header(part.headers, "Content-Disposition"));
     acc.attachments.push({
       filename: part.filename,
       mimeType: mime || "application/octet-stream",
       size: part.body.size ?? 0,
       attachmentId: part.body.attachmentId,
       ...(part.partId ? { partId: part.partId } : {}),
+      ...(incorporato ? { inline: true } : {}),
     });
   } else if (mime === "text/plain" && part.body?.data) {
     acc.text.push(decodeBase64Url(part.body.data).toString("utf8"));

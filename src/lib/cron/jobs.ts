@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { notify, notifyAdmins, notifyMany } from "@/lib/notifications";
 import { syncAllGoogleAccounts } from "@/lib/gmail";
+import { sollecitaRichiesteScadute } from "@/lib/richieste";
 import { sincronizzaWorkspace } from "@/lib/google/periodico";
 import { RUOLI_STAFF, STATI_TASK_APERTI } from "@/lib/constants";
 import { addDays, daysUntil, endOfDayLocal, formatDate, startOfDayLocal } from "@/lib/utils";
@@ -143,7 +144,9 @@ export async function jobSincronizzaGmail() {
 export async function eseguiJobGiornalieri() {
   const promemoria = await jobPromemoriaScadenze().catch((e) => ({ error: String(e) }));
   const assenze = await jobAllertaAssenze().catch((e) => ({ error: String(e) }));
-  return { promemoria, assenze, eseguitoAlle: new Date().toISOString() };
+  // solleciti ai clienti per i documenti richiesti e non arrivati entro la scadenza
+  const richieste = await sollecitaRichiesteScadute().catch((e) => ({ error: String(e) }));
+  return { promemoria, assenze, richieste, eseguitoAlle: new Date().toISOString() };
 }
 
 /** Job giornalieri passando dal registro delle esecuzioni (con lucchetto): è la via da usare sempre. */

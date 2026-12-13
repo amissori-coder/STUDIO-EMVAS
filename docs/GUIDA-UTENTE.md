@@ -32,7 +32,8 @@ configurazione tecnica vedi il [README](../README.md).
     completato un'attività): basta premerlo per rimettere tutto com'era;
   - i **tasti rapidi** sono quelli di Google. Premi `?` per vederli tutti. I più usati: `/` cerca, `c` crea (un'attività;
     in Posta scrive un'email; in Documenti carica), `j` e `k` scorrono le righe, `o` o Invio apre, `x` seleziona,
-    `g` poi una lettera cambia sezione (`g` `i` Posta, `g` `a` Attività, `g` `s` Scadenzario, `g` `d` Documenti).
+    `g` poi una lettera cambia sezione (`g` `i` Posta, `g` `a` Attività, `g` `s` Scadenzario, `g` `d` Documenti);
+    in Documenti `v` sposta il file della riga in un'altra cartella.
     Lo stesso elenco si apre dall'icona della tastiera in alto.
 - La **Home** si legge dall'alto:
   - **Il punto di oggi**: poche frasi con i numeri del giorno (attività scadute, in scadenza, colleghi assenti con
@@ -42,7 +43,8 @@ configurazione tecnica vedi il [README](../README.md).
   - **In arrivo**: l'arretrato (*Indietro*) e i prossimi sette giorni di tutto lo studio, giorno per giorno; il pallino
     pieno segna le attività tue. Toccando il giorno si apre l'elenco di quel giorno.
   - Sotto: le tue attività, le ultime email e gli ultimi documenti dei clienti; a destra **Da smistare** (email da
-    associare, chat nuove, documenti arrivati, attività senza assegnatario), l'agenda Google e le assenze.
+    associare, chat nuove, documenti da mettere in cartella, richieste di documenti da controllare o scadute, attività
+    senza assegnatario), l'agenda Google e le assenze.
 
 ## 3. Clienti
 
@@ -106,6 +108,15 @@ configurazione tecnica vedi il [README](../README.md).
    notifica.
 3. Per gli altri: apri il messaggio e usa *Associa a cliente* (e, se vuoi, a un'attività). Da un'email puoi anche
    *Creare un'attività* già compilata e *Salvare gli allegati* nella cartella documenti del cliente.
+   - Gli **allegati si salvano da soli**: quando arriva un'email di un cliente, i suoi allegati finiscono tra i
+     documenti del cliente, nella cartella **Da smistare**, che vede solo lo studio. Da lì li sposti nella cartella
+     giusta (vedi *Documenti*). Succede lo stesso quando associ a mano un'email a un cliente; se poi togli
+     l'associazione, gli allegati ancora in «Da smistare» vengono tolti, quelli che avevi già messo in cartella restano.
+   - Non vengono salvati i loghi delle firme, le immagini minuscole e i file tecnici (firme digitali `smime.p7s`,
+     inviti di calendario, ricevute della PEC `daticert.xml`): nella pagina dell'email, accanto a ogni allegato, è
+     scritto se è stato salvato e dove, oppure perché no. La posta inviata, e quella che era già nella casella
+     quando l'hai collegata ed era già associata a un cliente, non salvano nulla da sole (non si riversa un mese di
+     allegati tra i documenti): lì resta il pulsante *Salva tra i documenti*.
 4. *Archivia* le email che non richiedono azione. *Apri in Gmail* porta al messaggio originale.
    La Posta si usa **come Gmail**:
    - a sinistra le viste: *Posta in arrivo* (con quante sono da leggere), *Da associare*, *Speciali*, *Inviate*,
@@ -143,8 +154,13 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 ## 6 bis. Documenti
 
 - **Documenti** è l'archivio di tutti i file dello studio, e si usa come Drive. Le viste a sinistra: *Recenti*,
-  *Dai clienti* (con quanti ne sono arrivati negli ultimi sette giorni), *Caricati da me* e *Per cliente*, dove ogni
-  cliente è una cartella.
+  *Da smistare*, *Dai clienti* (con quanti ne sono arrivati negli ultimi sette giorni), *Caricati da me* e
+  *Per cliente*, dove ogni cliente è una cartella.
+- **Da smistare** raccoglie i file arrivati da soli e non ancora messi in cartella: gli allegati delle email dei
+  clienti e le risposte alle richieste senza una cartella d'arrivo. Su ogni riga c'è *Sposta in…* (tasto `v`): si apre
+  l'elenco delle cartelle del cliente e accanto a ciascuna è scritto se **la vede il cliente** o se è **solo studio**,
+  perché spostare un file in una cartella visibile vuol dire mostrarglielo. Dopo lo spostamento compare l'avviso con
+  *Annulla*. Il numero accanto alla vista (e la riga in Home) dice quanti ne restano.
 - **Cerca** per nome del file, cliente, cartella o nota; filtra per tipo (*PDF*, *Immagini*, *Fogli di calcolo*,
   *Testi*, *Altro*), per periodo e per cliente.
 - Un clic sul nome apre l'**anteprima** a tutto schermo senza scaricare nulla: PDF, immagini e file di testo (anche
@@ -154,6 +170,26 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 - **Carica** (tasto `c`): scegli il cliente e la cartella, poi trascini i file. Un documento sta sempre nella cartella
   di un cliente; cartelle, spostamenti e note si gestiscono dalla scheda del cliente, sezione *Documenti*.
 - Anche la ricerca in alto trova i documenti: scegliendone uno si apre direttamente la sua anteprima.
+
+### Chiedere un documento a un cliente
+
+- Dalla scheda del cliente, sezione *Documenti*, in alto c'è **Richieste al cliente** con il pulsante
+  *Chiedi un documento*: scrivi che cosa serve, se vuoi i dettagli e la data entro cui serve, scegli dove devono
+  arrivare i file (una cartella in cui il cliente può caricare, oppure «Da smistare») e, se la richiesta serve a
+  un'attività, quale. Il cliente la trova **in cima al portale** e carica lì i file, senza dover scegliere una cartella.
+- Dopo l'invio la piattaforma dice chi è stato avvisato davvero: per email se la posta in uscita è configurata,
+  altrimenti il cliente la vede entrando nel portale. Se il cliente non ha ancora un accesso, te lo dice subito.
+- L'attività collegata passa ad **Aspettiamo il cliente** e torna allo studio quando il cliente consegna.
+- Quando il cliente carica, la richiesta diventa **consegnata: da controllare** e chi l'ha fatta (con il referente)
+  riceve una notifica. A quel punto: *A posto, chiudi*, oppure *Manca ancora…* e scrivi che cosa manca (il cliente lo
+  legge sotto la richiesta e viene avvisato di nuovo).
+- **Solleciti**: passata la scadenza il cliente riceve da solo fino a due promemoria, a tre giorni l'uno dall'altro;
+  con *Sollecita* ne mandi uno quando vuoi (non più di uno al giorno). Senza scadenza non parte nessun sollecito
+  automatico, e nemmeno se il cliente non ha ancora un accesso al portale (non ci sarebbe nessuno da avvisare).
+- *Già arrivata, chiudi* serve quando i documenti sono arrivati per altra via; *Annulla richiesta* quando non servono
+  più. Dopo ogni operazione c'è *Annulla* nell'avviso in basso.
+- **Documenti → Richieste ai clienti** elenca tutte le richieste aperte dello studio: prima le consegne da
+  controllare, poi quelle in attesa (le scadute in alto). La Home conta le consegne da controllare e le richieste scadute.
 
 ## 7. Chat interna per cliente
 
@@ -175,7 +211,7 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 ## 9. Notifiche
 
 - Campanella in alto: contatore delle notifiche non lette; **Notifiche** elenca tutto (attività assegnate, scadenze,
-  chat, email da clienti, documenti caricati, assenze).
+  chat, email da clienti, documenti caricati, risposte alle richieste di documenti, assenze).
 - Canali: in-app, push sul telefono/computer (da attivare per ogni dispositivo) e, se configurato, email per gli avvisi
   più importanti. Le preferenze sono in **Impostazioni → Notifiche**.
 
@@ -184,6 +220,11 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 - Il cliente accede con le credenziali fornite dallo studio e vede solo le cartelle a lui visibili.
 - Dentro una cartella può caricare file (anche fotografando un documento dal telefono) e scaricare quelli già presenti.
   Lo studio riceve una notifica a ogni caricamento.
+- **Lo studio ti chiede**: i documenti che lo studio aspetta compaiono in cima alla pagina, ognuno con la sua
+  scadenza e il suo pulsante per caricare. Dopo il caricamento la richiesta diventa «Consegnato: lo studio sta
+  controllando»; se manca qualcosa, lo studio lo scrive lì sotto.
+- Un tocco sul nome di un file lo apre in **anteprima** a tutto schermo (immagini, PDF, testi), con le frecce per
+  passare al file prima e dopo. Su telefono e tablet i PDF si aprono nel lettore del dispositivo, dove si leggono meglio.
 - Lo studio, dalla scheda cliente → *Documenti*, gestisce le cartelle (crea, rinomina, nasconde al cliente, blocca il
   caricamento), carica e scarica file, collega documenti a email e attività.
 

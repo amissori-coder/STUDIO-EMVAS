@@ -85,6 +85,13 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   DOCUMENTO_ELIMINATO: { label: "Documento eliminato", gruppo: "documenti", colore: "red" },
   DOCUMENTO_SPOSTATO: { label: "Documento spostato", gruppo: "documenti", colore: "blue" },
   DOCUMENTO_NOTA_MODIFICATA: { label: "Nota del documento modificata", gruppo: "documenti", colore: "slate" },
+  RICHIESTA_DOCUMENTI_CREATA: { label: "Documenti chiesti al cliente", gruppo: "documenti", colore: "blue" },
+  RICHIESTA_DOCUMENTI_CONSEGNATA: { label: "Il cliente ha consegnato i documenti richiesti", gruppo: "documenti", colore: "teal" },
+  RICHIESTA_DOCUMENTI_SOLLECITATA: { label: "Cliente sollecitato per i documenti richiesti", gruppo: "documenti", colore: "orange" },
+  RICHIESTA_DOCUMENTI_CHIUSA: { label: "Richiesta di documenti chiusa", gruppo: "documenti", colore: "green" },
+  RICHIESTA_DOCUMENTI_RIAPERTA: { label: "Richiesta di documenti riaperta: manca ancora qualcosa", gruppo: "documenti", colore: "orange" },
+  RICHIESTA_DOCUMENTI_ANNULLATA: { label: "Richiesta di documenti annullata", gruppo: "documenti", colore: "red" },
+  RICHIESTA_DOCUMENTI_RIPRISTINATA: { label: "Richiesta di documenti ripristinata", gruppo: "documenti", colore: "slate" },
   CARTELLA_CREATA: { label: "Cartella creata", gruppo: "documenti", colore: "green" },
   CARTELLA_MODIFICATA: { label: "Cartella modificata", gruppo: "documenti", colore: "blue" },
   CARTELLA_ELIMINATA: { label: "Cartella eliminata", gruppo: "documenti", colore: "red" },
@@ -95,6 +102,8 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   EMAIL_ARCHIVIATA: { label: "Email archiviata", gruppo: "email", colore: "slate" },
   EMAIL_RIPRISTINATA: { label: "Email ripristinata", gruppo: "email", colore: "slate" },
   EMAIL_ALLEGATO_SALVATO: { label: "Allegato salvato tra i documenti", gruppo: "email", colore: "teal" },
+  EMAIL_ALLEGATI_ARCHIVIATI: { label: "Allegati dell'email salvati in «Da smistare»", gruppo: "email", colore: "teal" },
+  EMAIL_ALLEGATI_RITIRATI: { label: "Allegati tolti da «Da smistare» (email non più del cliente)", gruppo: "email", colore: "orange" },
   EMAIL_SYNC: { label: "Posta sincronizzata a mano", gruppo: "email", colore: "slate" },
   GMAIL_COLLEGATO: { label: "Casella Gmail collegata", gruppo: "email", colore: "green" },
   GMAIL_SCOLLEGATO: { label: "Casella Gmail scollegata", gruppo: "email", colore: "orange" },
@@ -169,8 +178,16 @@ export const AZIONI_SENZA_AUTORE = new Set(["LOGIN_FALLITO", "LOGIN_BLOCCATO"]);
 /** Operazioni eseguite sul server da riga di comando (scripts/), dove non c'è nessun utente collegato. */
 export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
 
-export function autoreAssente(azione: string): "tentativo" | "server" | "eliminato" {
+/**
+ * Operazioni che la piattaforma fa anche da sola (l'importazione della posta salva gli allegati, le
+ * elaborazioni giornaliere sollecitano i documenti richiesti): senza autore vuol dire «in automatico».
+ * Con un autore, è la persona che le ha provocate.
+ */
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA"]);
+
+export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";
+  if (AZIONI_AUTOMATICHE.has(azione)) return "automatico";
   return AZIONI_DAL_SERVER.has(azione) ? "server" : "eliminato";
 }
 
