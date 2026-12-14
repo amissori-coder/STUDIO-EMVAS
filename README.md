@@ -6,6 +6,11 @@ Piattaforma web privata per lo studio (accessibile anche da telefono, installabi
 - **Adempimenti**: catalogo degli adempimenti fiscali italiani con regole di applicabilità
   (regime, tipo soggetto, periodicità IVA, dipendenti); pianificazione annuale per cliente
   con generazione automatica delle scadenze (già spostate al primo giorno lavorativo).
+- **Pratiche a passaggi**: ogni adempimento ha le sue tappe (proposte dalla piattaforma e
+  modificabili dallo studio); la tabella per adempimento mette i clienti in riga e i passaggi in
+  colonna, con «Porta avanti» per più clienti insieme; la raccolta documenti prepara la richiesta
+  al cliente e si chiude da sola alla consegna; percorsi su misura avviati a mano, a partire da
+  «Avvio di una nuova SRL».
 - **Attività e scadenzario**: assegnazione ai collaboratori, stati, priorità; aggiunta rapida
   («F24 per Rossi venerdì» e Invio); calendario con le viste Giorno, Settimana, Mese e Programma,
   con gli appuntamenti di Google Calendar accanto alle scadenze.
@@ -123,7 +128,7 @@ npm run lint        # eslint
 npm run build       # build di produzione
 npm run test:unit   # test unitari (calendario fiscale, regole adempimenti, parsing Gmail, sicurezza)
 npm run test:e2e    # smoke test con browser su tutte le pagine (richiede server avviato e dati demo, BASE_URL)
-npm run test:e2e:flussi  # flussi chiave: filtri scadenze, invalidazione sessioni, upload/download dal portale
+npm run test:e2e:flussi  # flussi chiave: filtri scadenze, pratiche a passaggi, invalidazione sessioni, upload/download dal portale
                          # entrambi entrano con ADMIN_EMAIL e ADMIN_PASSWORD letti dal file .env
 npm run db:studio   # Prisma Studio per ispezionare i dati
 ```

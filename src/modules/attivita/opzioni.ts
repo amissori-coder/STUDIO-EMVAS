@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { passaggiDelModello } from "@/lib/adempimenti/passaggi";
 
 /** Opzioni per i form attività: clienti attivi (più quello eventualmente già selezionato), staff attivo, catalogo adempimenti. */
 export async function caricaOpzioniForm(opts: { includiClienteId?: string | null; includiUtenteId?: string | null } = {}) {
@@ -15,7 +16,15 @@ export async function caricaOpzioniForm(opts: { includiClienteId?: string | null
       select: { id: true, nome: true, attivo: true },
       orderBy: { nome: "asc" },
     }),
-    prisma.adempimentoTemplate.findMany({ select: { id: true, nome: true, categoria: true }, orderBy: [{ ordine: "asc" }, { nome: "asc" }] }),
+    prisma.adempimentoTemplate.findMany({ select: { id: true, nome: true, categoria: true, codice: true, passaggi: true, ricorrenza: true }, orderBy: [{ ordine: "asc" }, { nome: "asc" }] }),
   ]);
-  return { clienti, utenti, templates };
+  // di ogni adempimento il form mostra i passaggi che un'attività nuova seguirà
+  return {
+    clienti,
+    utenti,
+    templates: templates.map((t) => {
+      const passaggi = passaggiDelModello(t).map((x) => x.nome);
+      return { id: t.id, nome: t.nome, categoria: t.categoria, passaggi, percorso: t.ricorrenza === "UNA_TANTUM" && passaggi.length > 0 };
+    }),
+  };
 }

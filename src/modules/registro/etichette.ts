@@ -78,6 +78,12 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   TEMPLATE_CREATO: { label: "Adempimento aggiunto al catalogo", gruppo: "attivita", colore: "green" },
   TEMPLATE_MODIFICATO: { label: "Adempimento del catalogo modificato", gruppo: "attivita", colore: "blue" },
   TEMPLATE_ELIMINATO: { label: "Adempimento eliminato dal catalogo", gruppo: "attivita", colore: "red" },
+  PASSAGGIO_FATTO: { label: "Passaggio di una pratica fatto", gruppo: "attivita", colore: "green" },
+  PASSAGGIO_RIAPERTO: { label: "Passaggio di una pratica riaperto", gruppo: "attivita", colore: "orange" },
+  PASSAGGIO_AGGIUNTO: { label: "Passaggio aggiunto a una pratica", gruppo: "attivita", colore: "blue" },
+  PASSAGGIO_TOLTO: { label: "Passaggio tolto da una pratica", gruppo: "attivita", colore: "red" },
+  PASSAGGIO_CHIUSO_DA_SOLO: { label: "Raccolta documenti chiusa: sono arrivati tutti", gruppo: "attivita", colore: "teal" },
+  PASSAGGIO_RIAPERTO_DA_SOLO: { label: "Raccolta documenti riaperta: manca ancora qualcosa", gruppo: "attivita", colore: "orange" },
 
   // Documenti
   DOCUMENTO_CARICATO: { label: "Documento caricato dallo studio", gruppo: "documenti", colore: "green" },
@@ -180,10 +186,11 @@ export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
 
 /**
  * Operazioni che la piattaforma fa anche da sola (l'importazione della posta salva gli allegati, le
- * elaborazioni giornaliere sollecitano i documenti richiesti): senza autore vuol dire «in automatico».
+ * elaborazioni giornaliere sollecitano i documenti richiesti, la raccolta documenti di una pratica si
+ * chiude quando arrivano tutti): senza autore vuol dire «in automatico».
  * Con un autore, è la persona che le ha provocate.
  */
-export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA"]);
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO"]);
 
 export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";

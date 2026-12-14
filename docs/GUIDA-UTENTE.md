@@ -33,7 +33,8 @@ configurazione tecnica vedi il [README](../README.md).
   - i **tasti rapidi** sono quelli di Google. Premi `?` per vederli tutti. I più usati: `/` cerca, `c` crea (un'attività;
     in Posta scrive un'email; in Documenti carica), `j` e `k` scorrono le righe, `o` o Invio apre, `x` seleziona,
     `g` poi una lettera cambia sezione (`g` `i` Posta, `g` `a` Attività, `g` `s` Scadenzario, `g` `d` Documenti);
-    in Documenti `v` sposta il file della riga in un'altra cartella.
+    in Documenti `v` sposta il file della riga in un'altra cartella; nella scheda di un'attività e nella tabella
+    di un adempimento `f` segna fatto il passaggio in corso.
     Lo stesso elenco si apre dall'icona della tastiera in alto.
 - La **Home** si legge dall'alto:
   - **Il punto di oggi**: poche frasi con i numeri del giorno (attività scadute, in scadenza, colleghi assenti con
@@ -71,6 +72,50 @@ configurazione tecnica vedi il [README](../README.md).
   lavorativo. La generazione è sicura da ripetere: non crea doppioni.
 - **Pianificazione massiva**: da *Adempimenti* puoi generare l'intero anno per tutti i clienti attivi in un colpo solo.
 - Le attività generate sono assegnate al referente del cliente e possono essere riassegnate.
+- In cima alla pagina **In scadenza** elenca gli adempimenti con pratiche aperte nei prossimi 30 giorni: un clic apre
+  la tabella dei clienti di quel periodo (vedi sotto).
+
+## 4 bis. Pratiche a passaggi
+
+Un'attività non è più solo «da fare» o «fatta»: segue i **passaggi** del suo adempimento, cioè le tappe del lavoro
+nell'ordine in cui si fanno. Per l'F24 delle ritenute, ad esempio: *Ritenute e contributi del mese*, *F24 al cliente*,
+*Quietanza di pagamento*.
+
+- **Da dove vengono i passaggi.** La piattaforma ne propone di iniziali per gli adempimenti principali. Un
+  amministratore li cambia da *Adempimenti* → *Modifica* → **Passaggi**: nome, ordine, chi lo fa (*Lavoro dello
+  studio* oppure *Raccolta documenti dal cliente*, con l'elenco di che cosa chiedere). Le modifiche valgono per le
+  attività non ancora iniziate: quelle con un passaggio già fatto tengono i loro. *Riprendi quelli proposti* torna
+  all'elenco iniziale; togliendoli tutti l'adempimento torna a completarsi in un colpo solo.
+- **Nella scheda dell'attività** il riquadro *Passaggi* dice a che punto è e **che cosa fare adesso**, con il pulsante
+  *Fatto* (tasto `f`). Il primo passaggio fatto mette l'attività *In corso*, l'ultimo la completa. Ogni spunta ha
+  *Annulla* nell'avviso in basso, e un passaggio fatto si riapre con un clic. Se una pratica è particolare puoi
+  *aggiungere* un passaggio o *toglierne* uno con la crocetta: vale solo per quella pratica.
+- **Raccolta documenti.** Quando tocca a un passaggio di raccolta, la scheda propone **Prepara la richiesta**: si
+  apre una finestra con i documenti già elencati, da sfoltire o completare, più la data entro cui servono e i dettagli
+  per il cliente. **Non parte nulla finché non confermi.** Il cliente riceve un solo avviso con l'elenco e trova una
+  richiesta per documento in cima alla sua area clienti. Da lì in poi la scheda mostra, per esempio, «2 di 4 documenti
+  arrivati» e **il passaggio si chiude da solo quando sono arrivati tutti** (l'attività torna allo studio, e chi ha
+  fatto la richiesta viene avvisato). Se con *Manca ancora…* rimandi indietro un documento, il passaggio si riapre da
+  solo. *Li ho già* lo segna fatto senza chiedere nulla; *Chiedi altro* aggiunge una richiesta a quelle già fatte.
+- **La tabella dell'adempimento** mette un cliente per riga e un passaggio per colonna, con il conto di quanti
+  l'hanno fatto. Ci arrivi da *Adempimenti* (*In scadenza*, oppure «3 passaggi: tabella dei clienti» sotto ogni
+  adempimento) o dalla scheda di un'attività (*Tabella di tutti i clienti*). Scegli le righe e premi **Porta avanti**
+  (tasto `f`): il passaggio in corso di ognuna viene segnato come fatto, tutte insieme, con *Annulla* subito dopo.
+  Il pulsante *da fare* dentro una cella porta avanti solo quella riga. In alto: le frecce per cambiare periodo,
+  *Solo le mie*, e un filtro per ogni passaggio che mostra solo le pratiche ferme lì. La raccolta documenti non si
+  spunta dalla tabella: *da chiedere* porta alla scheda, la clessidra dice quanti documenti sono arrivati.
+  Tasti: `j` e `k` scorrono le righe, `x` sceglie, `f` porta avanti.
+- **Percorsi su misura.** Sono pratiche a passaggi senza una scadenza di legge, che si avviano a mano per un cliente.
+  Il primo è **Avvio di una nuova SRL**: documenti e dati dei soci (raccolta dal cliente), incarico e adeguata verifica
+  antiriciclaggio, statuto e atto costitutivo con il notaio, PEC e firma digitale, versamento del capitale e firma
+  dell'atto, Registro Imprese e partita IVA, posizioni INPS e INAIL, libri sociali e tassa di concessione, eventuale
+  SCIA, conto corrente e impianto contabile, scheda cliente e adempimenti pianificati. Si avvia da *Adempimenti* →
+  *Percorsi su misura* → *Avvia per un cliente*, oppure dalla scheda del cliente → *Attività* → *Avvia un percorso*:
+  nasce un'attività con quei passaggi, con la scadenza proposta a 30 giorni. Un amministratore può cambiarne i
+  passaggi o crearne altri con *Nuovo percorso*.
+- Nell'elenco delle attività una pratica iniziata mostra a che punto è («2 di 4 · adesso: F24 al cliente»).
+  Passaggi fatti, riaperti, aggiunti e tolti restano nel **Registro**; le chiusure e riaperture automatiche della
+  raccolta documenti sono segnate come fatte dalla piattaforma.
 
 ## 5. Attività e scadenzario
 
@@ -89,7 +134,8 @@ configurazione tecnica vedi il [README](../README.md).
   *Aspettiamo il cliente* / *Aspettiamo l'ente* le raccolgono, e la Home ricorda quelle ferme da più tempo.
   Chiudendo l'attività l'attesa si azzera.
 - **Nuova attività** per compiti non a catalogo (es. "Predisporre contratto di locazione").
-- Nel dettaglio: stato, priorità, scadenza, assegnatario, note interne, email e documenti collegati.
+- Nel dettaglio: stato, priorità, scadenza, assegnatario, **passaggi** (vedi *Pratiche a passaggi*), note interne,
+  email e documenti collegati.
 - **Scadenzario** è il calendario dello studio e funziona come Google Calendar: in alto *Oggi*, le frecce e le viste
   **Giorno**, **Settimana**, **Mese** e **Programma** (l'elenco dei prossimi giorni che hanno qualcosa). Oltre alle
   scadenze mostra le assenze del team e, se hai attivato *Calendar e Meet*, i tuoi appuntamenti di Google Calendar
@@ -180,6 +226,8 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 - Dopo l'invio la piattaforma dice chi è stato avvisato davvero: per email se la posta in uscita è configurata,
   altrimenti il cliente la vede entrando nel portale. Se il cliente non ha ancora un accesso, te lo dice subito.
 - L'attività collegata passa ad **Aspettiamo il cliente** e torna allo studio quando il cliente consegna.
+  Se l'attività ha un passaggio di *raccolta documenti* ancora aperto, la richiesta entra in quel passaggio e conta
+  per la sua chiusura automatica.
 - Quando il cliente carica, la richiesta diventa **consegnata: da controllare** e chi l'ha fatta (con il referente)
   riceve una notifica. A quel punto: *A posto, chiudi*, oppure *Manca ancora…* e scrivi che cosa manca (il cliente lo
   legge sotto la richiesta e viene avvisato di nuovo).
@@ -231,5 +279,9 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 ## 11. Consigli operativi
 
 - A inizio anno esegui la **pianificazione massiva** e poi controlla i clienti particolari (IMU, Intrastat…).
+- Prima di usare i passaggi con tutto lo studio, un amministratore dia un'occhiata a quelli proposti per gli
+  adempimenti più frequenti (*Adempimenti* → *Modifica* → *Passaggi*) e li adatti a come lavorate davvero.
+- Per le scadenze di massa (F24, liquidazioni IVA) conviene lavorare dalla **tabella dell'adempimento**: si vede in
+  un colpo chi è indietro e si portano avanti più clienti insieme.
 - Tieni aggiornati email/PEC dei clienti e dei loro contatti: è ciò che permette l'associazione automatica delle email.
 - Fai il backup periodico della cartella `data/` (database e documenti).

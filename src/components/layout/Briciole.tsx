@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { voceDelPercorso } from "@/components/layout/nav";
 
 /** Parole fisse che possono seguire la sezione nel percorso. */
-const PASSI: Record<string, string> = { nuovo: "Nuovo", nuova: "Nuova", modifica: "Modifica", assenze: "Assenze", cliente: "Per cliente" };
+const PASSI: Record<string, string> = { nuovo: "Nuovo", nuova: "Nuova", modifica: "Modifica", assenze: "Assenze", cliente: "Per cliente", avanzamento: "Tabella dei clienti" };
 
 /**
  * Il percorso in alto a sinistra: «STUDIO EMVAS / Clienti / Scheda». Dice dove ci si trova e riporta

@@ -3,6 +3,7 @@
 //  - filtro intervallo scadenze usato dai link "riassegna" delle assenze
 //  - invalidazione delle altre sessioni al cambio password
 //  - upload e download di un documento dal portale clienti
+//  - pratiche a passaggi: spunta e «Annulla», «Porta avanti» dalla tabella, raccolta documenti che si chiude da sola
 //  - verifica in due passaggi: attivazione, codice all'accesso, riuso, codici di recupero, invito,
 //    disattivazione, azzeramento da amministratore, blocco dopo troppi codici errati
 // Uso: BASE_URL=http://localhost:3000 npx tsx scripts/e2e-flussi.ts
@@ -211,6 +212,112 @@ async function verificaDuePassaggi(browser: Browser, collabId: string) {
   }
 }
 
+/**
+ * Pratiche a passaggi. Usa un percorso su misura avviato per il cliente demo (così non tocca le pratiche
+ * degli adempimenti) e alla fine toglie tutto quello che ha creato.
+ */
+async function praticheAPassaggi(browser: Browser, admin: Page, clientId: string, adminId: string) {
+  const percorso = await prisma.adempimentoTemplate.findUnique({ where: { codice: "AVVIO_SRL" } });
+  if (!percorso) {
+    check(false, "passaggi: il percorso «Avvio di una nuova SRL» è nel catalogo (npm run setup)");
+    return;
+  }
+  const scadenza = new Date(Date.now() + 30 * 86_400_000);
+  const nuova = (titolo: string) => prisma.task.create({ data: { titolo, clientId, templateId: percorso.id, assigneeId: adminId, createdById: adminId, scadenza, anno: scadenza.getFullYear() } });
+  const [uno, due] = [await nuova("Prova passaggi uno"), await nuova("Prova passaggi due")];
+  const passi = (taskId: string) => prisma.taskStep.findMany({ where: { taskId }, orderBy: [{ ordine: "asc" }, { id: "asc" }] });
+  const avviso = admin.locator('[role="status"]').last();
+  const attendi = async (cond: () => Promise<boolean>) => {
+    for (let i = 0; i < 80 && !(await cond()); i++) await new Promise((r) => setTimeout(r, 150));
+    return cond();
+  };
+  const file: string[] = [];
+  try {
+    // la scheda propone la raccolta documenti; «Li ho già» la segna fatta, «Annulla» la riapre
+    await admin.goto(`${BASE}/attivita/${uno.id}`);
+    await admin.getByText("Cosa fare adesso").waitFor({ timeout: 15000 });
+    check((await passi(uno.id)).length === 0, "passaggi: finché non si tocca nulla la pratica segue quelli del percorso");
+    await admin.getByRole("button", { name: "Li ho già" }).click();
+    check(await attendi(async () => !!(await passi(uno.id))[0]?.fattoAt), "passaggi: «Li ho già» segna fatto il primo passaggio");
+    const dopoPrimo = await prisma.task.findUnique({ where: { id: uno.id } });
+    check(dopoPrimo?.stato === "IN_CORSO" && dopoPrimo.passaggiCreati, "passaggi: al primo passaggio l'attività passa «In corso»", `${dopoPrimo?.stato}`);
+    check(!!(await prisma.auditLog.findFirst({ where: { azione: "PASSAGGIO_FATTO", entitaId: uno.id, userId: adminId } })), "passaggi: il passaggio fatto è nel registro, con l'autore");
+    await avviso.getByRole("button", { name: "Annulla" }).click();
+    check(await attendi(async () => !(await passi(uno.id))[0]?.fattoAt), "passaggi: «Annulla» riapre il passaggio");
+    check((await prisma.task.findUnique({ where: { id: uno.id } }))?.stato === "DA_FARE", "passaggi: e l'attività torna «Da fare»");
+
+    // tabella del percorso: la raccolta documenti non si spunta alla cieca; il resto si porta avanti insieme
+    await prisma.taskStep.deleteMany({ where: { taskId: uno.id } });
+    await prisma.task.update({ where: { id: uno.id }, data: { passaggiCreati: false } });
+    const modello = JSON.parse(percorso.passaggi ?? "null") as { id: string; tipo: string }[] | null;
+    await admin.goto(`${BASE}/adempimenti/${percorso.id}/avanzamento`);
+    await admin.locator("table").waitFor({ timeout: 15000 });
+    const righe = [uno, due].map((t) => admin.locator(`tbody tr:has(a[href="/attivita/${t.id}"])`));
+    if (!modello || modello[0]?.tipo === "DOCUMENTI") {
+      check((await righe[0].getByRole("link", { name: "da chiedere" }).count()) === 1, "passaggi: nella tabella la raccolta documenti rimanda alla scheda («da chiedere»)");
+    }
+    // porto le due pratiche oltre la raccolta e le faccio avanzare insieme
+    for (const t of [uno, due]) {
+      await admin.goto(`${BASE}/attivita/${t.id}`);
+      await admin.getByRole("button", { name: "Li ho già" }).click();
+      await attendi(async () => !!(await passi(t.id))[0]?.fattoAt);
+    }
+    await admin.goto(`${BASE}/adempimenti/${percorso.id}/avanzamento`);
+    await admin.locator("table").waitFor({ timeout: 15000 });
+    for (const r of righe) await r.locator('input[type="checkbox"]').check();
+    await admin.getByRole("button", { name: "Porta avanti (2)" }).click();
+    check(await attendi(async () => !!(await passi(uno.id))[1]?.fattoAt && !!(await passi(due.id))[1]?.fattoAt), "passaggi: «Porta avanti» segna il passaggio in corso di due pratiche insieme");
+    await avviso.getByRole("button", { name: "Annulla" }).click();
+    check(await attendi(async () => !(await passi(uno.id))[1]?.fattoAt && !(await passi(due.id))[1]?.fattoAt), "passaggi: «Annulla» le riporta tutte e due com'erano");
+
+    // raccolta documenti: la richiesta parte solo alla conferma e il passaggio si chiude da solo alla consegna
+    await prisma.taskStep.deleteMany({ where: { taskId: due.id } });
+    await prisma.task.update({ where: { id: due.id }, data: { passaggiCreati: false, stato: "DA_FARE" } });
+    await admin.goto(`${BASE}/attivita/${due.id}`);
+    await admin.getByRole("button", { name: "Prepara la richiesta" }).click();
+    const finestra = admin.locator("dialog[open]");
+    await finestra.waitFor({ timeout: 15000 });
+    const proposti = await finestra.locator('input[type="checkbox"]').count();
+    check(proposti >= 1 && (await prisma.documentRequest.count({ where: { taskId: due.id } })) === 0, "passaggi: la richiesta è pronta ma non parte da sola", `${proposti} documenti proposti`);
+    await finestra.getByRole("button", { name: /^Invia/ }).click();
+    check(await attendi(async () => (await prisma.documentRequest.count({ where: { taskId: due.id, stato: "APERTA" } })) === proposti), "passaggi: alla conferma nasce una richiesta per documento");
+    const richieste = await prisma.documentRequest.findMany({ where: { taskId: due.id }, orderBy: { createdAt: "asc" } });
+    const raccolta = (await passi(due.id))[0];
+    check(richieste.every((r) => r.stepId === raccolta?.id), "passaggi: le richieste sono legate al passaggio di raccolta");
+    check((await prisma.task.findUnique({ where: { id: due.id } }))?.attesa === "CLIENTE", "passaggi: l'attività risulta «Aspettiamo il cliente»");
+
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const portale = await ctx.newPage();
+    await login(portale, "cliente@rossi-impianti.it", "Cliente123!");
+    await portale.goto(`${BASE}/portale`);
+    for (const [i, r] of richieste.entries()) {
+      const tmp = path.join(os.tmpdir(), `test-passaggi-${Date.now()}-${i}.pdf`);
+      fs.writeFileSync(tmp, "%PDF-1.4\n%test\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+      file.push(tmp);
+      const carta = portale.locator(`[data-richiesta="${r.id}"]`);
+      await carta.locator('input[type="file"]').first().setInputFiles(tmp);
+      await carta.getByRole("button", { name: "Carica il file" }).click();
+      await carta.getByText(/Consegnato il/).waitFor({ timeout: 20000 });
+      if (i === richieste.length - 2) check(!(await passi(due.id))[0]?.fattoAt, "passaggi: finché manca un documento la raccolta resta aperta");
+    }
+    await ctx.close();
+    const chiuso = (await passi(due.id))[0];
+    check(!!chiuso?.fattoAt && chiuso.automatico && chiuso.fattoDaId === null, "passaggi: arrivato l'ultimo documento la raccolta si chiude da sola");
+    const dopo = await prisma.task.findUnique({ where: { id: due.id } });
+    check(dopo?.attesa === "STUDIO" && dopo.stato !== "COMPLETATA", "passaggi: l'attività torna allo studio e resta aperta", `${dopo?.stato}/${dopo?.attesa}`);
+    const reg = await prisma.auditLog.findFirst({ where: { azione: "PASSAGGIO_CHIUSO_DA_SOLO", entitaId: due.id } });
+    check(!!reg && reg.userId === null, "passaggi: nel registro la chiusura automatica non ha autore");
+  } finally {
+    // pulizia: documenti consegnati (anche i file), richieste, pratiche
+    const docs = await prisma.document.findMany({ where: { request: { taskId: { in: [uno.id, due.id] } } }, select: { id: true } });
+    for (const d of docs) await admin.request.delete(`${BASE}/api/documenti/${d.id}`).catch(() => {});
+    await prisma.document.deleteMany({ where: { id: { in: docs.map((d) => d.id) } } });
+    await prisma.documentRequest.deleteMany({ where: { taskId: { in: [uno.id, due.id] } } });
+    await prisma.task.deleteMany({ where: { id: { in: [uno.id, due.id] } } });
+    for (const f of file) fs.rmSync(f, { force: true });
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: exePath });
   try {
@@ -248,6 +355,11 @@ async function main() {
     check(dopoChiusura?.stato === "COMPLETATA" && dopoChiusura.attesa === "STUDIO" && dopoChiusura.attesaDal === null, "chi ha la palla: chiudendo l'attività l'attesa si azzera", `${dopoChiusura?.stato}/${dopoChiusura?.attesa}`);
     // ripristino
     await prisma.task.update({ where: { id: ferma.id }, data: { stato: ferma.stato, completatoAt: null, attesa: "STUDIO", attesaDal: null } });
+
+    // 1c. pratiche a passaggi
+    const io = await prisma.user.findUnique({ where: { email: ADMIN.email } });
+    if (!io) throw new Error("Amministratore non trovato: controlla ADMIN_EMAIL");
+    await praticheAPassaggi(browser, admin, cliente.id, io.id);
 
     // 2. invalidazione sessioni: due sessioni del collaboratore, cambio password dalla seconda
     const ctxB = await browser.newContext({ viewport: { width: 1366, height: 900 } });

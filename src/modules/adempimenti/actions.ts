@@ -10,6 +10,7 @@ import { AuthError, requireAdminAction } from "@/lib/auth/guards";
 import { CATEGORIE_ADEMPIMENTO, REGIMI_FISCALI, RICORRENZE, TIPI_SOGGETTO } from "@/lib/constants";
 import { pianificaAnno } from "@/lib/adempimenti/engine";
 import type { ScadenzaRegola } from "@/lib/adempimenti/catalogo";
+import { validaPassaggi } from "@/lib/adempimenti/passaggi";
 
 export interface TemplateActionResult {
   ok?: boolean;
@@ -89,6 +90,25 @@ function validaScadenze(ricorrenza: string, json: string): { scadenze: ScadenzaR
   return { scadenze: p.data.map((s) => ({ mese: s.mese, giorno: s.giorno, ...(s.etichetta ? { etichetta: s.etichetta } : {}) })) };
 }
 
+/**
+ * I passaggi inviati dall'editor. `undefined`: non sono stati toccati, restano come sono (per un adempimento
+ * mai modificato vuol dire quelli proposti dalla piattaforma); `null`: si torna a quelli proposti.
+ */
+function leggiPassaggiForm(formData: FormData): { passaggi: string | null | undefined; quanti?: number } | { error: string } {
+  const stato = fd(formData, "passaggiStato");
+  if (stato === "proposti") return { passaggi: null };
+  if (stato !== "modificati") return { passaggi: undefined };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fd(formData, "passaggi") || "[]");
+  } catch {
+    return { error: "Formato dei passaggi non valido." };
+  }
+  const esito = validaPassaggi(raw);
+  if ("error" in esito) return { error: esito.error };
+  return { passaggi: JSON.stringify(esito.passaggi), quanti: esito.passaggi.length };
+}
+
 function leggiForm(formData: FormData) {
   return templateSchema.safeParse({
     codice: fd(formData, "codice").toUpperCase(),
@@ -119,6 +139,8 @@ export async function salvaTemplate(_prev: TemplateActionResult, formData: FormD
     const d = parsed.data;
     const sc = validaScadenze(d.ricorrenza, d.scadenze);
     if ("error" in sc) return { error: sc.error };
+    const ps = leggiPassaggiForm(formData);
+    if ("error" in ps) return { error: ps.error };
 
     const duplicato = await prisma.adempimentoTemplate.findUnique({ where: { codice: d.codice }, select: { id: true } });
     if (duplicato && duplicato.id !== id) return { error: `Esiste già un adempimento con codice ${d.codice}.` };
@@ -139,18 +161,21 @@ export async function salvaTemplate(_prev: TemplateActionResult, formData: FormD
       giorniPreavviso: d.giorniPreavviso,
       attivo: d.attivo,
       ordine: d.ordine,
+      ...(ps.passaggi !== undefined ? { passaggi: ps.passaggi } : {}),
     };
+    const dettagli = { codice: d.codice, nome: d.nome, ...(ps.passaggi !== undefined ? { passaggi: ps.passaggi === null ? "quelli proposti" : ps.quanti } : {}) };
 
     if (id) {
       const esistente = await prisma.adempimentoTemplate.findUnique({ where: { id }, select: { id: true } });
       if (!esistente) return { error: "Adempimento non trovato." };
       await prisma.adempimentoTemplate.update({ where: { id }, data });
-      await audit({ userId: user.id, azione: "TEMPLATE_MODIFICATO", entita: "AdempimentoTemplate", entitaId: id, dettagli: { codice: d.codice, nome: d.nome } });
+      await audit({ userId: user.id, azione: "TEMPLATE_MODIFICATO", entita: "AdempimentoTemplate", entitaId: id, dettagli });
     } else {
       const creato = await prisma.adempimentoTemplate.create({ data });
-      await audit({ userId: user.id, azione: "TEMPLATE_CREATO", entita: "AdempimentoTemplate", entitaId: creato.id, dettagli: { codice: d.codice, nome: d.nome } });
+      await audit({ userId: user.id, azione: "TEMPLATE_CREATO", entita: "AdempimentoTemplate", entitaId: creato.id, dettagli });
     }
     revalidatePath("/adempimenti");
+    revalidatePath("/adempimenti/[id]/avanzamento", "page");
     revalidatePath("/attivita/nuova");
     destinazione = `/adempimenti?salvato=${encodeURIComponent(d.codice)}#${d.categoria}`;
   } catch (e) {

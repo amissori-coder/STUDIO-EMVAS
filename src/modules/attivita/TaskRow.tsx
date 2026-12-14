@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Building2, CalendarClock, Hand, Hourglass } from "lucide-react";
+import { Building2, CalendarClock, Hand, Hourglass, ListChecks } from "lucide-react";
 import { Badge, PRIORITA_COLOR, STATO_TASK_COLOR } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { PRIORITA_TASK, STATI_TASK } from "@/lib/constants";
 import { cn, describeDeadline, formatDate } from "@/lib/utils";
-import { ATTESA_BREVE, daQuanto, isTaskAperta, isTaskScaduta, type TaskListItem } from "@/modules/attivita/lib";
+import { ATTESA_BREVE, daQuanto, isTaskAperta, isTaskScaduta, puntoDellaPratica, type TaskListItem } from "@/modules/attivita/lib";
 import { prendiInCaricoRapida } from "@/modules/attivita/actions";
 import { CompletaAttivita } from "@/modules/attivita/CompletaAttivita";
 
@@ -29,6 +29,7 @@ export function TaskRow({
   const aperta = isTaskAperta(task.stato);
   const scaduta = isTaskScaduta(task);
   const miaInCorso = task.assigneeId === userId && task.stato === "IN_CORSO";
+  const punto = puntoDellaPratica(task);
 
   return (
     <li data-riga className="flex flex-col gap-2 bg-white px-3 py-2 focus-within:bg-slate-50 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
@@ -57,6 +58,12 @@ export function TaskRow({
               <CalendarClock className="h-3.5 w-3.5" />
               {formatDate(task.scadenza)}
               {aperta ? <span>· {describeDeadline(task.scadenza)}</span> : task.completatoAt ? <span>· completata il {formatDate(task.completatoAt)}</span> : null}
+            </span>
+          )}
+          {punto && (
+            <span className="inline-flex items-center gap-1 text-slate-700">
+              <ListChecks className="h-3.5 w-3.5" />
+              {punto}
             </span>
           )}
           {task.template && !compact && <span className="hidden sm:inline">{task.template.nome}</span>}

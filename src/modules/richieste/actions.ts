@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { AuthError, requireStaffAction } from "@/lib/auth/guards";
 import { audit } from "@/lib/audit";
 import { STATI_TASK_APERTI } from "@/lib/constants";
-import { avvisaCliente, fraseAvviso, utentiPortale } from "@/lib/richieste";
+import { allineaAttivitaRichieste, avvisaCliente, fraseAvviso, utentiPortale } from "@/lib/richieste";
+import { allineaPassaggioDocumenti, passaggioRaccoltaAperto } from "@/lib/passaggi";
 import { sollecitabileAMano } from "@/lib/richieste-stato";
 import { endOfDayLocal, parseDateInput } from "@/lib/utils";
 import { isFolderVisibleToClient } from "@/modules/documenti/service";
@@ -30,28 +31,6 @@ function rinfresca(clientId: string) {
   revalidatePath("/documenti");
   revalidatePath("/dashboard");
   revalidatePath("/portale");
-}
-
-/**
- * «Chi ha la palla» sull'attività collegata: mentre si aspetta il cliente l'attività è ferma da lui,
- * quando la richiesta non aspetta più nessuno torna allo studio. Tocca solo le attività aperte e solo
- * se lo stato cambia davvero; un'attività ferma per un ente resta com'è, e non torna allo studio finché
- * un'altra sua richiesta aspetta ancora il cliente.
- */
-async function allineaAttivita(taskId: string | null, aspettaCliente: boolean, autoreId: string) {
-  if (!taskId) return false;
-  if (!aspettaCliente && (await prisma.documentRequest.count({ where: { taskId, stato: "APERTA" } })) > 0) return false;
-  const da = aspettaCliente ? "STUDIO" : "CLIENTE";
-  const a = aspettaCliente ? "CLIENTE" : "STUDIO";
-  const r = await prisma.task.updateMany({
-    where: { id: taskId, attesa: da, stato: { in: STATI_TASK_APERTI } },
-    data: { attesa: a, attesaDal: aspettaCliente ? new Date() : null },
-  });
-  if (r.count === 0) return false;
-  await audit({ userId: autoreId, azione: "TASK_ATTESA", entita: "Task", entitaId: taskId, dettagli: { da, a, motivo: "richiesta di documenti" } });
-  revalidatePath(`/attivita/${taskId}`);
-  revalidatePath("/attivita");
-  return true;
 }
 
 const nuovaSchema = z.object({
@@ -103,9 +82,11 @@ export async function creaRichiestaAction(dati: NuovaRichiesta): Promise<EsitoRi
       taskId = attivita.id;
     }
 
-    const r = await prisma.documentRequest.create({ data: { clientId, titolo, nota, folderId, scadenza, taskId, createdById: user.id } });
-    await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_CREATA", entita: "DocumentRequest", entitaId: r.id, dettagli: { clientId, titolo, scadenza, folderId, taskId } });
-    const ferma = await allineaAttivita(taskId, true, user.id);
+    // se l'attività ha una «Raccolta documenti» ancora da fare, la richiesta conta per quel passaggio
+    const stepId = taskId ? await passaggioRaccoltaAperto(taskId) : null;
+    const r = await prisma.documentRequest.create({ data: { clientId, titolo, nota, folderId, scadenza, taskId, stepId, createdById: user.id } });
+    await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_CREATA", entita: "DocumentRequest", entitaId: r.id, dettagli: { clientId, titolo, scadenza, folderId, taskId, stepId } });
+    const ferma = await allineaAttivitaRichieste(taskId, true, user.id);
     const esito = await avvisaCliente(r, "nuova");
     rinfresca(clientId);
     return { ok: true, id: r.id, messaggio: `Richiesta inviata. ${fraseAvviso(esito)}${ferma ? " L'attività collegata ora risulta «Aspettiamo il cliente»." : ""}` };
@@ -114,7 +95,7 @@ export async function creaRichiestaAction(dati: NuovaRichiesta): Promise<EsitoRi
   }
 }
 
-const SELEZIONE = { id: true, clientId: true, titolo: true, nota: true, scadenza: true, stato: true, taskId: true, solleciti: true, sollecitoAt: true, consegnataAt: true } as const;
+const SELEZIONE = { id: true, clientId: true, titolo: true, nota: true, scadenza: true, stato: true, taskId: true, stepId: true, solleciti: true, sollecitoAt: true, consegnataAt: true } as const;
 
 /** Sollecito a mano: un promemoria al cliente per una richiesta ancora aperta (non due nello stesso giorno). */
 export async function sollecitaRichiestaAction(id: string): Promise<EsitoRichiesta> {
@@ -146,7 +127,8 @@ export async function chiudiRichiestaAction(id: string): Promise<EsitoRichiesta>
     const presa = await prisma.documentRequest.updateMany({ where: { id, stato: { in: ["APERTA", "CONSEGNATA"] } }, data: { stato: "CHIUSA", chiusaAt: new Date() } });
     if (presa.count === 0) return { error: "La richiesta è già chiusa o annullata." };
     await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_CHIUSA", entita: "DocumentRequest", entitaId: id, dettagli: { clientId: r.clientId, titolo: r.titolo, eraConsegnata: r.stato === "CONSEGNATA" } });
-    await allineaAttivita(r.taskId, false, user.id);
+    await allineaAttivitaRichieste(r.taskId, false, user.id);
+    await allineaPassaggioDocumenti(r.stepId);
     rinfresca(r.clientId);
     return { ok: true };
   } catch (e) {
@@ -163,7 +145,8 @@ export async function annullaRichiestaAction(id: string): Promise<EsitoRichiesta
     const presa = await prisma.documentRequest.updateMany({ where: { id, stato: { in: ["APERTA", "CONSEGNATA"] } }, data: { stato: "ANNULLATA", chiusaAt: new Date() } });
     if (presa.count === 0) return { error: "La richiesta è già chiusa o annullata." };
     await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_ANNULLATA", entita: "DocumentRequest", entitaId: id, dettagli: { clientId: r.clientId, titolo: r.titolo } });
-    await allineaAttivita(r.taskId, false, user.id);
+    await allineaAttivitaRichieste(r.taskId, false, user.id);
+    await allineaPassaggioDocumenti(r.stepId);
     rinfresca(r.clientId);
     return { ok: true };
   } catch (e) {
@@ -184,7 +167,8 @@ export async function ripristinaRichiestaAction(id: string): Promise<EsitoRichie
     const presa = await prisma.documentRequest.updateMany({ where: { id, stato: { in: ["CHIUSA", "ANNULLATA"] } }, data: { stato, chiusaAt: null } });
     if (presa.count === 0) return { error: "La richiesta è già aperta." };
     await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_RIPRISTINATA", entita: "DocumentRequest", entitaId: id, dettagli: { clientId: r.clientId, titolo: r.titolo, da: r.stato, a: stato } });
-    if (stato === "APERTA") await allineaAttivita(r.taskId, true, user.id);
+    if (stato === "APERTA") await allineaAttivitaRichieste(r.taskId, true, user.id);
+    await allineaPassaggioDocumenti(r.stepId);
     rinfresca(r.clientId);
     return { ok: true };
   } catch (e) {
@@ -215,7 +199,8 @@ export async function riapriRichiestaAction(id: string, manca: string): Promise<
     });
     if (presa.count === 0) return { error: "La richiesta è appena cambiata: ricarica la pagina." };
     await audit({ userId: user.id, azione: "RICHIESTA_DOCUMENTI_RIAPERTA", entita: "DocumentRequest", entitaId: id, dettagli: { clientId: r.clientId, titolo: r.titolo, manca: testo.data } });
-    await allineaAttivita(r.taskId, true, user.id);
+    await allineaAttivitaRichieste(r.taskId, true, user.id);
+    await allineaPassaggioDocumenti(r.stepId);
     const esito = await avvisaCliente({ clientId: r.clientId, titolo: r.titolo, nota: `Manca ancora: ${testo.data}`, scadenza: r.scadenza }, "riaperta");
     rinfresca(r.clientId);
     return { ok: true, messaggio: `Richiesta riaperta. ${fraseAvviso(esito)}` };

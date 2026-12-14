@@ -4,21 +4,24 @@ import type { CurrentUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { STATI_TASK_APERTI } from "@/lib/constants";
 import { anteprimaPianificazione } from "@/lib/adempimenti/engine";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PianificazioneCard } from "@/modules/attivita/PianificazioneCard";
 import { TaskRow } from "@/modules/attivita/TaskRow";
 import { serializzaAnteprima } from "@/modules/attivita/pianificazione";
 import { TASK_LIST_INCLUDE } from "@/modules/attivita/lib";
+import { percorsiSuMisura } from "@/modules/passaggi/service";
+import { conta } from "@/lib/utils";
 
 /** Tab "Attività" nella scheda cliente: pianificazione adempimenti + elenco attività del cliente. */
 export async function ClientTasksTab({ clientId, user }: { clientId: string; user: CurrentUser }) {
   const anno = new Date().getFullYear();
-  const [aperte, chiuse, anteprima] = await Promise.all([
+  const [aperte, chiuse, anteprima, percorsi] = await Promise.all([
     prisma.task.findMany({ where: { clientId, stato: { in: STATI_TASK_APERTI } }, include: TASK_LIST_INCLUDE, orderBy: { scadenza: "asc" } }),
     prisma.task.findMany({ where: { clientId, stato: { notIn: STATI_TASK_APERTI } }, include: TASK_LIST_INCLUDE, orderBy: { scadenza: "desc" }, take: 200 }),
     anteprimaPianificazione(clientId, anno),
+    percorsiSuMisura(),
   ]);
   const scadute = aperte.filter((t) => t.scadenza < new Date(new Date().setHours(0, 0, 0, 0))).length;
 
@@ -31,9 +34,25 @@ export async function ClientTasksTab({ clientId, user }: { clientId: string; use
           title="Attività aperte"
           description={aperte.length ? `${aperte.length} attività da fare o in corso${scadute ? ` · ${scadute === 1 ? "1 scaduta" : `${scadute} scadute`}` : ""}` : "Nessuna attività aperta"}
           actions={
-            <Button href={`/attivita/nuova?cliente=${clientId}`} size="sm">
-              <Plus className="h-4 w-4" /> Nuova attività
-            </Button>
+            <>
+              {percorsi.length > 0 && (
+                // menu senza JavaScript: i percorsi su misura si avviano da qui già con il cliente scelto
+                <details className="relative">
+                  <summary className={buttonClasses({ variant: "outline", size: "sm", className: "cursor-pointer list-none [&::-webkit-details-marker]:hidden" })}>Avvia un percorso</summary>
+                  <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                    {percorsi.map((p) => (
+                      <Link key={p.id} href={`/attivita/nuova?cliente=${clientId}&template=${p.id}`} className="block rounded-md px-3 py-2 text-[13px] text-slate-900 hover:bg-slate-50">
+                        {p.nome}
+                        <span className="block text-xs text-slate-500">{conta(p.passaggi.length, "passaggio", "passaggi")}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              )}
+              <Button href={`/attivita/nuova?cliente=${clientId}`} size="sm">
+                <Plus className="h-4 w-4" /> Nuova attività
+              </Button>
+            </>
           }
         />
         {aperte.length === 0 ? (

@@ -10,6 +10,8 @@ import { MESI } from "@/lib/adempimenti/calendario";
 import type { ScadenzaFissa, ScadenzaMensile } from "@/lib/adempimenti/catalogo";
 import { salvaTemplate, type TemplateActionResult } from "@/modules/adempimenti/actions";
 import { parseScadenze } from "@/modules/adempimenti/descrivi";
+import type { PassaggioModello } from "@/lib/adempimenti/passaggi";
+import { EditorPassaggi } from "@/modules/passaggi/EditorPassaggi";
 
 export interface TemplateFormValues {
   id?: string;
@@ -28,6 +30,12 @@ export interface TemplateFormValues {
   giorniPreavviso: number;
   attivo: boolean;
   ordine: number;
+  /** i passaggi che valgono adesso (quelli salvati, o quelli proposti se nessuno li ha mai toccati) */
+  passaggi: PassaggioModello[];
+  /** i passaggi proposti dalla piattaforma per questo adempimento, se ne ha */
+  passaggiProposti: PassaggioModello[] | null;
+  /** nessuno ha mai toccato i passaggi: valgono quelli proposti */
+  seguePassaggiProposti: boolean;
 }
 
 type RigaFissa = { mese: number; giorno: number; etichetta: string };
@@ -199,9 +207,13 @@ export function TemplateForm({ valori }: { valori: TemplateFormValues }) {
         )}
 
         {ricorrenza === "UNA_TANTUM" && (
-          <Alert kind="info">Gli adempimenti una tantum non generano scadenze automatiche: servono solo per classificare le attività create a mano.</Alert>
+          <Alert kind="info">
+            Gli adempimenti una tantum non generano scadenze automatiche: si avviano a mano per un cliente. Con dei passaggi diventano un «percorso su misura» (per esempio l&apos;avvio di una nuova società), che si avvia dalla pagina Adempimenti.
+          </Alert>
         )}
       </section>
+
+      <EditorPassaggi iniziali={valori.passaggi} proposti={valori.passaggiProposti} seguePropostaAllInizio={valori.seguePassaggiProposti} />
 
       <section className="space-y-4">
         <h3 className="text-sm font-semibold text-slate-900">A chi si applica</h3>

@@ -23,6 +23,10 @@ export interface OpzioneTemplate {
   id: string;
   nome: string;
   categoria: string;
+  /** i nomi dei passaggi che un'attività nuova di questo adempimento seguirà */
+  passaggi?: string[];
+  /** adempimento una tantum con dei passaggi: un percorso su misura, da avviare a mano */
+  percorso?: boolean;
 }
 
 export function TaskForm({
@@ -53,6 +57,9 @@ export function TaskForm({
   daEmail?: { id: string; oggetto: string; clientId: string | null; riservata: boolean };
 }) {
   const [clienteScelto, setClienteScelto] = useState(valori.clientId ?? "");
+  const [templateScelto, setTemplateScelto] = useState(valori.templateId ?? "");
+  // per un'attività nuova: i passaggi che seguirà (una già esistente può avere i suoi, e li mostra la sua scheda)
+  const passaggiPrevisti = valori.id ? [] : (templates.find((t) => t.id === templateScelto)?.passaggi ?? []);
   const cambioCliente = !!valori.id && clienteScelto !== (valori.clientId ?? "");
   const daScollegare = [
     collegati?.email ? (collegati.email === 1 ? "1 email" : `${collegati.email} email`) : null,
@@ -145,7 +152,7 @@ export function TaskForm({
           <Input id="giorniPreavviso" name="giorniPreavviso" type="number" min={0} max={365} defaultValue={valori.giorniPreavviso ?? 7} />
         </Field>
         <Field label="Adempimento (categoria)" htmlFor="templateId" hint="Facoltativo: collega l'attività a un adempimento del catalogo.">
-          <Select id="templateId" name="templateId" defaultValue={valori.templateId ?? ""}>
+          <Select id="templateId" name="templateId" value={templateScelto} onChange={(e) => setTemplateScelto(e.target.value)}>
             <option value="">— Nessuno —</option>
             {templatePerCategoria.map((g) => (
               <optgroup key={g.cat} label={CATEGORIE_ADEMPIMENTO[g.cat as keyof typeof CATEGORIE_ADEMPIMENTO]}>
@@ -159,6 +166,20 @@ export function TaskForm({
           </Select>
         </Field>
       </div>
+
+      {passaggiPrevisti.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p className="etichetta">{passaggiPrevisti.length === 1 ? "Seguirà un passaggio" : `Seguirà ${passaggiPrevisti.length} passaggi`}</p>
+          <ol className="mt-1 list-decimal gap-x-8 pl-5 text-[13px] text-slate-700 sm:columns-2">
+            {passaggiPrevisti.map((nome) => (
+              <li key={nome} className="break-inside-avoid py-0.5">
+                {nome}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-1.5 text-xs text-slate-500">Sono quelli dell&apos;adempimento scelto: nella scheda dell&apos;attività potrai aggiungerne o toglierne per questa pratica.</p>
+        </div>
+      )}
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         {onCancel ? (

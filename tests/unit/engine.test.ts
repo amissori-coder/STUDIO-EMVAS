@@ -20,6 +20,7 @@ function template(partial: Partial<AdempimentoTemplate> & { codice: string }): A
     periodicitaIva: cat?.periodicitaIva ?? null,
     soloSuRichiesta: cat?.soloSuRichiesta ?? false,
     giorniPreavviso: cat?.giorniPreavviso ?? 7,
+    passaggi: null,
     attivo: true,
     ordine: 0,
     createdAt: new Date(),

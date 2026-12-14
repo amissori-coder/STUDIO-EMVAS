@@ -7,9 +7,21 @@ export const TASK_LIST_INCLUDE = {
   client: { select: { id: true, denominazione: true } },
   assignee: { select: { id: true, nome: true, colore: true } },
   template: { select: { id: true, nome: true, categoria: true } },
+  // i passaggi propri della pratica (ci sono solo dopo il primo passaggio fatto o modificato): la riga
+  // scrive a che punto è
+  passaggi: { select: { id: true, ordine: true, nome: true, fattoAt: true } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskListItem = Prisma.TaskGetPayload<{ include: typeof TASK_LIST_INCLUDE }>;
+
+/** «2 di 4 · adesso: F24 al cliente»: solo per una pratica aperta già avviata (almeno un passaggio fatto). */
+export function puntoDellaPratica(t: { stato: string; passaggi: { id: string; ordine: number; nome: string; fattoAt: Date | null }[] }): string | null {
+  if (!isTaskAperta(t.stato)) return null;
+  const fatti = t.passaggi.filter((p) => p.fattoAt).length;
+  if (fatti === 0) return null;
+  const prossimo = [...t.passaggi].sort((a, b) => a.ordine - b.ordine || a.id.localeCompare(b.id)).find((p) => !p.fattoAt);
+  return `${fatti} di ${t.passaggi.length}${prossimo ? ` · adesso: ${prossimo.nome}` : " passaggi fatti"}`;
+}
 
 export const PAGE_SIZE = 100;
 

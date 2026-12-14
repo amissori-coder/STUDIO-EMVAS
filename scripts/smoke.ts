@@ -68,6 +68,14 @@ async function main() {
       } else {
         console.log(`[${label}] nessuna scheda cliente trovata`);
       }
+      // pratiche a passaggi: la tabella di un adempimento, quella di un percorso su misura e il suo avvio
+      await page.goto(`${BASE}/adempimenti`);
+      const tabelle = await page.locator('a[href*="/avanzamento"]').evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+      const conPeriodo = tabelle.find((h) => h.includes("?p="));
+      const percorso = await page.locator('#percorsi a[href*="/avanzamento"]').first().getAttribute("href").catch(() => null);
+      const avvio = await page.locator('#percorsi a[href^="/attivita/nuova?template="]').first().getAttribute("href").catch(() => null);
+      if (!conPeriodo && !percorso) console.log(`[${label}] nessuna tabella di adempimento trovata`);
+      for (const h of [conPeriodo, percorso, avvio]) if (h) await visit(page, h, label);
       await ctx.close();
 
       const ctx2 = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: label === "mobile", hasTouch: label === "mobile" });

@@ -9,6 +9,8 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { TemplateForm } from "@/modules/adempimenti/TemplateForm";
 import { eliminaTemplate } from "@/modules/adempimenti/actions";
+import { passaggiDelModello } from "@/lib/adempimenti/passaggi";
+import { PASSAGGI_PROPOSTI } from "@/lib/adempimenti/passaggi-proposti";
 
 export const metadata: Metadata = { title: "Modifica adempimento" };
 
@@ -45,6 +47,9 @@ export default async function ModificaAdempimentoPage(props: PageProps<"/adempim
               giorniPreavviso: t.giorniPreavviso,
               attivo: t.attivo,
               ordine: t.ordine,
+              passaggi: passaggiDelModello(t),
+              passaggiProposti: PASSAGGI_PROPOSTI[t.codice] ?? null,
+              seguePassaggiProposti: t.passaggi === null,
             }}
           />
         </CardBody>

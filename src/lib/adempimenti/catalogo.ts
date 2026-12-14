@@ -485,4 +485,18 @@ export const CATALOGO_ADEMPIMENTI: TemplateCatalogo[] = [
     soloSuRichiesta: true,
     giorniPreavviso: 7,
   },
+
+  // ---------------- Percorsi su misura ----------------
+  // Una pratica a passaggi avviata a mano per un cliente (pagina Adempimenti, «Percorsi su misura»).
+  // I passaggi proposti sono in passaggi-proposti.ts e si modificano dal catalogo.
+  {
+    codice: "AVVIO_SRL",
+    nome: "Avvio di una nuova SRL",
+    descrizione: "Percorso su misura: dalla raccolta dei dati dei soci alla società operativa. I passaggi sono una traccia da adattare al caso e al modo di lavorare dello studio.",
+    categoria: "SOCIETARIO",
+    ricorrenza: "UNA_TANTUM",
+    scadenze: [],
+    soloSuRichiesta: true,
+    giorniPreavviso: 7,
+  },
 ];

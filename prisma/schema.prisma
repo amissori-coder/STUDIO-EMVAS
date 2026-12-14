@@ -51,6 +51,7 @@ model User {
   documentiCaricati  Document[]
   emailCollegate     EmailMessage[]     @relation("EmailLinkedBy")
   richiesteDocumenti DocumentRequest[]
+  passaggiFatti      TaskStep[]         @relation("StepFattoDa")
   auditLogs          AuditLog[]
 }
 
@@ -191,6 +192,10 @@ model AdempimentoTemplate {
   giorniPreavviso   Int      @default(7)
   attivo            Boolean  @default(true)
   ordine            Int      @default(0)
+  // JSON: i passaggi della pratica [{"id","nome","tipo":"NORMALE"|"DOCUMENTI","documenti"?:[…]}].
+  // null = mai toccati: valgono quelli proposti dal catalogo per questo codice (lib/adempimenti/passaggi.ts);
+  // "[]" = nessun passaggio, per scelta dello studio.
+  passaggi          String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -236,17 +241,44 @@ model Task {
   giorniPreavviso  Int                  @default(7)
   lastReminderKind String? // PREAVVISO | DOMANI | OGGI | SCADUTA
   lastReminderAt   DateTime?
+  // false = l'attività segue ancora i passaggi del suo adempimento (nessuna riga in TaskStep);
+  // true = ha i suoi passaggi in TaskStep (copiati dal modello alla prima modifica, o aggiunti a mano)
+  passaggiCreati   Boolean              @default(false)
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
   emails    EmailMessage[]
   documenti Document[]
   richieste DocumentRequest[]
+  passaggi  TaskStep[]
 
   @@index([clientId])
   @@index([assigneeId])
   @@index([scadenza])
   @@index([stato])
+}
+
+// I passaggi di una pratica (un'attività): nascono copiando quelli dell'adempimento alla prima modifica.
+model TaskStep {
+  id         String    @id @default(cuid())
+  taskId     String
+  task       Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  ordine     Int
+  nome       String
+  // NORMALE | DOCUMENTI (raccolta documenti: prepara le richieste al cliente e si chiude da solo alla consegna)
+  tipo       String    @default("NORMALE")
+  documenti  String    @default("[]") // JSON: i documenti da chiedere (solo tipo DOCUMENTI)
+  // id del passaggio nel modello da cui viene: è la colonna nella tabella per adempimento (null = aggiunto a mano)
+  chiave     String?
+  fattoAt    DateTime?
+  fattoDaId  String?
+  fattoDa    User?     @relation("StepFattoDa", fields: [fattoDaId], references: [id], onDelete: SetNull)
+  automatico Boolean   @default(false) // chiuso dalla piattaforma (documenti arrivati), non da una persona
+  createdAt  DateTime  @default(now())
+
+  richieste DocumentRequest[]
+
+  @@index([taskId, ordine])
 }
 
 // ---------------------------------------------------------------------------
@@ -460,6 +492,10 @@ model DocumentRequest {
   // attività che aspetta questi documenti: passa ad «Aspettiamo il cliente» e torna allo studio alla consegna
   taskId       String?
   task         Task?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  // passaggio «raccolta documenti» della pratica a cui la richiesta appartiene: quando non ne resta
+  // nessuna in attesa del cliente il passaggio si chiude da solo
+  stepId       String?
+  step         TaskStep?       @relation(fields: [stepId], references: [id], onDelete: SetNull)
   createdById  String?
   createdBy    User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime        @default(now())
@@ -473,6 +509,7 @@ model DocumentRequest {
 
   @@index([clientId, stato])
   @@index([stato, scadenza])
+  @@index([stepId])
 }
 
 // ---------------------------------------------------------------------------

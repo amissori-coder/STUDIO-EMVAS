@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BellRing, CalendarClock, ClipboardList, Eye, Pencil, Plus, Power } from "lucide-react";
+import { BellRing, CalendarClock, ClipboardList, Eye, ListChecks, Pencil, Plus, Power } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { CATEGORIE_ADEMPIMENTO, RICORRENZE } from "@/lib/constants";
@@ -15,6 +15,9 @@ import { PianificazioneMassivaForm } from "@/modules/adempimenti/PianificazioneM
 import { ClientePicker } from "@/modules/adempimenti/ClientePicker";
 import { toggleTemplateAttivo } from "@/modules/adempimenti/actions";
 import { descriviApplicabilita, descriviScadenze } from "@/modules/adempimenti/descrivi";
+import { passaggiDelModello } from "@/lib/adempimenti/passaggi";
+import { hrefTabella } from "@/modules/passaggi/indirizzi";
+import { adempimentiInScadenza, percorsiSuMisura } from "@/modules/passaggi/service";
 
 export const metadata: Metadata = { title: "Adempimenti" };
 
@@ -25,10 +28,12 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
   const salvato = typeof sp.salvato === "string" ? sp.salvato : "";
   const anno = new Date().getFullYear();
 
-  const [templates, conteggi, clienti] = await Promise.all([
+  const [templates, conteggi, clienti, inScadenza, percorsi] = await Promise.all([
     prisma.adempimentoTemplate.findMany({ orderBy: [{ ordine: "asc" }, { nome: "asc" }] }),
     prisma.task.groupBy({ by: ["templateId"], where: { anno, templateId: { not: null } }, _count: { _all: true } }),
     prisma.client.findMany({ where: { attivo: true }, select: { id: true, denominazione: true }, orderBy: { denominazione: "asc" } }),
+    adempimentiInScadenza(),
+    percorsiSuMisura(),
   ]);
   const perTemplate = new Map(conteggi.map((c) => [c.templateId, c._count._all]));
   const categorie = Object.keys(CATEGORIE_ADEMPIMENTO) as (keyof typeof CATEGORIE_ADEMPIMENTO)[];
@@ -55,6 +60,84 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
           Adempimento <strong>{salvato}</strong> salvato.
         </Alert>
       )}
+
+      {inScadenza.length > 0 && (
+        <Card className="mb-4">
+          <CardHeader title="In scadenza" description="Gli adempimenti con pratiche aperte nei prossimi 30 giorni: apri la tabella per vedere a che punto è ogni cliente." />
+          <ul className="divide-y divide-slate-100">
+            {inScadenza.map((a) => (
+              <li key={`${a.templateId}:${a.periodo}`}>
+                <Link href={hrefTabella(a.templateId, { p: a.periodo })} className="flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2.5 hover:bg-slate-50">
+                  <span className="min-w-0 flex-1 text-[13px] font-medium text-slate-900">
+                    {a.nome}
+                    {a.etichetta && <span className="font-normal text-slate-500"> · {a.etichetta}</span>}
+                  </span>
+                  <span className="tabular text-[13px] text-slate-600">{conta(a.aperte, "pratica aperta", "pratiche aperte")}</span>
+                  <span className={cn("w-40 text-right text-[13px] tabular", a.giorni < 0 ? "font-medium text-red-600" : "text-slate-600")}>
+                    {a.giorni < 0 ? `scaduto il ${a.scadenza}` : a.giorni === 0 ? "scade oggi" : `scade il ${a.scadenza}`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <section id="percorsi" className="mb-6 scroll-mt-20">
+        <Card>
+          <CardHeader
+            title="Percorsi su misura"
+            description="Pratiche a passaggi che non hanno una scadenza di legge: si avviano a mano per un cliente."
+            actions={
+              admin && (
+                <Button href="/adempimenti/nuovo?percorso" variant="outline" size="sm">
+                  <Plus className="h-4 w-4" /> Nuovo percorso
+                </Button>
+              )
+            }
+          />
+          {percorsi.length === 0 ? (
+            <CardBody>
+              <p className="text-sm text-slate-500">Nessun percorso: {admin ? "creane uno con «Nuovo percorso», dandogli un nome e i suoi passaggi." : "un amministratore può crearne uno dal catalogo."}</p>
+            </CardBody>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {percorsi.map((p) => (
+                <li key={p.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-slate-900">{p.nome}</p>
+                    {p.descrizione && <p className="mt-0.5 text-[13px] text-slate-600">{p.descrizione}</p>}
+                    <details className="mt-1 text-[13px]">
+                      <summary className="cursor-pointer text-slate-500 hover:text-slate-900">{conta(p.passaggi.length, "passaggio", "passaggi")}</summary>
+                      <ol className="mt-1 list-decimal pl-5 text-slate-700">
+                        {p.passaggi.map((x) => (
+                          <li key={x.id} className="py-0.5">
+                            {x.nome}
+                            {x.tipo === "DOCUMENTI" && <span className="text-slate-500"> · documenti dal cliente</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Link href={hrefTabella(p.id)} className="text-[13px] rimando">
+                      {p.aperte > 0 ? conta(p.aperte, "pratica aperta", "pratiche aperte") : "Pratiche avviate"}
+                    </Link>
+                    {admin && (
+                      <Button href={`/adempimenti/${p.id}#passaggi`} variant="ghost" size="sm">
+                        Modifica
+                      </Button>
+                    )}
+                    <Button href={`/attivita/nuova?template=${p.id}`} variant="outline" size="sm">
+                      Avvia per un cliente
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </section>
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
@@ -84,7 +167,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
         <div className="space-y-6">
           <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Categorie">
             {gruppi.map((g) => (
-              <a key={g.cat} href={`#${g.cat}`} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-400 hover:text-slate-950 hover:underline">
+              <a key={g.cat} href={`#${g.cat}`} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:border-slate-400 hover:text-slate-950 hover:underline lg:h-8">
                 {CATEGORIE_ADEMPIMENTO[g.cat]} <span className="text-slate-400">{g.items.length}</span>
               </a>
             ))}
@@ -98,6 +181,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                   const scadenze = descriviScadenze(t, anno);
                   const applicabilita = descriviApplicabilita(t);
                   const n = perTemplate.get(t.id) ?? 0;
+                  const passaggi = passaggiDelModello(t);
                   return (
                     <li key={t.id}>
                       <Card className={cn(!t.attivo && "opacity-70")}>
@@ -146,7 +230,7 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                               </p>
                               <div className="flex flex-wrap gap-1">
                                 {applicabilita.map((a) => (
-                                  <Badge key={a.label} color={a.tono}>
+                                  <Badge key={a.label} color={a.tono} className="max-w-full whitespace-normal">
                                     {a.label}
                                   </Badge>
                                 ))}
@@ -161,6 +245,11 @@ export default async function AdempimentiPage(props: PageProps<"/adempimenti">) 
                             <Link href={`/attivita?template=${t.id}&anno=${anno}&stato=tutte`} className="hover:text-slate-950 hover:underline">
                               {n} attività generate nel {anno}
                             </Link>
+                            {passaggi.length > 0 && (
+                              <Link href={hrefTabella(t.id)} className="inline-flex items-center gap-1 hover:text-slate-950 hover:underline" title={passaggi.map((x) => x.nome).join(" → ")}>
+                                <ListChecks className="h-3.5 w-3.5" /> {conta(passaggi.length, "passaggio", "passaggi")}: tabella dei clienti
+                              </Link>
+                            )}
                           </div>
                         </CardBody>
                       </Card>

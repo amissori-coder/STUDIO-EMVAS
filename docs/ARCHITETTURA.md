@@ -92,8 +92,12 @@ src/lib/
   allegati-posta.ts    salvataggio automatico degli allegati: cartellaDaSmistare(clientId), archiviaAllegati(emailId),
                        ritiraAllegati, allegatiDopoAssociazione(emailId, {da, a}, autore), archiviaAllegatiInSospeso
   richieste-stato.ts   (puro) stati delle richieste di documenti e regole dei solleciti (daSollecitareDaSola, sollecitabileAMano)
-  richieste.ts         richieste di documenti, la parte usata da API e job: avvisaCliente (con l'esito vero: persone ed
-                       email), fraseAvviso, consegnaRichiesta (chiamata dal caricamento), sollecitaRichiesteScadute
+  richieste.ts         richieste di documenti, la parte usata da API e job: avvisaCliente e avvisaClienteElenco (più
+                       richieste, un solo avviso; con l'esito vero: persone ed email), fraseAvviso, consegnaRichiesta
+                       (chiamata dal caricamento), allineaAttivitaRichieste (attesa CLIENTE ↔ STUDIO), sollecitaRichiesteScadute
+  passaggi.ts          passaggi di una pratica, la parte usata anche fuori dal modulo: creaPassaggi (copia il modello nei
+                       TaskStep, una volta sola), trovaPassaggio (rif = id oppure "modello:<chiave>"),
+                       passaggioRaccoltaAperto, allineaPassaggioDocumenti (chiusura/riapertura automatica), rinfrescaPratica
   notifications.ts     notify({userId,tipo,titolo,corpo?,link?,push?,email?}), notifyMany(ids, …), notifyAdmins(…, excludeUserId?),
                        sendPushToUser, countUnreadNotifications, isPushConfigured, appUrl
   mailer.ts            sendEmail({to,subject,text,html?}), isMailerConfigured
@@ -104,6 +108,12 @@ src/lib/
   adempimenti/calendario.ts festività italiane, primoGiornoLavorativo, prorogaAgosto (1-20 agosto -> 20), scadenzaEffettiva, MESI
   adempimenti/regole.ts     regole pure: isApplicabile, deveGenerare, calcolaScadenze(template, anno), chiaveTask, sostituisciAnno
                             (segnaposto {anno} {annoPrec} {annoPrec2}); idx stabile: mese per le mensili, mese*100+giorno per le voci fisse
+  adempimenti/passaggi.ts   (puro) pratiche a passaggi: PassaggioModello, validaPassaggi (modulo del catalogo: gli id
+                            restano stabili), leggiPassaggi, passaggiDelModello (null = proposti, "[]" = nessuno),
+                            passaggiEffettivi (pratica: i suoi TaskStep oppure il modello), avanzamento, contaRichieste,
+                            esitoRaccolta («chiudi» | «riapri» | null: la regola della raccolta documenti)
+  adempimenti/passaggi-proposti.ts  PASSAGGI_PROPOSTI: i passaggi iniziali per codice di adempimento, compreso il
+                            percorso AVVIO_SRL (gli id non vanno cambiati: sono le colonne della tabella)
   adempimenti/engine.ts     (ri-esporta regole) anteprimaPianificazione(clientId, anno),
                             pianificaAnno({clientId, anno, createdById, templateIds?, assigneeId?, saltaPassate?})
   cron/jobs.ts         jobPromemoriaScadenze, jobAllertaAssenze (deduplicata: stessa allerta non ripetuta), jobSincronizzaGmail,
@@ -132,7 +142,13 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
                  actions (crea/aggiorna/stato/attesa/riassegna/elimina con notifiche; creaAttivitaRapida,
                  annullaAttivitaRapida, cambiaStatoRapido), queries (elenco paginato), pianificazione,
                  lib (filtri in URL: stato, assegnatario, cliente, periodo, attesa…; daQuanto)
-  adempimenti/   TemplateForm (editor scadenze), PianificazioneMassivaForm, ClientePicker, descrivi (scadenze in forma leggibile), actions
+  adempimenti/   TemplateForm (editor scadenze e, con EditorPassaggi, dei passaggi), PianificazioneMassivaForm, ClientePicker,
+                 descrivi (scadenze in forma leggibile), actions
+  passaggi/      pratiche a passaggi: service (passaggiDellaPratica per la scheda; tabellaAvanzamento = matrice clienti ×
+                 passaggi di un adempimento; adempimentiInScadenza; percorsiSuMisura), actions (segna/riapri con «Annulla»,
+                 portaAvanti e annullaPortaAvanti su più pratiche, aggiungi/togli, chiediDocumenti), indirizzi (hrefTabella,
+                 chiavePeriodo), PassaggiPratica (riquadro nella scheda attività, con «Cosa fare adesso» e la finestra
+                 «Prepara la richiesta»), TabellaAvanzamento (righe selezionabili e «Porta avanti»), EditorPassaggi
   email/         ElencoPosta (righe con selezione, stella, azioni rapide e in blocco), RicercaPosta + ricerca.ts (puro:
                  operatori di ricerca come Gmail), AzioniEmail (barra dell'email aperta), EmailRow (scheda cliente),
                  EmailBody (iframe sandbox), AssociationForm, AttachmentSaveForm, SyncButton, ClientEmailsTab,
@@ -185,7 +201,9 @@ Link canonici: `/clienti/[id]`, `/clienti/[id]?tab=attivita|email|chat|documenti
 `/attivita/nuova?email=<id>` (attività da un'email, che le resta collegata), `/email?vista=&q=` , `/email/[id]`,
 `/scadenzario?vista=giorno|settimana|mese|programma&giorno=yyyy-MM-dd` (`mese=yyyy-MM` per il mese),
 `/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file),
-`/documenti?vista=da-smistare`, `/documenti/richieste` (tutte le richieste di documenti aperte), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]`, `/notifiche`, `/impostazioni`,
+`/documenti?vista=da-smistare`, `/documenti/richieste` (tutte le richieste di documenti aperte), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]` (solo admin; `#passaggi` porta all'editor),
+`/adempimenti/[id]/avanzamento?p=<anno>.<periodo-in-minuscolo>&fase=<id passaggio>|altro|finite&chi=me` (tabella dei clienti, tutto lo staff),
+`/adempimenti#percorsi`, `/adempimenti/nuovo?percorso`, `/attivita/nuova?template=<id>&cliente=<id>` (avvia un percorso su misura), `/notifiche`, `/impostazioni`,
 `/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`.
 Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, `/attivita?assegnatario=…&stato=aperte`).
 
@@ -197,6 +215,11 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
 - Date: tutto si calcola nell'ora del server, che è sempre Europe/Rome (Docker e .env impostano TZ;
   `instrumentation.ts` lo impone se manca). Non usare UTC esplicito per «oggi» o per l'anno.
 - Elenchi a pagine o ordinati per data: aggiungere sempre `{ id }` come spareggio nell'orderBy.
+- Parametri negli indirizzi: dove la pagina ha collegamenti a sé stessa (pillole, filtri) usare valori che non
+  richiedono codifica (lettere, cifre, `.`, `-`, `_`). Osservato con Next 16.3 in produzione: il precaricamento di un
+  collegamento identico all'indirizzo corrente, se contiene caratteri codificati (`%7E`, `+`), non si chiude mai e la
+  pagina non risulta mai «a riposo» (lo smoke test va in timeout). Per questo `chiavePeriodo` riduce il periodo a
+  `2026.novembre-2026`.
 - Aspetto («inchiostro su carta», da gestionale): fondo grigio caldo, pannelli bianchi con bordo sottile e **senza ombra**,
   azioni principali **nere** a pillola (`Button` primary), una sola per pagina; le altre sono `outline` o `ghost`.
   Le azioni distruttive hanno testo rosso, mai il pulsante pieno. Un solo colore d'accento, il verde `brand-600`,
@@ -250,12 +273,28 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     collegata segue la richiesta (`attesa` CLIENTE ↔ STUDIO), ma non torna allo studio finché un'altra sua richiesta è
     aperta. Il portale non ha la campanella: il cliente è raggiunto solo dall'email (se SMTP è configurato), quindi
     ogni azione restituisce `fraseAvviso(esito)` e l'interfaccia la mostra com'è, senza promettere avvisi non partiti.
+  - *Pratiche a passaggi*. Il **modello** sta nell'adempimento (`AdempimentoTemplate.passaggi`, JSON: `null` = mai
+    toccato, valgono i `PASSAGGI_PROPOSTI` del suo codice; `"[]"` = nessuno per scelta). Una pratica (`Task`) segue il
+    modello finché `passaggiCreati` è falso; alla prima modifica `creaPassaggi` lo copia in righe `TaskStep` e da lì
+    la pratica tiene i suoi (cambiare il modello non tocca le pratiche iniziate). `TaskStep.chiave` = id del passaggio
+    nel modello = colonna della tabella; un passaggio aggiunto a mano ha `chiave` null. Nelle azioni un passaggio si
+    indica con `rif`: l'id del `TaskStep`, oppure `modello:<chiave>` se non esiste ancora. Il primo passaggio fatto
+    porta l'attività a IN_CORSO, l'ultimo a COMPLETATA; «Annulla» riceve dall'azione lo stato di prima
+    (`prima {stato, attesa, attesaDal}`) e lo rimette com'era. `portaAvantiAction` segna solo se il passaggio in corso
+    è ancora quello che la persona aveva davanti, e salta le raccolte con richieste aperte.
+    Un passaggio `DOCUMENTI` porta l'elenco di che cosa chiedere; `DocumentRequest.stepId` lega le richieste al
+    passaggio (anche quelle create dalla scheda cliente, se l'attività ha una raccolta aperta: `passaggioRaccoltaAperto`).
+    Ogni punto che cambia lo stato di una richiesta chiama `allineaPassaggioDocumenti(stepId)`: il passaggio si chiude
+    da solo (`automatico: true`, senza autore) quando ha almeno una richiesta e nessuna è `APERTA`, e si riapre da
+    solo, soltanto se era stato chiuso da solo, quando una torna `APERTA`. La chiusura automatica non completa mai
+    l'attività. I percorsi su misura sono adempimenti `UNA_TANTUM` con passaggi: non hanno periodi, la tabella mostra
+    le pratiche aperte e quelle finite negli ultimi 90 giorni.
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).
 - Ogni mutazione rilevante registra un `audit(...)` con l'autore (`userId`): solo i tentativi di accesso
   (`AZIONI_SENZA_AUTORE`) e le operazioni che la piattaforma fa da sola (`AZIONI_AUTOMATICHE`: allegati salvati
-  dall'importazione, solleciti automatici) si registrano senza. Ogni nuova `azione` va aggiunta con la sua etichetta
+  dall'importazione, solleciti automatici, passaggi di raccolta chiusi o riaperti da soli) si registrano senza. Ogni nuova `azione` va aggiunta con la sua etichetta
   italiana in `src/modules/registro/etichette.ts` (il test `tests/unit/registro.test.ts` lo verifica
   leggendo il codice). Gli amministratori consultano il registro in `/registro`.
 - Notifiche: alla creazione/assegnazione di un'attività notifica l'assegnatario (`ATTIVITA_ASSEGNATA`);

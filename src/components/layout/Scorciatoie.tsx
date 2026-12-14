@@ -70,7 +70,17 @@ const GUIDA: { titolo: string; voci: [tasti: string, cosa: string][] }[] = [
   },
   {
     titolo: "Attività",
-    voci: [["e", "Segna come completata la riga"]],
+    voci: [
+      ["e", "Segna come completata la riga"],
+      ["f", "Segna fatto il passaggio in corso (nella scheda dell'attività)"],
+    ],
+  },
+  {
+    titolo: "Tabella di un adempimento",
+    voci: [
+      ["x", "Seleziona la pratica"],
+      ["f", "Porta avanti le pratiche scelte (o quella della riga)"],
+    ],
   },
   {
     titolo: "Documenti",

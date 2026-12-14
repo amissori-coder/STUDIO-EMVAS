@@ -17,6 +17,10 @@ import { eliminaTask } from "@/modules/attivita/actions";
 import { descriviDestinatario, giorni } from "@/lib/cron/promemoria";
 import { caricaOpzioniForm } from "@/modules/attivita/opzioni";
 import { capitalize, daQuanto, isTaskAperta, isTaskScaduta } from "@/modules/attivita/lib";
+import { utentiPortale } from "@/lib/richieste";
+import { PassaggiPratica } from "@/modules/passaggi/PassaggiPratica";
+import { passaggiDellaPratica } from "@/modules/passaggi/service";
+import { chiavePeriodo, hrefTabella } from "@/modules/passaggi/indirizzi";
 
 export const metadata: Metadata = { title: "Dettaglio attività" };
 
@@ -31,14 +35,18 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
       client: { select: { id: true, denominazione: true, attivo: true, referente: { select: { id: true, nome: true, attivo: true } } } },
       assignee: { select: { id: true, nome: true, colore: true, attivo: true } },
       createdBy: { select: { id: true, nome: true } },
-      template: { select: { id: true, nome: true, categoria: true, ricorrenza: true } },
+      template: { select: { id: true, nome: true, categoria: true, ricorrenza: true, codice: true, passaggi: true } },
       emails: { select: { id: true, subject: true, fromAddr: true, fromName: true, receivedAt: true }, orderBy: { receivedAt: "desc" } },
       documenti: { select: { id: true, nome: true, size: true, createdAt: true, daCliente: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
     },
   });
   if (!task) notFound();
 
-  const { clienti, utenti, templates } = await caricaOpzioniForm({ includiClienteId: task.clientId, includiUtenteId: task.assigneeId });
+  const [{ clienti, utenti, templates }, passaggi, accessi] = await Promise.all([
+    caricaOpzioniForm({ includiClienteId: task.clientId, includiUtenteId: task.assigneeId }),
+    passaggiDellaPratica(task),
+    task.clientId ? utentiPortale(task.clientId) : [],
+  ]);
   const aperta = isTaskAperta(task.stato);
   const scaduta = isTaskScaduta(task);
   const puoEliminare = isAdmin(user) || task.createdById === user.id;
@@ -144,6 +152,16 @@ export default async function DettaglioAttivitaPage(props: PageProps<"/attivita/
               )}
             </CardBody>
           </Card>
+
+          <PassaggiPratica
+            taskId={task.id}
+            aperta={aperta}
+            passaggi={passaggi}
+            segueModello={!task.passaggiCreati}
+            cliente={task.client ? { id: task.client.id, attivo: task.client.attivo, accessi: accessi.length } : null}
+            oggi={toDateInputValue(new Date())}
+            tabella={task.template && passaggi.length > 0 ? { href: hrefTabella(task.template.id, { p: chiavePeriodo(task.anno, task.periodo) }), nome: task.template.nome } : null}
+          />
 
           <Card>
             <CardHeader title="Note interne" description="Appunti dello studio su questa attività." />
