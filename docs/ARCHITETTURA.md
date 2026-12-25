@@ -326,6 +326,10 @@ Due varianti, stesso `Dockerfile` e stessi script in `deploy/`:
   l'applicazione legge l'indirizzo del visitatore da `CF-Connecting-IP`, aggiunge da sé le intestazioni
   di sicurezza in `src/proxy.ts` (non c'è Caddy) e limita ogni file a 90 MB. Non impostare
   `PROXY_FIDATO` se davanti non c'è davvero Cloudflare: quell'intestazione sarebbe falsificabile.
+  Docker Desktop parte solo con l'utente collegato, quindi il Mac deve arrivare da solo alla
+  scrivania: la guida prevede l'accesso automatico con FileVault spento (riparte senza password; il
+  disco non è protetto dalla password) e, in alternativa, FileVault con la password a ogni riavvio.
+  `verifica.sh` riconosce i due modi e avvisa solo se non c'è né l'uno né l'altro.
 
 Gli script di `deploy/` devono funzionare sia su Linux sia su macOS (bash 3.2, strumenti BSD): le
 differenze stanno in `deploy/comune.sh`. Su macOS `backup.sh` non legge il database dal Mac mentre

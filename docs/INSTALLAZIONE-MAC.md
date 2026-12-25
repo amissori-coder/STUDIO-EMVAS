@@ -1,6 +1,6 @@
 # Installazione su un Mac in studio
 
-Guida per ospitare Studio EMVAS su un Mac che resta acceso in studio (ad esempio un Mac Studio),
+Guida per ospitare Studio EMVAS su un Mac che resta acceso in studio (un Mac mini o un Mac Studio),
 raggiungibile da computer e telefoni ovunque, **senza aprire porte sul router**: l'accesso da internet
 passa da Cloudflare Tunnel, un servizio gratuito.
 
@@ -10,13 +10,14 @@ così com'è, sostituendo solo i valori indicati in **grassetto**.
 Al termine avrai:
 
 - l'applicazione su un indirizzo tipo `https://studio.tuodominio.it`, con HTTPS gestito da Cloudflare;
-- i dati (archivio e documenti) solo sul disco del Mac, cifrato;
+- i dati (archivio e documenti) solo sul disco del Mac;
+- un Mac che dopo un riavvio o un blackout **riparte da solo**, senza che nessuno digiti la password;
 - un backup ogni notte sul Mac, una seconda copia sul NAS e, da lì, una terza fuori dallo studio.
 
 > **Che cosa è stato provato e che cosa no.** L'applicazione, la modalità con Cloudflare e gli script
 > di backup sono stati provati su Linux, simulando i comandi del Mac. Le parti che dipendono da macOS
-> (la programmazione notturna, i permessi, Docker Desktop, il riavvio dopo un blackout) **non sono
-> ancora state eseguite su un Mac vero**. I passi interessati sono segnati con «Da verificare sul Mac»,
+> (la programmazione notturna, i permessi, Docker Desktop, l'accesso automatico, il riavvio dopo un
+> blackout) **non sono ancora state eseguite su un Mac vero**. I passi interessati sono segnati con «Da verificare sul Mac»,
 > e il collaudo del punto 9 serve proprio a scoprire subito, il primo giorno, se qualcosa non torna.
 
 Se preferisci un server a noleggio in un datacenter, la guida è [`INSTALLAZIONE.md`](INSTALLAZIONE.md).
@@ -38,18 +39,52 @@ Se preferisci un server a noleggio in un datacenter, la guida è [`INSTALLAZIONE
 
 ## 2. Preparare il Mac
 
-Il Mac fa da server: deve restare acceso, non andare in stop e proteggere i dati se viene rubato.
+Il Mac fa da server: deve restare acceso, non andare in stop e ripartire da solo dopo un riavvio.
 
-### Disco cifrato (FileVault)
+### Ripartire da solo, senza password
 
-Apri **Impostazioni di Sistema**, **Privacy e sicurezza**, **FileVault** e attivalo. Ti viene mostrata
-una **chiave di recupero**: conservala fuori dal Mac (stampata in cassaforte o in un gestore di
-password). Senza password e senza chiave i dati non si recuperano più.
+Questa guida è impostata perché dopo un riavvio (un blackout, un aggiornamento) il Mac torni in
+servizio **senza che nessuno digiti la password**. Servono tre impostazioni; i nomi delle voci possono
+cambiare un poco da una versione di macOS all'altra.
 
-**Conseguenza da conoscere.** Con il disco cifrato, dopo ogni riavvio il Mac si ferma alla schermata
-della password e **l'applicazione non riparte finché qualcuno non la digita** sulla tastiera del Mac.
-È il prezzo della protezione in caso di furto: per uno studio che conserva i dati fiscali dei clienti
-conviene pagarlo. Il gruppo di continuità riduce i riavvii involontari a casi rari.
+1. **FileVault spento.** Impostazioni di Sistema, Privacy e sicurezza, FileVault: deve risultare
+   disattivato. Se è attivo, disattivalo e attendi che finisca. Con FileVault attivo macOS non
+   permette l'accesso automatico.
+2. **Accesso automatico.** Impostazioni di Sistema, Utenti e gruppi, **Accedi automaticamente come**:
+   scegli l'utente con cui segui questa guida e digita la sua password. Se la voce non si può
+   scegliere, FileVault è ancora attivo.
+3. **Schermo che si blocca da solo.** Impostazioni di Sistema, Schermata di blocco:
+   - *Avvia il salvaschermo quando non attivo*: dopo 1 minuto;
+   - *Richiedi la password dopo l'avvio del salvaschermo o lo spegnimento del monitor*: Immediatamente.
+
+   Così il Mac riparte, l'utente entra da solo, l'applicazione si avvia e un minuto dopo lo schermo è
+   di nuovo bloccato: per usare il Mac serve la password, per usare l'applicazione dal browser no.
+
+**Che cosa si perde, e come compensare.** Senza FileVault il disco non è più protetto dalla tua
+password. Se il Mac viene rubato, tra chi lo ha in mano e i dati dei clienti resta la schermata di
+blocco, che è una difesa più debole; su un Mac mini con processore Intel di vecchia generazione il
+disco si può leggere collegandolo a un altro computer. Per questo:
+
+- tieni il Mac in una stanza o in un armadio **chiusi a chiave**, non in vista;
+- attiva **Dov'è** (Impostazioni di Sistema, il tuo nome, iCloud): se il Mac rubato torna in rete puoi
+  bloccarlo o cancellarlo da lontano;
+- dai all'utente del Mac una password lunga, diversa da tutte le altre;
+- dillo a chi ti segue per la privacy: è una misura di sicurezza in meno sui dati dei clienti, da
+  compensare con le precedenti e da annotare.
+
+I backup non cambiano: la terza copia, quella fuori dallo studio, resta cifrata (punto 8).
+
+> **Da verificare sul Mac.** L'accesso automatico e il blocco dello schermo sono impostazioni di
+> macOS, non dell'applicazione: si provano al punto 9, voci 4 e 6.
+
+### In alternativa: disco cifrato, con la password a ogni riavvio
+
+Se preferisci la protezione piena in caso di furto, attiva FileVault al posto dell'accesso automatico
+(attivandolo, macOS spegne da solo l'accesso automatico). Ti viene mostrata una **chiave di
+recupero**: conservala fuori dal Mac, stampata in cassaforte o in un gestore di password; senza
+password e senza chiave i dati non si recuperano più. Il prezzo è che dopo ogni riavvio il Mac si
+ferma alla schermata della password e **l'applicazione non riparte finché qualcuno non la digita**
+sulla tastiera del Mac. `verifica.sh` riconosce da solo quale dei due modi è in uso.
 
 ### Mai in stop, riaccensione dopo un blackout
 
@@ -68,8 +103,8 @@ normalmente.
    (`Control + Comando + Q`).
 2. **Aggiornamenti di macOS a mano.** In Impostazioni di Sistema, Generali, Aggiornamento Software,
    Aggiornamenti automatici, disattiva l'installazione automatica degli aggiornamenti di macOS:
-   altrimenti il Mac può riavviarsi di notte e restare fermo alla schermata della password.
-   Installali tu una volta al mese, quando sei davanti al Mac.
+   un aggiornamento riavvia il Mac di notte e, se dopo qualcosa non riparte, nessuno se ne accorge
+   fino al mattino. Installali tu una volta al mese, quando sei davanti al Mac.
 3. **Usa sempre lo stesso utente del Mac** per tutti i passi di questa guida.
 
 ### Strumenti di Apple
@@ -299,7 +334,8 @@ le copie vecchie si cancellano solo dopo una notte senza errori.
 Un incendio, un furto o un virus che cifra i file colpirebbero insieme il Mac e il NAS. Dal NAS,
 con il suo programma di backup (Hyper Backup su Synology, HBS su QNAP), programma una copia
 settimanale della cartella `BackupStudio` verso uno spazio cloud, **cifrata con una password che
-conosci solo tu**. Conserva quella password insieme alla chiave di recupero di FileVault.
+conosci solo tu**. Conserva quella password fuori dallo studio (se usi FileVault, insieme alla sua
+chiave di recupero).
 
 ### Ripristino
 
@@ -331,16 +367,20 @@ ancora stata provata.
    foto nella scheda di un cliente di prova.
 3. **File grandi.** Carica insieme cinque o sei file da una ventina di MB ciascuno: devono risultare
    tutti salvati.
-4. **Riavvio.** Riavvia il Mac dal menu Apple, digita la password e non toccare altro. Entro due o
-   tre minuti l'applicazione deve tornare raggiungibile dal telefono.
+4. **Riavvio.** Riavvia il Mac dal menu Apple e non toccare nulla: non deve chiedere la password.
+   Entro due o tre minuti l'applicazione deve tornare raggiungibile dal telefono, e poco dopo lo
+   schermo del Mac deve essere bloccato (muovi il mouse: deve chiedere la password).
 5. **Ripristino.** Crea un cliente di prova, esegui `bash ~/StudioEMVAS/deploy/backup.sh`, elimina il
    cliente, ripristina la copia appena fatta e controlla che il cliente sia tornato.
 6. **Blackout.** A studio chiuso e dopo un backup riuscito, togli corrente al Mac per un minuto. Quando
-   la rimetti deve riaccendersi da solo e fermarsi alla schermata della password; digitala e controlla
-   che l'applicazione torni e che `verifica.sh` dica ancora «Database integro». È la prova più severa
-   per l'archivio: per questo si fa adesso, senza dati veri.
+   la rimetti deve riaccendersi da solo e, senza che nessuno lo tocchi, l'applicazione deve tornare
+   raggiungibile dal telefono. Controlla poi che `verifica.sh` dica ancora «Database integro». È la
+   prova più severa per l'archivio: per questo si fa adesso, senza dati veri.
 7. **La mattina dopo.** Rilancia `verifica.sh`: alla voce Backup deve indicare una copia di poche ore
    prima, e la seconda copia sul NAS aggiornata.
+
+Se hai scelto il disco cifrato, alle voci 4 e 6 il Mac si ferma alla schermata della password:
+digitala e prosegui.
 
 Se un punto non riesce, annota il messaggio esatto: è l'informazione che serve per correggere.
 
@@ -385,7 +425,7 @@ bash ~/StudioEMVAS/deploy/verifica.sh
 
 | Sintomo | Che cosa controllare |
 | --- | --- |
-| Dopo un riavvio non funziona nulla | Qualcuno deve digitare la password sul Mac. Poi l'icona della balena deve comparire nella barra dei menu: se manca, apri Docker Desktop |
+| Dopo un riavvio non funziona nulla | Guarda lo schermo del Mac. Se è fermo alla richiesta di password dell'avvio, l'accesso automatico non è attivo (punto 2): digitala e riattivalo. Se l'utente è entrato, l'icona della balena deve comparire nella barra dei menu: se manca, apri Docker Desktop |
 | Il sito non si apre da fuori, ma `curl -s localhost:3000/api/health` sul Mac risponde `{"ok":true}` | Il tunnel: `cd ~/StudioEMVAS && docker compose logs tunnel --tail 30`. Controlla il token nel `.env` e lo stato del tunnel nel pannello di Cloudflare |
 | Pagina di errore di Cloudflare (502 o 1033) | L'applicazione è ferma (`docker compose ps`) oppure il Public Hostname non punta a `http://app:3000` |
 | Pagina di errore dell'applicazione | `docker compose logs app --tail 100`: il messaggio in fondo indica la causa |
@@ -414,7 +454,10 @@ cd ~/StudioEMVAS && docker compose exec app npx tsx scripts/azzera-2fa.ts nome@s
   fisso e l'apertura di due porte sul router.
 - **Se cade la linea internet dello studio** l'applicazione non è raggiungibile da nessuno finché non
   torna, nemmeno dai computer dello studio. I dati non corrono rischi.
-- **Dopo un riavvio serve una persona** che digiti la password sul Mac (vedi punto 2).
+- **Il disco non è protetto dalla password.** È il prezzo del riavvio senza nessuno alla tastiera
+  (punto 2): in caso di furto la protezione è affidata alla stanza chiusa a chiave, a «Dov'è» e alla
+  schermata di blocco. Chi preferisce la protezione piena sceglie il disco cifrato, e allora dopo ogni
+  riavvio serve una persona che digiti la password.
 - **Uno spegnimento brusco può, raramente, rovinare l'archivio.** Il gruppo di continuità serve a
   evitarlo e il backup notturno a rimediare: nel caso peggiore si perde il lavoro della giornata.
 - **File singoli fino a 90 MB.** È il limite di Cloudflare nel piano gratuito; più file scelti

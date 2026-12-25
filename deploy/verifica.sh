@@ -55,10 +55,39 @@ else
 fi
 
 if [ "$SISTEMA" = "Darwin" ]; then
-  # Un Mac che fa da server: disco cifrato, mai in stop, riaccensione da solo dopo un blackout.
+  # Un Mac che fa da server: mai in stop, riaccensione da solo dopo un blackout. Dopo un riavvio può
+  # ripartire in due modi (docs/INSTALLAZIONE-MAC.md, punto 2): con l'accesso automatico riparte da
+  # solo ma il disco non è protetto dalla password; con il disco cifrato qualcuno deve digitarla.
+  # Le due cose insieme non esistono: con FileVault attivo macOS non permette l'accesso automatico.
+  ACCESSO_AUTOMATICO=""
+  # (il percorso si può forzare, come SISTEMA, per provare questi controlli fuori da un Mac)
+  PREFERENZE_ACCESSO="${PREFERENZE_ACCESSO:-/Library/Preferences/com.apple.loginwindow.plist}"
+  if [ -r "$PREFERENZE_ACCESSO" ]; then
+    ACCESSO_AUTOMATICO="$(defaults read "${PREFERENZE_ACCESSO%.plist}" autoLoginUser 2>/dev/null || true)"
+  fi
+  IO="$(id -un 2>/dev/null || true)"
   case "$(fdesetup status 2>/dev/null)" in
-    *"FileVault is On"*) ok "Disco cifrato (FileVault attivo)" ;;
-    *"FileVault is Off"*) avviso "Il disco non è cifrato: attiva FileVault in Impostazioni di Sistema, Privacy e sicurezza" ;;
+    *"FileVault is On"*)
+      ok "Disco cifrato (FileVault attivo)"
+      nota "Dopo un riavvio l'applicazione riparte solo quando qualcuno digita la password sul Mac"
+      ;;
+    *"FileVault is Off"*)
+      if [ -n "$ACCESSO_AUTOMATICO" ] && [ "$ACCESSO_AUTOMATICO" = "$IO" ]; then
+        ok "Riavvio senza password: accesso automatico dell'utente $ACCESSO_AUTOMATICO"
+        nota "Il disco non è protetto dalla password: Mac sotto chiave e «Dov'è» attivo (guida, punto 2)"
+        # Lo schermo deve bloccarsi da solo poco dopo l'accesso: altrimenti chi passa trova il Mac aperto.
+        case "$(sysadminctl -screenLock status 2>&1 || true)" in
+          *"screenLock is off"*) avviso "Lo schermo non chiede la password: Impostazioni di Sistema, Schermata di blocco, richiedila «Immediatamente»" ;;
+          *"immediate"*) ok "Lo schermo bloccato chiede subito la password" ;;
+        esac
+      elif [ -n "$ACCESSO_AUTOMATICO" ]; then
+        avviso "L'accesso automatico è dell'utente $ACCESSO_AUTOMATICO, ma l'applicazione riparte solo con l'utente $IO: cambialo in Utenti e gruppi"
+      elif [ ! -r "$PREFERENZE_ACCESSO" ]; then
+        avviso "Il disco non è cifrato e non riesco a leggere se l'accesso automatico è attivo: controlla in Utenti e gruppi (guida, punto 2)"
+      else
+        avviso "Né accesso automatico né disco cifrato: dopo un riavvio serve la password e il disco non è protetto. Scegli uno dei due modi (guida, punto 2)"
+      fi
+      ;;
     *) nota "Stato di FileVault non leggibile" ;;
   esac
   ENERGIA="$(pmset -g 2>/dev/null)"

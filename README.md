@@ -116,7 +116,8 @@ Il database e i documenti stanno nella cartella `./data`, oppure in `UPLOADS_PAT
 
 Guida: [`docs/INSTALLAZIONE-MAC.md`](docs/INSTALLAZIONE-MAC.md). Con `COMPOSE_FILE=docker-compose.tunnel.yml`
 e `TUNNEL_TOKEN` nel `.env`, al posto del reverse proxy parte un collegamento Cloudflare Tunnel: nessuna
-porta da aprire sul router, certificato gestito da Cloudflare. `deploy/mac/prepara-mac.sh` programma il
+porta da aprire sul router, certificato gestito da Cloudflare. Il Mac riparte da solo dopo un riavvio
+(accesso automatico; in alternativa disco cifrato con password). `deploy/mac/prepara-mac.sh` programma il
 backup notturno con launchd; `COPIA_NAS` aggiunge una seconda copia su un NAS. Gli script `backup.sh`,
 `ripristina.sh` e `verifica.sh` sono gli stessi e riconoscono da soli Linux e macOS.
 
