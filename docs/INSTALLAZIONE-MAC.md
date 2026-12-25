@@ -169,6 +169,13 @@ telefoni, a riattivare le notifiche su ogni dispositivo e a rifare il collegamen
 
 Procedura (le voci del pannello di Cloudflare possono cambiare nome nel tempo):
 
+**Con la strada A la via più corta è comprare il dominio da Cloudflare stesso.** Crea l'account su
+`https://dash.cloudflare.com`, apri la sezione di registrazione dei domini (*Domain Registration*,
+*Register Domains*), cerca il nome e acquistalo: nasce già gestito da Cloudflare e **i passi qui sotto
+non servono**, puoi andare al punto 5. Cloudflare non vende tutte le estensioni: se quella che vuoi
+non compare tra i risultati (per i `.it` può succedere), comprala da un rivenditore italiano e segui
+i passi qui sotto.
+
 1. Crea un account su `https://dash.cloudflare.com`.
 2. Scegli di aggiungere un dominio, scrivi il nome e seleziona il piano **Free**.
 3. Cloudflare mostra i record che ha trovato: con la strada B confrontali con quelli attuali.
