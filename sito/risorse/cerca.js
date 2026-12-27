@@ -374,26 +374,27 @@
 	function riga(x) {
 		const a = x.articolo, base = radice + a.slug + '/' + (daFile ? 'index.html' : '') + '?' + new URLSearchParams({ q: ultima, ...(anno && { anno }), ...(ordine && { ordine }) });
 		const vai = (p) => base + (p.id && p.id !== '-' ? '#' + p.id : '');
-		const li = nodo('li', 'esito'), dati = nodo('p', 'dati'), quando = nodo('time', '', dataLunga(a.data)), titolo = nodo('a', '', ...evidenzia(a.titolo));
+		// come le righe degli elenchi (modelli.mjs): il giorno in grande, mese e anno sotto, il PDF a destra
+		const [y, m, g] = a.data.split('-'), li = nodo('li', 'esito'), dentro = nodo('div', ''), quando = nodo('time', '', nodo('b', '', String(Number(g))), MESI[m - 1].slice(0, 3) + ' ' + y), titolo = nodo('a', '', ...evidenzia(a.titolo));
 		quando.dateTime = a.data; titolo.href = base;
-		dati.append(quando);
-		if (a.numero) { dati.append(nodo('span', '', 'Circolare n. ' + a.numero)); }
-		if (a.pdf) { const p = nodo('a', '', 'PDF', nodo('span', 'nascosto', ': ' + a.titolo)); p.href = (daFile ? 'https://www.emvas.it' : radice.replace(/\/$/, '')) + a.pdf; p.target = '_blank'; p.rel = 'noopener'; dati.append(p); }
-		li.append(dati, nodo('h3', '', titolo));
+		if (a.numero) { dentro.append(nodo('p', 'riga-sopra', 'Circolare n. ' + a.numero)); }
+		dentro.append(nodo('h3', '', titolo));
+		li.append(quando, dentro);
+		if (a.pdf) { const p = nodo('a', 'riga-pdf', 'PDF', nodo('span', 'nascosto', ': ' + a.titolo)); p.href = (daFile ? 'https://www.emvas.it' : radice.replace(/\/$/, '')) + a.pdf; p.target = '_blank'; p.rel = 'noopener'; li.append(p); }
 		const buoni = x.punti.filter((p) => a.parti[p.parte].testo), primo = buoni[0];
 		if (primo) {
 			const parte = a.parti[primo.parte], b = nodo('p', 'brano');
 			if (parte.titolo) { const l = nodo('a', 'punto', ...evidenzia(nomeParte(a, primo.parte))); l.href = vai(parte); b.append(l); }
 			b.append(nodo('span', '', ...brano(parte.testo, primo.vicine)));
-			li.append(b);
+			dentro.append(b);
 			const altri = buoni.slice(1).filter((p) => a.parti[p.parte].titolo && p.livello > 1);
 			if (altri.length) {
 				const q = nodo('p', 'altri-punti', 'Anche in: ');
 				altri.slice(0, 3).forEach((p, i) => { const z = a.parti[p.parte], l = nodo('a', '', nomeParte(a, p.parte)); l.href = vai(z); q.append(i ? '; ' : '', l); });
 				if (altri.length > 3) { q.append(altri.length === 4 ? ' e in un altro punto' : ' e in altri ' + (altri.length - 3) + ' punti'); }
-				li.append(q);
+				dentro.append(q);
 			}
-		} else { li.append(nodo('p', 'brano', nodo('span', '', a.riassunto))); }
+		} else { dentro.append(nodo('p', 'brano', nodo('span', '', a.riassunto))); }
 		return li;
 	}
 	const GRUPPI = { 6: 'Circolare con questo numero', 5: 'Nel titolo', 4: 'Nel sommario o nei titoli dei paragrafi', 3: 'Nel testo', 2: 'Nel testo' };

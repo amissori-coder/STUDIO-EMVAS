@@ -6,9 +6,10 @@ const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "lug
 export const e = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const numero = (n) => n.toLocaleString("it-IT", { useGrouping: "always" });
 
-/** «mese» = dicembre 2026, altrimenti 20 dicembre 2026. */
+/** «mese» = dicembre 2026, «breve» = dic 2026, altrimenti 20 dicembre 2026. */
 export function data(iso, forma) {
 	const [a, m, g] = iso.slice(0, 10).split("-").map(Number);
+	if (forma === "breve") return `${MESI[m - 1].slice(0, 3)} ${a}`;
 	return `${forma === "mese" ? "" : `${g === 1 ? "1°" : g} `}${MESI[m - 1]} ${a}`;
 }
 
@@ -49,9 +50,9 @@ ${se(p.descrizione, `<meta name="description" content="${e(p.descrizione)}">\n`)
 <meta property="og:title" content="${e(p.titolo)}">
 ${se(p.descrizione, `<meta property="og:description" content="${e(p.descrizione)}">\n`)}<meta property="og:url" content="${e(assoluto)}">
 <meta property="og:image" content="${s.indirizzoSito}/risorse/img/condivisione.jpg">
-<meta name="theme-color" content="#0a2342">
+<meta name="theme-color" content="#05203d">
 <link rel="icon" href="/risorse/img/icona.svg" type="image/svg+xml">
-${se(!sito.anteprima, `<link rel="preload" href="/risorse/font/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>`)}
+${se(!sito.anteprima, `<link rel="preload" href="/risorse/font/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>`)}
 <link rel="stylesheet" href="/risorse/sito.css?v=${sito.versione}">
 <link rel="alternate" type="application/rss+xml" title="Emvas, circolari" href="/feed.xml">
 ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>\n`)}<script src="/risorse/sito.js?v=${sito.versione}" defer></script>
@@ -158,13 +159,14 @@ function piede(sito) {
 </footer>`;
 }
 
-/** Il titolo in cima alle pagine interne. */
-function testa({ percorso = [], titolo, testo }) {
+/** Il titolo in cima alle pagine interne; «dentro» è quello che la pagina aggiunge nella fascia (la ricerca). */
+function testa({ percorso = [], titolo, testo, dentro = "" }) {
 	return `<section class="testa">
 	<div class="largo">
-		${se(percorso.length, `<nav class="percorso" aria-label="Percorso"><a href="/">Home</a>${mappa(percorso, ([n, u]) => `<a href="${u}">${e(n)}</a>`)}</nav>`)}
+		<nav class="percorso" aria-label="Percorso"><a href="/">Home</a>${mappa(percorso, ([n, u]) => `<a href="${u}">${e(n)}</a>`)}</nav>
 		<h1>${e(titolo)}</h1>
 		${se(testo, `<p class="testa-testo">${e(testo)}</p>`)}
+		${dentro}
 	</div>
 </section>`;
 }
@@ -186,20 +188,24 @@ const anni = (sito, ora) => `<nav class="anni" aria-label="Circolari per anno"><
 	${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}" data-anno="${x.anno}"${attiva(x.anno === ora, "page")}><b>${x.anno}</b> <span>${x.quanti}</span></a></li>`)}
 </ul></nav>`;
 
-const linkPdf = (a) => se(a.pdf[0], a.pdf[0] && `<a href="${e(a.pdf[0].indirizzo)}" target="_blank" rel="noopener">PDF<span class="nascosto">: ${e(a.titolo)}</span></a>`);
+const linkPdf = (a, classe = "") => se(a.pdf[0], a.pdf[0] && `<a${classe && ` class="${classe}"`} href="${e(a.pdf[0].indirizzo)}" target="_blank" rel="noopener">PDF<span class="nascosto">: ${e(a.titolo)}</span></a>`);
 
-/** Una circolare in elenco, con il sommario. */
+/** Una circolare in elenco, con il sommario. La ricerca disegna i risultati allo stesso modo (risorse/cerca.js). */
 const riga = (a) => `<li class="riga">
-	<p class="dati"><time datetime="${a.data.slice(0, 10)}">${data(a.data)}</time>${se(a.numero, `<span>Circolare n. ${a.numero}</span>`)}${linkPdf(a)}</p>
-	<h3><a href="${a.indirizzo}">${e(a.titolo)}</a></h3>
-	<p>${e(a.riassunto)}</p>
+	<time datetime="${a.data.slice(0, 10)}"><b>${Number(a.data.slice(8, 10))}</b>${data(a.data, "breve")}</time>
+	<div>
+		${se(a.numero, `<p class="riga-sopra">Circolare n. ${a.numero}</p>`)}
+		<h3><a href="${a.indirizzo}">${e(a.titolo)}</a></h3>
+		<p>${e(a.riassunto)}</p>
+	</div>
+	${linkPdf(a, "riga-pdf")}
 </li>`;
 
 const ritratto = (x, alt = "", pigro = true) => `<img class="ritratto-chiaro" src="/risorse/img/persone/${x.slug}.jpg" width="${x.misure[0]}" height="${x.misure[1]}" alt="${e(alt)}"${pigro ? ' loading="lazy"' : ""}>`;
 
 const persone = (sito, escluso) => `<ul class="persone">${mappa(
 	sito.persone.filter((x) => x !== escluso),
-	(x) => `<li><a href="${x.indirizzo}">${ritratto(x)}<h3>${e(x.titolo)}</h3><p>${e(x.qualifica)}</p></a></li>`,
+	(x) => `<li><a href="${x.indirizzo}">${ritratto(x)}<h3>${e(x.titolo)}</h3><p>${e(x.qualifica)}</p><span class="rimando">Profilo</span></a></li>`,
 )}</ul>`;
 
 function recapiti(s) {
@@ -238,81 +244,91 @@ function modulo(sito) {
 // ---------------------------------------------------------------------------
 // Pagine
 // ---------------------------------------------------------------------------
+/** La qualifica in due parole, per le didascalie dei ritratti: «Dottore commercialista e revisore legale». */
+const qualificaBreve = (q) => q.split(/, | e /).slice(0, 2).join(" e ");
+
 export function home(sito) {
 	const s = sito.studio, a = s.apertura, ai = sito.servizi.find((x) => x.slug === "intelligenza-artificiale");
+	const titolo = a.risalto ? e(a.titolo).replace(e(a.risalto), `<em>${e(a.risalto)}</em>`) : e(a.titolo);
 	return `<section class="apertura">
-	<div class="apertura-testo">
-		<p class="soprattitolo">Società tra professionisti</p>
-		<h1>${e(a.titolo)}</h1>
-		<p>${e(a.testo)}</p>
-		<p class="bottoni"><a class="bottone bottone--bianco" href="#appuntamento">Richiedi un appuntamento</a> <a class="bottone bottone--filo" href="/circolari/">Consulta le circolari</a></p>
-	</div>
-	<img src="/risorse/img/legale.jpg" width="1000" height="1200" alt="Un professionista dello studio consulta un codice">
-</section>
-<div class="largo"><ul class="cifre">${mappa([...s.cifre, [numero(sito.articoli.length), `Circolari e approfondimenti dal ${sito.anni.at(-1).anno}`]], ([n, t]) => `<li><b>${e(n)}</b> ${e(t)}</li>`)}</ul></div>
-<section class="sezione sezione--tenue" id="circolari">
 	<div class="largo">
-		<div class="intestazione">
-			<h2>Circolari</h2>
+		<div class="apertura-testo">
+			<p class="sopra">Società tra professionisti</p>
+			<h1>${titolo}</h1>
+			${se(a.motto, `<p class="motto">${e(a.motto)}</p>`)}
+			<p class="apertura-sommario">${e(a.testo)}</p>
+			<p class="bottoni"><a class="bottone bottone--bianco" href="#appuntamento">Richiedi un appuntamento</a> <a class="bottone bottone--filo" href="/circolari/">Consulta le circolari</a></p>
+		</div>
+		<ul class="volti">${mappa(sito.persone.slice(0, 4), (x) => `<li><a href="${x.indirizzo}">${ritratto(x, "", false)}<span><b>${e(x.titolo)}</b>${e(qualificaBreve(x.qualifica))}</span></a></li>`)}</ul>
+	</div>
+</section>
+<div class="largo">
+	<ul class="cifre">${mappa([...s.cifre, [numero(sito.articoli.length), `Circolari dal ${sito.anni.at(-1).anno}`]], ([n, t]) => `<li><b>${e(n)}</b>${e(t)}</li>`)}</ul>
+</div>
+<section class="sezione" id="circolari">
+	<div class="largo due-colonne due-colonne--elenco">
+		<div class="fissa">
+			<p class="sopra">Aggiornamento professionale</p>
+			<h2>Le ultime <em>circolari</em></h2>
 			<p>Le novità fiscali, del lavoro e di finanza agevolata spiegate dallo studio, con il testo completo e il PDF. La ricerca legge ogni circolare per intero e porta al paragrafo giusto.</p>
+			${cerca("cerca-home")}
+			<h3 class="filtro-titolo">Per anno</h3>
+			${anni(sito, null).replace(' aria-current="page"', "")}
 		</div>
-		${cerca("cerca-home")}
-		${anni(sito, null).replace(' aria-current="page"', "")}
-		<h3 class="titoletto">Le più recenti</h3>
-		<ul class="righe righe--due">${mappa(sito.articoli.slice(0, 6), riga)}</ul>
-		<p class="dopo-elenco"><a class="rimando" href="${sito.anni[0].indirizzo}">Tutte le circolari del ${sito.anni[0].anno}</a></p>
+		<div>
+			<ul class="righe">${mappa(sito.articoli.slice(0, 6), riga)}</ul>
+			<p class="dopo-elenco"><a class="rimando" href="${sito.anni[0].indirizzo}">Tutte le circolari del ${sito.anni[0].anno}</a></p>
+		</div>
 	</div>
 </section>
-<section class="sezione" id="servizi">
+<section class="sezione sezione--tenue" id="servizi">
 	<div class="largo">
 		<div class="intestazione">
-			<h2>Servizi</h2>
-			<p>Un unico referente per i servizi di natura legale, fiscale e del lavoro. Ogni incarico è affidato a un gruppo di lavoro formato dai professionisti più adatti.</p>
+			<div><p class="sopra">I servizi</p><h2>Legale, fisco e lavoro<br>con un <em>unico referente</em></h2></div>
+			<p class="dichiarazione">Ogni incarico ha una propria specificità: lo affidiamo a un gruppo di lavoro formato dai professionisti più adatti.</p>
 		</div>
-		${elencoServizi(sito, "h3")}
+		${grigliaServizi(sito, "h3", "Il primo colloquio è gratuito")}
 	</div>
 </section>
-<section class="sezione sezione--tenue" id="professionisti">
-	<div class="largo">
-		<div class="intestazione">
-			<h2>I professionisti</h2>
-			<p>I quattro soci fondatori sono iscritti ai rispettivi albi e lavorano insieme sugli incarichi che richiedono più competenze.</p>
+<section class="sezione" id="societa">
+	<div class="largo due-colonne">
+		<div>
+			<p class="sopra">La società</p>
+			<h2>Quattro professionisti, <em>una squadra</em></h2>
+			<div class="dichiarazione">${sito.societa.paragrafi[0] ?? ""}</div>
+			${sito.societa.paragrafi[1] ?? ""}
+			<p><a class="rimando" href="/la-societa/">Conoscere Emvas</a></p>
 		</div>
-		${persone(sito)}
+		<figure class="foto-taglio"><img src="/risorse/img/legale.jpg" width="1000" height="1200" alt="Un professionista dello studio consulta un codice" loading="lazy"></figure>
 	</div>
+	<div class="largo"><ul class="punti">${mappa(sito.societa.voci, (v) => `<li><h3>${v.titolo}</h3>${v.testo}</li>`)}</ul></div>
 </section>
 ${se(
 	ai,
-	ai && `<section class="sezione" id="intelligenza-artificiale">
-	<div class="largo due-colonne">
+	ai && `<section class="sezione sezione--tenue" id="intelligenza-artificiale">
+	<div class="largo due-colonne due-colonne--pari">
 		<div>
-			<h2>Intelligenza artificiale nei processi aziendali</h2>
-			${ai.apertura}
+			<p class="sopra">Intelligenza artificiale</p>
+			<h2>L’intelligenza artificiale nei <em>processi aziendali</em></h2>
+			<div class="dichiarazione">${ai.apertura.match(/<p>[\s\S]*?<\/p>/)?.[0] ?? ""}</div>
+			${ai.apertura.replace(/<p>[\s\S]*?<\/p>/, "")}
 			<p class="bottoni"><a class="bottone" href="${ai.indirizzo}">Il metodo dello studio</a></p>
 		</div>
 		<ol class="tappe">${mappa([...ai.corpo.matchAll(/<li><h3>([^<]+)<\/h3><p>([^<]+)<\/p><p class="lascia">/g)], ([, t, x]) => `<li><h3>${t}</h3><p>${x}</p></li>`)}</ol>
 	</div>
 </section>`,
 )}
-<section class="sezione sezione--tenue" id="societa">
-	<div class="largo">
-		<div class="intestazione">
-			<h2>La società</h2>
-			<div>${sito.societa.paragrafi[0] ?? ""}<p><a class="rimando" href="/la-societa/">Conoscere Emvas</a></p></div>
-		</div>
-		<ul class="colonne">${mappa(sito.societa.voci, (v) => `<li><h3>${v.titolo}</h3>${v.testo}</li>`)}</ul>
-	</div>
-</section>
 <section class="sezione" id="domande">
-	<div class="largo intestazione intestazione--sola">
-		<h2>Domande frequenti</h2>
+	<div class="largo due-colonne due-colonne--domande">
+		<div><p class="sopra">Domande frequenti</p><h2>Prima di <em>iniziare</em></h2></div>
 		<div class="domande">${mappa(s.domande, ([d, r]) => `<details><summary>${e(d)}</summary><p>${e(r)}</p></details>`)}</div>
 	</div>
 </section>
 <section class="contatti" id="appuntamento">
 	<div class="largo due-colonne">
 		<div>
-			<h2>Richiedere un appuntamento</h2>
+			<p class="sopra">Contatti</p>
+			<h2>Richiedere un <em>appuntamento</em></h2>
 			<p>Il primo colloquio serve a capire la situazione e a darvi un’indicazione preliminare, senza impegno. ${s.moduloAppuntamento ? "Compilate il modulo e vi ricontatteremo al più presto, oppure telefonate" : "Telefonate"} allo <a href="${telefono(s)}">${e(s.telefono)}</a>.</p>
 			${recapiti(s)}
 		</div>
@@ -321,15 +337,14 @@ ${se(
 </section>`;
 }
 
-/** Prima le tre aree dello studio, poi i servizi dedicati. */
-function elencoServizi(sito, h) {
-	const aree = sito.servizi.filter((x) => x.gruppo === "area"), altri = sito.servizi.filter((x) => x.gruppo !== "area");
-	return `<ul class="aree">${mappa(aree, (x) => `<li><a href="${x.indirizzo}"><${h}>${e(x.titolo)}</${h}></a><p>${e(x.breve)}</p></li>`)}</ul>
-<ul class="dedicati">${mappa(altri, (x) => `<li><a href="${x.indirizzo}"><${h}>${e(x.titolo)}</${h}></a><p>${e(x.breve)}</p></li>`)}</ul>`;
-}
+/** Le schede numerate dei servizi; l'ultima invita al primo colloquio e, se la riga è piena, la chiude per intero. */
+const grigliaServizi = (sito, h, chiusa) => `<ul class="griglia-servizi">${mappa(
+	sito.servizi,
+	(x, i) => `<li><a href="${x.indirizzo}"><span class="numero">${String(i + 1).padStart(2, "0")}</span><${h}>${e(x.titolo)}</${h}><p>${e(x.breve)}</p></a></li>`,
+)}<li class="servizio-blu${sito.servizi.length % 3 ? "" : " servizio-blu--largo"}"><a href="/#appuntamento"><${h}>${chiusa}</${h}><p>Vi ascoltiamo e vi diamo un’indicazione preliminare sulla vostra situazione.</p><span class="rimando">Richiedi un appuntamento</span></a></li></ul>`;
 
 export const servizi = (sito) => `${testa({ titolo: "Servizi", testo: "Un unico referente per i servizi professionali di natura legale, fiscale e del lavoro." })}
-<section class="sezione"><div class="largo">${elencoServizi(sito, "h2")}</div></section>`;
+<section class="sezione"><div class="largo">${grigliaServizi(sito, "h2", "Non sapete da dove partire?")}</div></section>`;
 
 const FOTO = { legal: "legale.jpg", tax: "studio.jpg", job: "lavoro.jpg" };
 const invito = `<div class="lato-contatto">
@@ -346,19 +361,19 @@ export function servizio(x, sito) {
 	// una pagina con le sue sezioni, scritte per intero nel file di contenuto
 	if (x.forma === "estesa") return `${cima}
 <div class="largo estesa">
-	<div class="premessa">${x.apertura}</div>
+	<div class="dichiarazione">${x.apertura}</div>
 	${x.corpo}
 	<section class="estesa-fine">${invito}${altriServizi(x, sito)}</section>
 </div>`;
 	return `${cima}
 <section class="sezione">
-	<div class="largo con-lato">
+	<div class="largo due-colonne due-colonne--servizio">
 		<div>
-			${se(x.apertura, `<div class="premessa">${x.apertura}</div>`)}
-			<ul class="voci">${mappa(x.voci, (v) => `<li>${se(v.titolo, `<h2>${v.titolo}</h2>`)}<div>${v.testo}</div></li>`)}</ul>
+			${se(x.apertura, `<div class="dichiarazione">${x.apertura}</div>`)}
+			<ul class="voci${x.voci[0]?.titolo ? "" : " voci--semplici"}">${mappa(x.voci, (v) => `<li>${se(v.titolo, `<h2>${v.titolo}</h2>`)}<div>${v.testo}</div></li>`)}</ul>
 		</div>
-		<div class="lato">
-			${se(FOTO[x.slug], `<img src="/risorse/img/${FOTO[x.slug]}" width="1000" height="1200" alt="" loading="lazy">`)}
+		<div class="servizio-lato">
+			${se(FOTO[x.slug], `<figure class="foto-taglio"><img src="/risorse/img/${FOTO[x.slug]}" width="1000" height="1200" alt="" loading="lazy"></figure>`)}
 			${invito}
 			${altriServizi(x, sito)}
 		</div>
@@ -372,10 +387,10 @@ export const professionisti = (sito) => `${testa({ titolo: "I professionisti", t
 	(x) => `<li>
 	<a href="${x.indirizzo}" tabindex="-1" aria-hidden="true">${ritratto(x)}</a>
 	<div>
+		<p class="sopra">${e(x.area)}</p>
 		<h2><a href="${x.indirizzo}">${e(x.titolo)}</a></h2>
 		<p class="qualifica">${e(x.qualifica)}</p>
 		${x.apertura.match(/<p>[\s\S]*?<\/p>/)?.[0] ?? ""}
-		<p class="dati">${e(x.area)}</p>
 		<p><a class="rimando" href="${x.indirizzo}">Profilo completo<span class="nascosto"> di ${e(x.titolo)}</span></a></p>
 	</div>
 </li>`,
@@ -392,52 +407,51 @@ export const persona = (x, sito) => `${testa({ percorso: [["I professionisti", "
 			<a class="bottone" href="/#appuntamento">Richiedi un appuntamento</a>
 		</div>
 		<div>
-			<div class="premessa">${x.apertura}</div>
+			<p class="sopra">${e(x.area)}</p>
+			<div class="dichiarazione">${x.apertura}</div>
 			${mappa(x.voci, (v) => `<section class="scheda-voce"><h2>${v.titolo}</h2>${v.testo}</section>`)}
 		</div>
 	</div>
 </section>
-<section class="sezione sezione--tenue"><div class="largo"><h2 class="titoletto">Gli altri professionisti</h2>${persone(sito, x)}</div></section>`;
+<section class="sezione sezione--tenue"><div class="largo"><h2 class="titolo-medio">Gli altri professionisti</h2>${persone(sito, x)}</div></section>`;
 
 export const societa = (sito) => `${testa({ titolo: "La società", testo: "Un unico referente per i servizi professionali di natura legale, fiscale e del lavoro." })}
 <section class="sezione">
 	<div class="largo due-colonne">
-		<div class="premessa">${sito.societa.apertura}</div>
-		<img src="/risorse/img/studio.jpg" width="1000" height="1200" alt="Due professionisti dello studio durante una riunione">
+		<div class="societa-testo">${sito.societa.apertura}</div>
+		<figure class="foto-taglio"><img src="/risorse/img/studio.jpg" width="1000" height="1200" alt="Due professionisti dello studio durante una riunione"></figure>
 	</div>
+	<div class="largo"><ul class="punti">${mappa(sito.societa.voci, (v) => `<li><h2>${v.titolo}</h2>${v.testo}</li>`)}</ul></div>
 </section>
-<section class="sezione sezione--tenue"><div class="largo">
-	<h2>Come lavoriamo</h2>
-	<ul class="colonne">${mappa(sito.societa.voci, (v) => `<li><h3>${v.titolo}</h3>${v.testo}</li>`)}</ul>
-</div></section>
-<section class="sezione">
-	<div class="largo intestazione intestazione--sola">
-		<h2>Che cos’è una società tra professionisti</h2>
+<section class="sezione sezione--tenue">
+	<div class="largo due-colonne due-colonne--domande">
+		<h2>Che cos’è una società tra <em>professionisti</em></h2>
 		<div class="testo">${mappa(sito.studio.stp, (t) => `<p>${e(t)}</p>`)}</div>
 	</div>
 </section>
-<section class="sezione sezione--tenue"><div class="largo"><h2>I professionisti</h2>${persone(sito)}</div></section>`;
+<section class="sezione"><div class="largo"><h2 class="titolo-medio">I professionisti</h2>${persone(sito)}</div></section>`;
 
 export const contatti = (sito) => `${testa({ titolo: "Contatti", testo: "Lo studio è aperto dal lunedì al venerdì, dalle 9:00 alle 18:00." })}
 <section class="sezione">
 	<div class="largo due-colonne">
-		<div><h2>Dove siamo</h2>${recapiti(sito.studio)}</div>
-		<div class="riquadro modulo"><h2>Richiedere un appuntamento</h2>${modulo(sito)}</div>
+		<div><h2 class="titolo-medio">Dove siamo</h2>${recapiti(sito.studio)}</div>
+		<div class="riquadro modulo"><h2 class="titolo-medio">Richiedere un appuntamento</h2>${modulo(sito)}</div>
 	</div>
 </section>`;
 
 export const testo = (p) => `${testa({ titolo: p.titolo })}
-<section class="sezione"><div class="largo"><div class="testo testo--pagina">${p.corpo}</div></div></section>`;
+<div class="largo articolo articolo--pagina"><div class="articolo-testo"><div class="testo">${p.corpo}</div></div></div>`;
 
 // ---------------------------------------------------------------------------
 // Circolari
 // ---------------------------------------------------------------------------
 const ESEMPI = ["DL 104/2023", "art. 119", "“regime forfetario”", "omaggi clienti", "16.12.2025"];
-/** L'archivio: la ricerca, gli anni, le ultime pubblicazioni. I risultati li scrive risorse/cerca.js. */
-export const archivio = (sito, testi) => `${testa({ titolo: "Circolari", testo: `${numero(sito.articoli.length)} circolari e approfondimenti, dal ${sito.anni.at(-1).anno} a oggi, da leggere per intero o da scaricare in PDF.` })}
-<section class="sezione sezione--archivio"><div class="largo">
-	<div id="ricerca" data-testi="${e(JSON.stringify(testi))}">
-		${cerca("cerca-archivio")}
+/** L'archivio: la ricerca nella fascia in alto, gli anni a sinistra, risultati o ultime pubblicazioni a destra. I risultati li scrive risorse/cerca.js. */
+export const archivio = (sito, testi) => `<div id="ricerca" data-testi="${e(JSON.stringify(testi))}">
+${testa({
+	titolo: "Circolari",
+	testo: `${numero(sito.articoli.length)} circolari e approfondimenti, dal ${sito.anni.at(-1).anno} a oggi, da leggere per intero o da scaricare in PDF.`,
+	dentro: `${cerca("cerca-archivio")}
 		<p class="esempi">Per esempio: ${mappa(ESEMPI, (q, i) => `${i ? ", " : ""}<a href="/circolari/?q=${encodeURIComponent(q)}">${e(q)}</a>`)}</p>
 		<details class="aiuto"><summary>Come funziona la ricerca</summary>
 			<ul>
@@ -448,19 +462,26 @@ export const archivio = (sito, testi) => `${testa({ titolo: "Circolari", testo: 
 				<li>Il segno meno esclude una parola: IMU -agricoli. L’asterisco completa una parola: rottam*.</li>
 				<li>Il numero di una circolare si cerca con il suo anno: circolare 12/2025.</li>
 			</ul>
-		</details>
+		</details>`,
+})}
+<section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
+	<div class="fissa filtri">
+		<h2 class="filtro-titolo">Per anno</h2>
 		${anni(sito)}
+	</div>
+	<div>
 		<div class="esito-testa"><p class="esito-stato" role="status"></p><p class="ordine" hidden>Ordine: <a href="/circolari/" data-ordine="">pertinenza</a> <a href="/circolari/" data-ordine="data">data</a></p></div>
 		<div class="esito-avvisi"></div>
 		<div class="esito-righe"></div>
 		<noscript><p>La ricerca ha bisogno di JavaScript. In alternativa si può scegliere un anno e scorrere l’elenco completo.</p></noscript>
-	</div>
-	<div id="sfoglia">
-		<h2 class="titoletto">Le ultime pubblicazioni</h2>
-		<ul class="righe righe--due">${mappa(sito.articoli.slice(0, 12), riga)}</ul>
-		<p class="dopo-elenco"><a class="rimando" href="${sito.anni[0].indirizzo}">Tutte le circolari del ${sito.anni[0].anno}</a></p>
+		<div id="sfoglia">
+			<h2 class="titolo-medio">Le ultime pubblicazioni</h2>
+			<ul class="righe">${mappa(sito.articoli.slice(0, 10), riga)}</ul>
+			<p class="dopo-elenco"><a class="rimando" href="${sito.anni[0].indirizzo}">Tutte le circolari del ${sito.anni[0].anno}</a></p>
+		</div>
 	</div>
 </div></section>
+</div>
 <script src="/risorse/cerca.js?v=${sito.versione}" defer></script>`;
 
 /** Il registro di un anno: tutte le pubblicazioni, mese per mese. */
@@ -468,39 +489,44 @@ export function anno(sito, y) {
 	const suoi = sito.articoli.filter((a) => a.data.startsWith(y)), i = sito.anni.findIndex((x) => x.anno === y);
 	const mesi = Object.entries(Object.groupBy(suoi, (a) => a.data.slice(0, 7))).sort((a, b) => (a[0] < b[0] ? 1 : -1));
 	const accanto = (x, testo) => se(x, x && `<a class="rimando" href="${x.indirizzo}">${testo} ${x.anno}</a>`);
-	return `${testa({ percorso: [["Circolari", "/circolari/"]], titolo: `Circolari ${y}`, testo: `${alPlurale(suoi.length, "pubblicazione", "pubblicazioni")}, in ordine di data.` })}
-<section class="sezione sezione--archivio"><div class="largo">
-	${cerca("cerca-anno", y)}
-	${anni(sito, y)}
-	${mappa(mesi, ([m, sue]) => `<section class="mese"><h2>${MESI[Number(m.slice(5)) - 1]}</h2>
-	<ul class="registro">${mappa(sue, (a) => `<li><time datetime="${a.data.slice(0, 10)}">${Number(a.data.slice(8, 10))} ${MESI[Number(m.slice(5)) - 1].slice(0, 3)}</time><span>${se(a.numero, `n. ${a.numero}`)}</span><h3><a href="${a.indirizzo}">${e(a.titolo)}</a></h3>${linkPdf(a)}</li>`)}</ul></section>`)}
-	<p class="accanto">${accanto(sito.anni[i + 1], "Anno precedente:")}${accanto(sito.anni[i - 1], "Anno successivo:")}</p>
+	return `${testa({ percorso: [["Circolari", "/circolari/"]], titolo: `Circolari ${y}`, testo: `${alPlurale(suoi.length, "pubblicazione", "pubblicazioni")}, in ordine di data.`, dentro: cerca("cerca-anno", y) })}
+<section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
+	<div class="fissa filtri">
+		<h2 class="filtro-titolo">Per anno</h2>
+		${anni(sito, y)}
+		<a class="rimando" href="/circolari/">Cerca in tutti gli anni</a>
+	</div>
+	<div>
+		${mappa(mesi, ([m, sue]) => `<section class="mese"><h2>${MESI[Number(m.slice(5)) - 1]}</h2>
+		<ul class="registro">${mappa(sue, (a) => `<li><time datetime="${a.data.slice(0, 10)}">${Number(a.data.slice(8, 10))} ${MESI[Number(m.slice(5)) - 1].slice(0, 3)}</time><span>${se(a.numero, `n. ${a.numero}`)}</span><h3><a href="${a.indirizzo}">${e(a.titolo)}</a></h3>${linkPdf(a)}</li>`)}</ul></section>`)}
+		<p class="accanto">${accanto(sito.anni[i + 1], "Anno precedente:")}${accanto(sito.anni[i - 1], "Anno successivo:")}</p>
+	</div>
 </div></section>`;
 }
 
 /** p: { affini, prima, dopo } = le circolari sullo stesso tema, quella precedente e quella successiva. */
 export function articolo(a, sito, p) {
 	const mesi = (Date.parse(sito.oggi) - Date.parse(a.data.slice(0, 10))) / (30 * 864e5), y = a.data.slice(0, 4);
-	const piccola = (x, sopra) => se(x, x && `<li><a href="${x.indirizzo}"><span class="dati"><time datetime="${x.data.slice(0, 10)}">${sopra ?? data(x.data)}</time></span><h3>${e(x.titolo)}</h3></a></li>`);
+	const piccola = (x, sopra) => se(x, x && `<li><a href="${x.indirizzo}"><time datetime="${x.data.slice(0, 10)}">${sopra ?? data(x.data)}</time><h3>${e(x.titolo)}</h3></a></li>`);
 	return `<article>
 	<section class="testa testa--articolo">
 		<div class="largo">
 			<nav class="percorso" aria-label="Percorso"><a href="/">Home</a><a href="/circolari/">Circolari</a><a href="/circolari/${y}/">${y}</a></nav>
 			<h1>${e(a.titolo)}</h1>
-			<p class="dati"><time datetime="${a.data.slice(0, 10)}">${data(a.data)}</time>${se(a.numero, `<span>Circolare n. ${a.numero}</span>`)}</p>
+			<p class="testa-dati"><time datetime="${a.data.slice(0, 10)}">${data(a.data)}</time>${se(a.numero, ` · Circolare n. ${a.numero}`)}</p>
 		</div>
 	</section>
-	<div class="largo con-lato articolo">
+	<div class="largo articolo">
 		<div class="articolo-testo" data-parole="${p.parole}">
 			${se(mesi > 18, `<p class="avviso-data">Questa pubblicazione è di ${data(a.data, "mese")}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
 			${se(a.sommario, `<div class="sommario">${a.sommario}</div>`)}
 			<div class="testo">${a.corpo}</div>
 		</div>
-		<div class="lato">
+		<div class="articolo-lato">
 			${mappa(a.pdf, (x, i) => `<a class="scheda-pdf${i ? " scheda-pdf--altra" : ""}" href="${e(x.indirizzo)}" target="_blank" rel="noopener">${icona("pdf")}<span><b>${e(x.nome)}</b>${a.numero && !i ? "La circolare completa, PDF" : "Documento PDF"}${se(x.peso, `, ${x.peso}`)}</span>${icona("scarica")}</a>`)}
 			${se(
 				a.indice.length > 2,
-				`<nav class="indice" aria-labelledby="titolo-indice"><h2 id="titolo-indice">Indice</h2><ol>${mappa(a.indice, (v) => `<li${v.livello > 2 ? ' class="sotto"' : ""}><a href="#${v.id}">${v.testo}</a></li>`)}</ol></nav>`,
+				`<nav class="indice" aria-labelledby="titolo-indice"><h2 id="titolo-indice">In questa circolare</h2><ol>${mappa(a.indice, (v) => `<li${v.livello > 2 ? ' class="sotto"' : ""}><a href="#${v.id}">${v.testo}</a></li>`)}</ol></nav>`,
 			)}
 			${invito.replace("Parlarne con lo studio", "Un dubbio su questo tema?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione.</p>")}
 		</div>
@@ -508,8 +534,8 @@ export function articolo(a, sito, p) {
 </article>
 <section class="sezione sezione--tenue">
 	<div class="largo">
-		${se(p.affini.length, `<h2 class="titoletto">Sullo stesso tema</h2><ul class="altre">${mappa(p.affini, (x) => piccola(x))}</ul>`)}
-		<h2 class="titoletto">In ordine di data</h2>
+		${se(p.affini.length, `<h2 class="titolo-medio">Sullo stesso tema</h2><ul class="altre">${mappa(p.affini, (x) => piccola(x))}</ul>`)}
+		<h2 class="titolo-medio">In ordine di data</h2>
 		<ul class="altre altre--due">${piccola(p.prima, `Precedente, ${data((p.prima ?? a).data)}`)}${piccola(p.dopo, `Successiva, ${data((p.dopo ?? a).data)}`)}</ul>
 		<p class="dopo-elenco"><a class="rimando" href="/circolari/${y}/">Tutte le circolari del ${y}</a></p>
 	</div>
@@ -518,7 +544,7 @@ export function articolo(a, sito, p) {
 
 export const nonTrovata = () => `${testa({ titolo: "Pagina non trovata", testo: "L’indirizzo non esiste o è cambiato." })}
 <section class="sezione"><div class="largo stretto">
-	<p>Si può cercare tra le circolari oppure tornare alla pagina iniziale.</p>
+	<p class="dichiarazione">Si può cercare tra le circolari oppure tornare alla pagina iniziale.</p>
 	${cerca("cerca-404")}
 	<p class="bottoni"><a class="bottone" href="/">Pagina iniziale</a> <a class="bottone bottone--chiaro" href="/circolari/">Tutte le circolari</a></p>
 </div></section>`;

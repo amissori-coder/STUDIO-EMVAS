@@ -72,8 +72,8 @@ function articoloDa(file) {
 	const nome = path.basename(file, ".html").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 	let [sommario, corpo] = stacca(d.corpo, "sommario");
 	// le copertine del vecchio sito ripetono il titolo o sono fotografie generiche: senza descrizione non si mostrano
-	corpo = corpo.replace(/^((?:\s|<(?:p|div|figure|a|span|strong|em)\b[^>]*>)*)<img\b[^>]*\balt=""[^>]*>/, "$1").replace(/^(?:\s*<(p|div|figure)\b[^>]*>(?:\s|<\/?(?:a|span|strong|em)\b[^>]*>)*<\/\1>)+/, "");
-	for (let prima = ""; prima !== corpo; ) { prima = corpo; corpo = corpo.replace(/<(p|li|h[2-6]|strong|em|figure)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/g, ""); }
+	corpo = corpo.replace(/^((?:\s|<(?:p|div|figure|a|span|strong|em|i|b)\b[^>]*>)*)<img\b[^>]*\balt=""[^>]*>/, "$1").replace(/^(?:\s*<(p|div|figure)\b[^>]*>(?:\s|<\/?(?:a|span|strong|em|i|b)\b[^>]*>)*<\/\1>)+/, "");
+	for (let prima = ""; prima !== corpo; ) { prima = corpo; corpo = corpo.replace(/<(p|li|h[2-6]|strong|em|i|b|u|span|figure)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/g, ""); }
 	// in alcune circolari il testo comincia ripetendo il titolo
 	const primo = corpo.match(/^\s*<h2>([\s\S]*?)<\/h2>\s*/);
 	if (primo && slug(primo[1]) === slug(d.titolo ?? "")) corpo = corpo.slice(primo[0].length);

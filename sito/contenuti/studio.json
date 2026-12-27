@@ -17,7 +17,9 @@
 	"descrizione": "Emvas, società tra professionisti a Roma: dottori commercialisti, consulenti del lavoro e avvocati. Un unico referente per fisco, lavoro e legale, con le circolari di studio ogni settimana.",
 	"apertura": {
 		"titolo": "Per reagire al meglio ai cambiamenti legislativi, cogliendo le nuove opportunità",
-		"testo": "Un unico interlocutore per il fisco, il lavoro e la consulenza legale: garantiamo alle imprese un’assistenza puntuale ed efficiente, in uno scenario economico sempre più complesso."
+		"risalto": "nuove opportunità",
+		"motto": "Un unico interlocutore per il fisco, il lavoro e la consulenza legale.",
+		"testo": "In uno scenario economico sempre più complesso, garantiamo alle imprese un’assistenza puntuale ed efficiente."
 	},
 	"cifre": [
 		["4", "Soci fondatori"],

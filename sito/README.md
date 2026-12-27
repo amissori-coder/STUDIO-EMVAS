@@ -45,7 +45,7 @@ Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del v
 | Che cosa | Dove |
 | --- | --- |
 | Telefono, orari, indirizzo, email, PEC, partita IVA, cifre e testi della pagina iniziale | `contenuti/studio.json` |
-| Servizi | `contenuti/pagine/servizi/`: `ordine` nel menu, `gruppo: area` per le tre aree principali, `forma: estesa` per una pagina con sezioni libere (intelligenza artificiale) |
+| Servizi | `contenuti/pagine/servizi/`: `ordine` è il posto nel menu e nelle schede numerate, `breve` il testo della scheda, `forma: estesa` una pagina con sezioni libere (intelligenza artificiale) |
 | Professionisti | `contenuti/pagine/i-professionisti/`: `qualifica`, `area`, `iscrizione` (una riga per albo: `Albo \| numero`), `lingue`, poi presentazione e sezioni; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
 | La società, privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
@@ -68,8 +68,10 @@ node genera.mjs --anteprima                # versione che si apre con un doppio 
 
 ## Grafica
 
-Titoli in Source Serif 4, testo in Source Sans 3, blu e grigio del logo su fondo bianco. Il testo è sempre giustificato e senza
-parole spezzate a fine riga; dati, menu, titoli e celle strette no.
+Titoli in Montserrat, testo in Inter. Le fasce in alto sono blu notte con la «V» del logo; in apertura ci sono i ritratti dei
+soci e, sotto, le cifre dello studio. I servizi sono schede numerate, le circolari righe con il giorno in grande e il PDF a
+destra. Nel titolo della pagina iniziale la parte in azzurro è `apertura.risalto` di `studio.json`; la riga sotto è
+`apertura.motto`. Il testo è sempre giustificato e senza parole spezzate a fine riga; titoli, dati, menu e celle strette no.
 
 ## Come è fatto
 
