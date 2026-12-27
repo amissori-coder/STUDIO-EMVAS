@@ -265,7 +265,7 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 
 ## 9 bis. Circolari
 
-Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. La pubblichi da qui,
+Quando pubblichi una circolare sul sito dello studio, la piattaforma avvisa i clienti. La pubblichi da qui,
 partendo dal PDF.
 
 ### Pubblicare una circolare dal PDF
@@ -341,7 +341,7 @@ mano. Chi compare in più posti con la stessa email è una persona sola.
 
 ### Richieste di appuntamento dal sito
 
-Chi compila *Richiedi un appuntamento* su emvas.it fa nascere un'attività **Richiamare …** per oggi, con telefono, argomento ed
+Chi compila *Richiedi un appuntamento* sul sito dello studio fa nascere un'attività **Richiamare …** per oggi, con telefono, argomento ed
 eventuale email. Gli amministratori ricevono una notifica. Finisce in **Attività**: si assegna e si chiude come le altre.
 
 ### Portare qui gli iscritti raccolti finora

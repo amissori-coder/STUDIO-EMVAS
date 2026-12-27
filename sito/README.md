@@ -1,4 +1,4 @@
-# Sito emvas.it
+# Sito dello studio (www.emvas.tax)
 
 Il sito pubblico dello studio: pagine semplici, senza WordPress, senza database e senza niente da aggiornare. I testi sono
 file nella cartella `contenuti/`; a ogni modifica un programma (`genera.mjs`) ne ricava le pagine, un altro (`prova.mjs`)
@@ -58,7 +58,7 @@ In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `mod
 appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede; lo accende la piattaforma).
 
 **`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
-indicizzate: si aggiunge quando `www.emvas.it` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
+indicizzate: si aggiunge quando `www.emvas.tax` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
 
 ## Provarlo sul proprio computer
 

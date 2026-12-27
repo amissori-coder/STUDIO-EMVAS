@@ -380,7 +380,7 @@
 		if (a.numero) { dentro.append(nodo('p', 'riga-sopra', 'Circolare n. ' + a.numero)); }
 		dentro.append(nodo('h3', '', titolo));
 		li.append(quando, dentro);
-		if (a.pdf) { const p = nodo('a', 'riga-pdf', 'PDF', nodo('span', 'nascosto', ': ' + a.titolo)); p.href = (daFile ? 'https://www.emvas.it' : radice.replace(/\/$/, '')) + a.pdf; p.target = '_blank'; p.rel = 'noopener'; li.append(p); }
+		if (a.pdf) { const p = nodo('a', 'riga-pdf', 'PDF', nodo('span', 'nascosto', ': ' + a.titolo)); p.href = (daFile ? qui.getAttribute('data-sito') : radice.replace(/\/$/, '')) + a.pdf; p.target = '_blank'; p.rel = 'noopener'; li.append(p); }
 		const buoni = x.punti.filter((p) => a.parti[p.parte].testo), primo = buoni[0];
 		if (primo) {
 			const parte = a.parti[primo.parte], b = nodo('p', 'brano');

@@ -1,7 +1,8 @@
 # Mettere in linea il sito nuovo
 
 Il sito nuovo si pubblica su GitHub Pages, come quello di Revilaw: niente WordPress, niente canone, certificato di sicurezza
-compreso. Finché non si fa il passaggio 4, www.emvas.it resta quello di adesso.
+compreso. Il sito nuovo va su **www.emvas.tax**; www.emvas.it resta quello di adesso finché non si decide di rimandarlo lì
+(passaggio 6).
 
 ## Prima di cominciare
 
@@ -31,29 +32,39 @@ considera: le pagine chiedono di non essere indicizzate.
 Una circolare recente e una vecchia, un PDF, la ricerca, il telefono, il modulo degli appuntamenti (fa nascere un'attività
 «Richiamare …» nella piattaforma).
 
-## 4. Portarci www.emvas.it
+## 4. Portarci www.emvas.tax
 
-Meglio di sera: per un'ora o poco più qualcuno può vedere un avviso di sicurezza, finché il certificato non è pronto.
+Il dominio emvas.tax è stato preso con Google: i record si cambiano nel pannello **Squarespace Domains** (dove Google ha portato i
+domini di Google Domains; si entra con lo stesso account Google) oppure partendo dalla console di amministrazione di Google
+Workspace, **Account → Domini → Gestisci domini**, che porta al pannello giusto.
 
-1. In `emvas-sito`, **Settings → Pages → Custom domain**: `www.emvas.it`, *Save*.
-2. Nel pannello di Aruba, **Gestione DNS** di emvas.it. Prima fai una foto dei record che ci sono: servono per tornare indietro.
+1. In `emvas-sito`, **Settings → Pages → Custom domain**: `www.emvas.tax`, *Save*.
+2. Nel pannello DNS di emvas.tax. Prima fai una foto dei record che ci sono: servono per tornare indietro.
 
    | Nome | Tipo | Che cosa mettere |
    | --- | --- | --- |
-   | `www` | CNAME | `amissori-coder.github.io` (al posto del record che c'è) |
-   | `emvas.it` (senza www) | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (al posto di quello che c'è) |
-   | `emvas.it` e `www` | AAAA | se ce ne sono, toglierli |
+   | `www` | CNAME | `amissori-coder.github.io` (se c'è già un record `www`, al suo posto) |
+   | `@` (emvas.tax senza www) | A | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
 
-   **Non toccare** i record MX, TXT, SPF, DKIM e quelli che riguardano la posta: le email non c'entrano con il sito.
+   **Non toccare** i record MX, TXT, SPF, DKIM e i CNAME che finiscono in `googlehosted.com`: servono alla posta e agli altri
+   servizi di Google.
 3. In `contenuti/studio.json` aggiungere `"pubblicato": true`: da lì in poi Google può leggere il sito.
-4. Quando GitHub lo permette, spuntare **Enforce HTTPS** nella stessa pagina.
+4. Quando GitHub lo permette (di solito entro un'ora), spuntare **Enforce HTTPS** nella stessa pagina.
 
-**Tornare indietro**: rimettere in Aruba i record di prima. Il vecchio WordPress resta dov'è, spento solo alla vista.
+**Tornare indietro**: togliere i quattro record A e il CNAME `www`, e il dominio personalizzato da *Settings → Pages*.
 
 ## 5. Dopo
 
+- **Piattaforma sul Mac**: aggiornarla. Da quel momento legge le circolari da www.emvas.tax e il modulo degli appuntamenti arriva
+  con l'argomento giusto.
 - **Piattaforma → Contatti → Collegamenti**: collegare il sito con la chiave di GitHub. Da lì in poi le circolari si pubblicano dalla
   piattaforma e gli avvisi ai clienti continuano da soli.
-- **Google Search Console**: inviare `https://www.emvas.it/sitemap.xml`.
-- Dopo qualche settimana si può togliere WordPress da Aruba. **Non disdire il dominio né la posta**, e prima scaricare una copia del
-  vecchio sito.
+- **Google Search Console**: aggiungere www.emvas.tax e inviare `https://www.emvas.tax/sitemap.xml`.
+
+## 6. E www.emvas.it?
+
+Finché resta acceso il vecchio WordPress, Google vede le stesse circolari su due indirizzi. Quando il sito nuovo è a posto conviene
+rimandare emvas.it a emvas.tax: nel pannello di Aruba, **inoltro del dominio** (redirect 301) verso `https://www.emvas.tax`,
+mantenendo il percorso della pagina. Gli indirizzi delle pagine sono gli stessi, quindi i collegamenti salvati e i risultati di
+Google continuano a funzionare. **Non disdire il dominio emvas.it né la sua posta**, e prima di togliere WordPress scaricarne una
+copia.

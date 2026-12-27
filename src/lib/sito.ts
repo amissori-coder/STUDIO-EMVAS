@@ -13,7 +13,7 @@ const CHIAVI = { chiave: "sito.chiave", newsletter: "sito.newsletter" } as const
 
 /** L'indirizzo del sito: si cambia solo dalla configurazione del server, mai dall'interfaccia. */
 export function sitoCircolari() {
-  return (process.env.CIRCOLARI_SITO || "https://www.emvas.it").replace(/\/+$/, "");
+  return (process.env.CIRCOLARI_SITO || "https://www.emvas.tax").replace(/\/+$/, "");
 }
 
 /** L'archivio del sito, «proprietario/nome». */

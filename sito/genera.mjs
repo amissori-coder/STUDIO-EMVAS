@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Crea il sito nella cartella «pubblico»: pagine già pronte, senza database e senza programmi da installare.
 //   node genera.mjs                 il sito da pubblicare
-//   node genera.mjs --anteprima     da aprire con un doppio clic su index.html, senza server (i PDF si aprono da emvas.it)
+//   node genera.mjs --anteprima     da aprire con un doppio clic su index.html, senza server (i PDF si aprono dal sito in linea)
 // Ogni pubblicazione lo esegue da sola (.github/workflows/pubblica.yml). Opzioni: --uscita=cartella, --file=cartella (PDF e immagini delle circolari, normalmente in «file»).
 import fs from "node:fs";
 import path from "node:path";

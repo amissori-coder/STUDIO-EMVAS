@@ -454,7 +454,7 @@ export const testo = (p) => `${testa({ titolo: p.titolo })}
 // ---------------------------------------------------------------------------
 const ESEMPI = ["DL 104/2023", "art. 119", "“regime forfetario”", "omaggi clienti", "16.12.2025"];
 /** L'archivio: la ricerca nella fascia in alto, gli anni a sinistra, risultati o ultime pubblicazioni a destra. I risultati li scrive risorse/cerca.js. */
-export const archivio = (sito, testi) => `<div id="ricerca" data-testi="${e(JSON.stringify(testi))}">
+export const archivio = (sito, testi) => `<div id="ricerca" data-testi="${e(JSON.stringify(testi))}" data-sito="${e(sito.studio.indirizzoSito)}">
 ${testa({
 	titolo: "Circolari",
 	testo: `${numero(sito.articoli.length)} circolari e approfondimenti, dal ${sito.anni.at(-1).anno} a oggi, da leggere per intero o da scaricare in PDF.`,
