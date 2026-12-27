@@ -46,7 +46,7 @@ Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del v
 | --- | --- |
 | Telefono, orari, indirizzo, email, PEC, partita IVA, come si presenta lo studio (`qualifica`), testi della pagina iniziale | `contenuti/studio.json` |
 | I quattro dati sotto l’apertura | `cifre` in `contenuti/studio.json`: numero, dicitura e, se serve, la pagina a cui portano; `cifreFonte` è la riga con la fonte. Oggi sono i dati Istat 2026 sull’intelligenza artificiale nelle imprese: vanno aggiornati a ogni nuova rilevazione (dicembre) |
-| Servizi | `contenuti/pagine/servizi/`: `ordine` è il posto nel menu e nelle schede numerate, `breve` il testo della scheda, `forma: estesa` una pagina con sezioni libere (intelligenza artificiale) |
+| Servizi | `contenuti/pagine/servizi/`: `ordine` è il posto nel menu e nelle schede numerate, `breve` il testo della scheda, `forma: estesa` una pagina con sezioni libere (intelligenza artificiale): le sezioni con `data-voce` e `data-breve` compaiono anche nella pagina iniziale, nell’ordine in cui sono scritte |
 | Professionisti | `contenuti/pagine/i-professionisti/`: `qualifica`, `area`, `iscrizione` (una riga per albo: `Albo \| numero`), `lingue`, poi presentazione e sezioni; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
 | Lo studio (`la-societa.html`: l’indirizzo resta quello del vecchio sito), privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |

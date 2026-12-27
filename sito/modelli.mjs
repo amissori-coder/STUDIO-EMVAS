@@ -271,6 +271,30 @@ export function home(sito) {
 		${se(s.cifreFonte, s.cifreFonte && `<p class="cifre-fonte">${e(s.cifreFonte[0])} <a href="${e(s.cifreFonte[2])}" rel="noopener">${e(s.cifreFonte[1])}</a></p>`)}
 	</div>
 </div>
+${se(
+	ai,
+	ai && `<section class="sezione" id="intelligenza-artificiale">
+	<div class="largo due-colonne due-colonne--pari">
+		<div>
+			<p class="sopra">Intelligenza artificiale</p>
+			<h2>L’intelligenza artificiale nei <em>processi aziendali</em></h2>
+			<div class="dichiarazione">${ai.apertura.match(/<p>[\s\S]*?<\/p>/)?.[0] ?? ""}</div>
+			${ai.apertura.replace(/<p>[\s\S]*?<\/p>/, "")}
+			<p class="bottoni"><a class="bottone" href="${ai.indirizzo}">Il metodo dello studio</a></p>
+		</div>
+		<ol class="tappe">${mappa([...ai.corpo.matchAll(/<section id="([^"]+)" data-voce="([^"]+)" data-breve="([^"]+)">/g)], ([, id, t, x]) => `<li><h3><a href="${ai.indirizzo}#${id}">${t}</a></h3><p>${x}</p></li>`)}</ol>
+	</div>
+</section>`,
+)}
+<section class="sezione sezione--tenue" id="servizi">
+	<div class="largo">
+		<div class="intestazione">
+			<div><p class="sopra">I servizi</p><h2>Legale, fisco e lavoro<br>con un <em>unico referente</em></h2></div>
+			<p class="dichiarazione">Ogni incarico ha una propria specificità: lo affidiamo a un gruppo di lavoro formato dai professionisti più adatti.</p>
+		</div>
+		${grigliaServizi(sito, "h3", "Il primo colloquio è gratuito")}
+	</div>
+</section>
 <section class="sezione" id="circolari">
 	<div class="largo due-colonne due-colonne--elenco">
 		<div class="fissa">
@@ -287,16 +311,7 @@ export function home(sito) {
 		</div>
 	</div>
 </section>
-<section class="sezione sezione--tenue" id="servizi">
-	<div class="largo">
-		<div class="intestazione">
-			<div><p class="sopra">I servizi</p><h2>Legale, fisco e lavoro<br>con un <em>unico referente</em></h2></div>
-			<p class="dichiarazione">Ogni incarico ha una propria specificità: lo affidiamo a un gruppo di lavoro formato dai professionisti più adatti.</p>
-		</div>
-		${grigliaServizi(sito, "h3", "Il primo colloquio è gratuito")}
-	</div>
-</section>
-<section class="sezione" id="societa">
+<section class="sezione sezione--tenue" id="societa">
 	<div class="largo due-colonne">
 		<div>
 			<p class="sopra">Lo studio</p>
@@ -309,21 +324,6 @@ export function home(sito) {
 	</div>
 	<div class="largo"><ul class="punti">${mappa(sito.societa.voci, (v) => `<li><h3>${v.titolo}</h3>${v.testo}</li>`)}</ul></div>
 </section>
-${se(
-	ai,
-	ai && `<section class="sezione sezione--tenue" id="intelligenza-artificiale">
-	<div class="largo due-colonne due-colonne--pari">
-		<div>
-			<p class="sopra">Intelligenza artificiale</p>
-			<h2>L’intelligenza artificiale nei <em>processi aziendali</em></h2>
-			<div class="dichiarazione">${ai.apertura.match(/<p>[\s\S]*?<\/p>/)?.[0] ?? ""}</div>
-			${ai.apertura.replace(/<p>[\s\S]*?<\/p>/, "")}
-			<p class="bottoni"><a class="bottone" href="${ai.indirizzo}">Il metodo dello studio</a></p>
-		</div>
-		<ol class="tappe">${mappa([...ai.corpo.matchAll(/<li><h3>([^<]+)<\/h3><p>([^<]+)<\/p><p class="lascia">/g)], ([, t, x]) => `<li><h3>${t}</h3><p>${x}</p></li>`)}</ol>
-	</div>
-</section>`,
-)}
 <section class="sezione" id="domande">
 	<div class="largo due-colonne due-colonne--domande">
 		<div><p class="sopra">Domande frequenti</p><h2>Prima di <em>iniziare</em></h2></div>

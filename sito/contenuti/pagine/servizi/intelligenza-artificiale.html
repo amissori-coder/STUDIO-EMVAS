@@ -9,7 +9,16 @@ breve: Strategia, scelta dei processi, regole e controlli per usare l’AI in az
 <p>Non si parte dagli strumenti, ma dai processi: quali cambiare, in che ordine, con quali regole e come misurare il risultato. Impostiamo la strategia, la portiamo in esercizio e la integriamo nei sistemi di controllo che l’azienda ha già, come il Modello 231 e il Tax Control Framework.</p>
 <p>Il percorso è pensato per piccole e medie imprese, gruppi e studi professionali che vogliono usare l’intelligenza artificiale senza perdere il controllo dei processi.</p>
 <!-- testo -->
-<section>
+<nav class="salti" aria-label="In questa pagina"><ul>
+<li><a href="#passi">Il metodo</a></li>
+<li><a href="#priorita">Le priorità</a></li>
+<li><a href="#dati">I dati</a></li>
+<li><a href="#strade">Comprare o costruire</a></li>
+<li><a href="#controlli">Regole e controlli</a></li>
+<li><a href="#norme">Obblighi di legge</a></li>
+<li><a href="#domande">Domande frequenti</a></li>
+</ul></nav>
+<section id="perche">
 <h2>Senza strategia, l’AI resta accanto ai processi</h2>
 <ul class="dati-ai">
 <li><b>78%</b><h3>Senza regole, ognuno usa la sua AI</h3><p>Contratti, bilanci e listini finiscono in servizi gratuiti che l’azienda non ha scelto e non controlla. Tra chi usa l’AI al lavoro, il 78% porta strumenti propri.</p><p class="fonte"><a href="https://www.microsoft.com/en-us/worklab/work-trend-index/ai-at-work-is-here-now-comes-the-hard-part">Microsoft e LinkedIn, Work Trend Index 2024</a></p></li>
@@ -17,8 +26,17 @@ breve: Strategia, scelta dei processi, regole e controlli per usare l’AI in az
 <li><b>+14%</b><h3>Sul processo giusto, il guadagno si misura</h3><p>Tra 5.179 addetti all’assistenza clienti, con l’AI le richieste risolte ogni ora sono aumentate del 14%, e del 34% tra i meno esperti.</p><p class="fonte"><a href="https://www.nber.org/papers/w31161">Brynjolfsson, Li e Raymond, NBER, 2023</a></p></li>
 </ul>
 </section>
-<section>
+<section id="capire">
+<h2>Che cosa aspettarsi, senza entusiasmi e senza timori</h2>
+<ul class="punti">
+<li><h3>Scrive bene, non sempre dice il vero</h3><p>I sistemi generativi producono testi plausibili a partire da ciò su cui sono stati addestrati. Sono forti con il linguaggio, meno affidabili nei calcoli e nei ragionamenti: ogni risultato va verificato.</p></li>
+<li><h3>Propone, non decide</h3><p>Il sistema restituisce una bozza o una probabilità. La decisione resta a una persona, che deve avere il tempo, le informazioni e l’autorità per dire di no.</p></li>
+<li><h3>Va seguita nel tempo</h3><p>Un sistema che oggi funziona può peggiorare quando cambiano i dati o lo strumento. Servono verifiche a scadenza fissa e qualcuno che ne risponda.</p></li>
+</ul>
+</section>
+<section id="passi" data-voce="Un processo alla volta" data-breve="Cinque passi, dal censimento di ciò che è già in uso alla messa in esercizio. Ognuno lascia all’azienda un risultato concreto.">
 <h2>Cinque passi, un processo alla volta</h2>
+<p>Un’impresa non deve imitare i grandi gruppi tecnologici né cambiare tutto insieme. Sceglie un ambito circoscritto, un insieme di processi o una funzione, lo ripensa dall’inizio alla fine e poi passa al successivo.</p>
 <p class="guida">Ogni passo lascia all’azienda un risultato concreto. Si parte dagli strumenti che ci sono già: niente migrazioni, niente copie da tenere allineate.</p>
 <ol class="passi">
 <li><h3>Mappare</h3><p>Processi, persone, dati e strumenti di AI già in uso, anche quelli che nessuno ha autorizzato.</p><p class="lascia"><b>All’azienda resta</b> la mappa dei processi e il registro degli strumenti di AI.</p></li>
@@ -29,8 +47,10 @@ breve: Strategia, scelta dei processi, regole e controlli per usare l’AI in az
 </ol>
 <dl class="tempi"><div><dt>Primo confronto</dt><dd>30 minuti</dd></div><div><dt>Per cominciare</dt><dd>1 processo, non venti</dd></div><div><dt>Percorso completo</dt><dd>3-6 mesi, secondo la dimensione</dd></div></dl>
 </section>
-<section>
+<section id="priorita" data-voce="Scegliere le priorità" data-breve="Poche iniziative, pesate per quello che portano all’impresa e per quanto sono realizzabili oggi.">
 <h2>Valore e rischio: così si sceglie il primo processo</h2>
+<p>Per ogni processo guardiamo a che cosa porta, in ore risparmiate, errori evitati e tempi di risposta, e a che cosa serve per farlo funzionare: dati in ordine, strumenti compatibili con quelli in uso, competenze, vincoli di legge. Si parte con due o tre iniziative; le altre restano in elenco e si rivalutano.</p>
+<p>Un’iniziativa è definita quando si sa dire in una frase quale lavoro cambia, quale risultato misurabile ci si aspetta ed entro quando.</p>
 <div class="tabella" role="region" aria-label="Processi per valore e rischio" tabindex="0"><table class="matrice">
 <thead><tr><td></td><th scope="col">Rischio basso</th><th scope="col">Rischio alto</th></tr></thead>
 <tbody>
@@ -53,7 +73,28 @@ breve: Strategia, scelta dei processi, regole e controlli per usare l’AI in az
 <p class="nota">È il tempo di oggi, non un risparmio promesso: quanto se ne recupera lo dice il pilota.</p></form>
 </div>
 </section>
-<section>
+<section id="dati" data-voce="Dati in ordine" data-breve="Una fonte sola, un responsabile, regole condivise: è una questione di organizzazione prima che di tecnologia.">
+<h2>Prima i dati</h2>
+<p class="guida">L’AI rende quanto i dati su cui lavora. Tenerli in ordine è una questione di organizzazione prima che di tecnologia.</p>
+<dl class="regole">
+<div><dt>Una fonte sola</dt><dd>Ogni dato ha un’origine unica e riconosciuta: niente copie da tenere allineate.</dd></div>
+<div><dt>Un responsabile</dt><dd>Di ogni archivio risponde chi lo usa per lavorare, non solo chi gestisce i sistemi.</dd></div>
+<div><dt>Regole condivise</dt><dd>Chi inserisce i dati e chi li usa seguono le stesse definizioni.</dd></div>
+<div><dt>Chi conosce il mestiere</dt><dd>Senza qualcuno che conosce il processo, più dati producono soltanto più coincidenze.</dd></div>
+</dl>
+<h3>Dove rende di più</h3>
+<p>Nei compiti che si ripetono, con regole chiare e risultati che si possono verificare. Dove serve giudizio e i fattori cambiano da un caso all’altro, l’AI affianca chi decide ma non lo sostituisce. Una prima prova è semplice: se da quei dati non si ricava nemmeno un’analisi elementare su un foglio di calcolo, non sono ancora pronti.</p>
+</section>
+<section id="strade" data-voce="Comprare, configurare o costruire" data-breve="Per le funzioni comuni non si parte da zero. La strada dipende dal problema, dai dati, da tempi e costi.">
+<h2>Comprare, configurare o costruire</h2>
+<ul class="punti">
+<li><h3>Comprare</h3><p>Strumenti pronti, o funzioni di AI già presenti nei programmi in uso. Tempi brevi e poca gestione; ci si adatta a come sono fatti.</p></li>
+<li><h3>Configurare</h3><p>Uno strumento da adattare ai documenti e alle regole dell’azienda. Richiede una raccolta di documenti preparata e qualcuno che la tenga aggiornata.</p></li>
+<li><h3>Costruire</h3><p>Una soluzione su misura. Ha senso quando il problema è molto specifico e i dati sono soltanto dell’azienda; richiede competenze e una gestione continua.</p></li>
+</ul>
+<p>La scelta dipende da quanto è specifico il problema, dai dati disponibili, dalle competenze interne, dai requisiti di riservatezza, da tempi e costi, e da quanto si accetta di dipendere da un fornitore. Un sistema di AI, in ogni caso, non è solo il modello: servono dati, regole, persone formate e il collegamento con i programmi che l’azienda usa già.</p>
+</section>
+<section id="controlli" data-voce="Regole e controlli" data-breve="Un elenco dei sistemi in uso, un responsabile per ciascuno, soglie oltre le quali decide una persona.">
 <h2>Regole e controlli</h2>
 <p class="guida">Ognuno vede solo quello che gli spetta, e resta traccia di tutto.</p>
 <dl class="regole">
@@ -62,19 +103,36 @@ breve: Strategia, scelta dei processi, regole e controlli per usare l’AI in az
 <div><dt>Conferma umana</dt><dd>Sopra le soglie stabilite decide una persona, e resta scritto chi.</dd></div>
 <div><dt>Registro delle attività</dt><dd>Domande, risposte e conferme restano disponibili per i controlli.</dd></div>
 </dl>
+<h3>Chi risponde di che cosa</h3>
+<ul class="elenco">
+<li>Un elenco di tutti i sistemi di AI in uso, compresi gli assistenti attivati nei programmi d’ufficio e gli usi informali.</li>
+<li>Per ogni sistema un responsabile con un nome, nella funzione che lo usa.</li>
+<li>Regole d’uso scritte: quali dati non si inseriscono, quali strumenti sono approvati, quale alternativa sicura è a disposizione.</li>
+<li>Per i sistemi che compiono azioni, limiti scritti: soglie, esclusioni, a chi passa la decisione, il registro di ciò che fanno e una persona che può fermarli.</li>
+<li>Formazione per ruolo, documentata.</li>
+</ul>
+<h3>Quando l’AI sbaglia, risponde l’azienda</h3>
+<dl class="date-ai">
+<div><dt>Air Canada, 2024</dt><dd>L’assistente virtuale del sito dà a un cliente un’informazione sbagliata sui rimborsi. Il tribunale della British Columbia condanna la compagnia: di quello che dice il chatbot risponde chi lo mette a disposizione. <span class="fonte"><a href="https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-february/bc-tribunal-confirms-companies-remain-liable-information-provided-ai-chatbot/">American Bar Association</a></span></dd></div>
+<div><dt>Arup, 2024</dt><dd>Un dipendente della sede di Hong Kong dispone quindici bonifici, per circa 25 milioni di dollari, dopo una videochiamata in cui il direttore finanziario e i colleghi erano falsi, ricreati con l’AI. <span class="fonte"><a href="https://fortune.com/europe/2024/05/17/arup-deepfake-fraud-scam-victim-hong-kong-25-million-cfo/">Fortune</a></span></dd></div>
+<div><dt>Una relazione per un governo, 2025</dt><dd>Una società di consulenza consegna una relazione da 440.000 dollari australiani con citazioni e riferimenti inesistenti, prodotti con uno strumento di AI generativa. Corregge il documento e restituisce l’ultima rata del compenso. <span class="fonte"><a href="https://www.ctvnews.ca/business/article/deloitte-to-partially-refund-australian-government-for-report-with-apparent-ai-generated-errors/">Associated Press</a></span></dd></div>
+</dl>
+<p>In nessuno dei tre casi serviva uno strumento migliore: mancava una verifica affidata a una persona.</p>
 <h3>Integrazione con il Modello 231 e il Tax Control Framework</h3>
 <p>Dove esistono già un Modello 231 o un Tax Control Framework, l’AI entra lì dentro: si aggiornano i protocolli e le mappe dei rischi dei processi che cambiano, e le tracce dell’assistente diventano evidenze per chi controlla. Nessun sistema parallelo da tenere in piedi.</p>
 </section>
-<section>
+<section id="norme" data-voce="Obblighi di legge" data-breve="AI Act, legge 132/2025, D.Lgs. 179/2026 e protezione dei dati: che cosa chiedono a chi usa l’AI, e da quando.">
 <h2>Gli obblighi di legge</h2>
+<p>Le regole europee riguardano anche chi usa l’AI nella propria attività, non solo chi la produce, e crescono con il rischio: alcune pratiche sono vietate, i sistemi ad alto rischio hanno obblighi stringenti, per gli altri valgono soprattutto doveri di trasparenza.</p>
 <dl class="date-ai">
 <div><dt>10 ottobre 2025</dt><dd><b>Legge 132/2025.</b> I professionisti possono usare l’AI solo per attività strumentali e di supporto, e devono informare il cliente in modo chiaro sugli strumenti utilizzati.</dd></div>
 <div><dt>2 agosto 2026</dt><dd><b>AI Act, trasparenza.</b> Si applicano gli obblighi di trasparenza del Regolamento (UE) 2024/1689. A chi usa sistemi di AI il regolamento chiede già di adottare misure per la preparazione del personale.</dd></div>
 <div><dt>23 ottobre 2026</dt><dd><b>D.Lgs. 179/2026.</b> La decisione finale su assunzioni, valutazioni, provvedimenti disciplinari e cessazioni del rapporto di lavoro è riservata a una persona.</dd></div>
 <div><dt>2 dicembre 2027</dt><dd><b>AI Act, alto rischio.</b> Partono gli obblighi sui sistemi ad alto rischio, dopo il rinvio deciso con il Regolamento (UE) 2026/1744.</dd></div>
 </dl>
+<p>Resta fermo il Regolamento sulla protezione dei dati: l’art. 22 dà a ogni persona il diritto di non essere sottoposta a decisioni basate unicamente su trattamenti automatizzati che la riguardano in modo significativo. Nei casi in cui sono ammesse, può ottenere l’intervento di una persona e contestare la decisione.</p>
 </section>
-<section>
+<section id="domande">
 <h2>Domande frequenti</h2>
 <div class="domande">
 <details><summary>Che differenza c’è rispetto a dare ChatGPT o Copilot a tutti?</summary><p>Lo strumento è solo una parte. Contano i dati a cui accede, le regole con cui si usa, chi conferma il risultato e quale traccia resta. Senza queste scelte ognuno lavora a modo suo, e l’azienda non sa che cosa esce e che cosa entra.</p></details>
