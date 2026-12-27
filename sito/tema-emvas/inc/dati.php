@@ -102,7 +102,23 @@ function emvas_servizio_in_breve( $p ) {
 function emvas_persona( $p ) {
 	$v = emvas_voci( $p );
 	$q = $v['voci'] ? $v['voci'][0] : array( 'titolo' => '', 'testo' => $v['apertura'] );
-	return array( 'qualifica' => $q['titolo'], 'profilo' => $q['testo'], 'foto' => emvas_immagine_di( $p ) );
+	return array( 'qualifica' => $q['titolo'], 'profilo' => $q['testo'] );
+}
+
+/**
+ * Il ritratto di un professionista. Nell'ordine: l'immagine in evidenza della sua pagina, il file
+ * assets/img/persone/<indirizzo della pagina>.jpg del tema, la fotografia messa nel testo della pagina.
+ */
+function emvas_ritratto( $p, $misura, $attributi ) {
+	$p    = get_post( $p );
+	$file = '/assets/img/persone/' . $p->post_name . '.jpg';
+	$id   = (int) get_post_thumbnail_id( $p );
+	if ( ! $id && is_file( get_template_directory() . $file ) ) {
+		$m = getimagesize( get_template_directory() . $file );
+		return '<img class="ritratto-chiaro" src="' . esc_url( get_template_directory_uri() . $file ) . '" width="' . (int) $m[0] . '" height="' . (int) $m[1] . '" alt="' . esc_attr( $attributi['alt'] ) . '" loading="' . esc_attr( isset( $attributi['loading'] ) ? $attributi['loading'] : 'lazy' ) . '">';
+	}
+	$id = $id ? $id : emvas_immagine_di( $p );
+	return $id ? wp_get_attachment_image( $id, $misura, false, $attributi ) : '';
 }
 
 /** Testi della pagina iniziale ripresi dal sito precedente. */

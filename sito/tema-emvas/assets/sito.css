@@ -98,6 +98,8 @@ p:last-child{margin-bottom:0}
 .volti{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .volti a{position:relative;display:block;aspect-ratio:1/1.02;overflow:hidden;background:#0b2b4d}
 .volti img,.persone img,.ritratto img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;filter:grayscale(1) contrast(1.06)}
+/* i ritratti quadrati su fondo chiaro hanno il volto un po' a destra */
+.volti .ritratto-chiaro,.persone .ritratto-chiaro,.ritratto .ritratto-chiaro{object-position:66% 50%}
 .volti img{transition:transform .5s,filter .4s}
 .volti span{position:absolute;inset:auto 0 0;padding:72px 16px 14px;background:linear-gradient(transparent,rgb(4 20 40/.82) 55%,rgb(4 20 40/.95));color:#cfdae5;font-size:.82rem;line-height:1.4}
 .volti b{display:block;color:#fff;font:600 1rem/1.35 var(--titoli)}

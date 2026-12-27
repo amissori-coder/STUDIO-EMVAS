@@ -30,7 +30,7 @@ $conteggi = wp_count_posts();
 			<?php foreach ( array_slice( $persone, 0, 4 ) as $p ) : ?>
 				<?php $chi = emvas_persona( $p ); ?>
 			<li><a href="<?php echo esc_url( get_permalink( $p ) ); ?>">
-				<?php echo $chi['foto'] ? wp_get_attachment_image( $chi['foto'], 'medium_large', false, array( 'alt' => '', 'sizes' => '(min-width: 1000px) 300px, 45vw', 'loading' => 'eager' ) ) : ''; ?>
+				<?php echo emvas_ritratto( $p, 'medium_large', array( 'alt' => '', 'sizes' => '(min-width: 1000px) 300px, 45vw', 'loading' => 'eager' ) ); ?>
 				<span><b><?php echo esc_html( get_the_title( $p ) ); ?></b><?php echo esc_html( $chi['qualifica'] ); ?></span>
 			</a></li>
 			<?php endforeach; ?>

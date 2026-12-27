@@ -49,7 +49,10 @@ Queste trasformazioni avvengono solo quando la pagina si mostra: in WordPress il
 
 Le pagine si riconoscono dall'indirizzo: `servizi` e le sue sottopagine, `i-professionisti` e le sue sottopagine,
 `la-societa`, `contattaci`, `schede-emvas-info` (tutte le pubblicazioni). Una nuova pagina creata sotto «Servizi» o sotto
-«I professionisti» compare da sola nel menu e negli elenchi. I profili prendono la qualifica dalla prima riga in grassetto e
-il ritratto dall'immagine della pagina.
+«I professionisti» compare da sola nel menu e negli elenchi. I profili prendono la qualifica dalla prima riga in grassetto.
+
+**Cambiare un ritratto**: in WordPress si apre la pagina del professionista e si imposta l'*immagine in evidenza*; vale più di
+ogni altra. Senza, il tema usa il file `assets/img/persone/<indirizzo della pagina>.jpg` (c'è `andrea-missori.jpg`, la stessa
+fotografia del sito Revilaw) e, se manca anche quello, l'immagine messa nel testo della pagina.
 
 Il pacchetto si crea con `bash sito/crea-pacchetto.sh`.
