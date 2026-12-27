@@ -3,7 +3,9 @@
 Il sito pubblico dello studio: pagine semplici, senza WordPress, senza database e senza niente da aggiornare. I testi sono
 file nella cartella `contenuti/`; a ogni modifica un programma (`genera.mjs`) ne ricava le pagine, un altro (`prova.mjs`)
 controlla che tutti i collegamenti funzionino e il sito si pubblica da solo su GitHub Pages in un paio di minuti. Se un
-controllo fallisce, resta in linea la versione di prima.
+controllo fallisce, resta in linea la versione di prima. Lo stesso succede se GitHub non riesce a caricare le pagine: la
+pubblicazione riprova da sola una volta; se fallisce ancora, in **Actions** si apre l'ultima esecuzione e si preme
+**Re-run all jobs**.
 
 Gli indirizzi sono quelli del sito precedente, pagine, circolari e PDF compresi: i collegamenti salvati dai clienti e i risultati
 di Google continuano a funzionare.

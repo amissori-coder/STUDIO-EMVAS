@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.pubblica.outputs.page_url }}
+      url: ${{ steps.pubblica.outputs.page_url || steps.riprova.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,4 +35,11 @@ jobs:
         with:
           path: pubblico
       - id: pubblica
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # a volte GitHub non trova subito le pagine appena caricate: si aspetta mezzo minuto e si riprova una volta
+      - if: steps.pubblica.outcome == 'failure'
+        run: sleep 30
+      - id: riprova
+        if: steps.pubblica.outcome == 'failure'
         uses: actions/deploy-pages@v5
