@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Building2, Clock, FolderOpen, Info, UserRound } from "lucide-react";
 import { requireClientUser } from "@/lib/auth/guards";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { circolariDaLeggere, circolariPerPortale } from "@/lib/circolari";
+import { PortalCircolari } from "@/modules/portale/PortalCircolari";
 import { PortalDocumentList } from "@/modules/portale/PortalDocumentList";
 import { PortalFolderCard } from "@/modules/portale/PortalFolderCard";
 import { PortalRichieste } from "@/modules/portale/PortalRichieste";
@@ -48,7 +51,8 @@ export default async function PortalePage(props: PageProps<"/portale">) {
     );
   }
 
-  const [folders, recenti] = await Promise.all([getPortalFolderTree(client.id), getPortalRecentDocuments(user, client.id, 8)]);
+  const [folders, recenti, daLeggere] = await Promise.all([getPortalFolderTree(client.id), getPortalRecentDocuments(user, client.id, 8), circolariDaLeggere(user.id)]);
+  const circolari = daLeggere === null ? [] : await circolariPerPortale(user.id, 3);
   const nomi = folderNameMap(folders);
   const richieste = await richiestePerPortale(client.id, user.id, new Set(nomi.keys()));
 
@@ -107,6 +111,20 @@ export default async function PortalePage(props: PageProps<"/portale">) {
           <PortalDocumentList documents={recenti} currentUserId={user.id} folderNames={Object.fromEntries(nomi)} />
         )}
       </Card>
+
+      {circolari.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Circolari dello studio"
+            actions={
+              <Link href="/portale/circolari" className="rimando inline-flex min-h-10 items-center text-sm lg:min-h-0">
+                Vedi tutte
+              </Link>
+            }
+          />
+          <PortalCircolari circolari={circolari} conSommario={false} />
+        </Card>
+      )}
     </div>
   );
 }

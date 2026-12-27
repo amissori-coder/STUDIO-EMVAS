@@ -4,13 +4,14 @@
  * tests/unit/registro-job.test.ts.
  */
 
-export type NomeJob = "daily" | "gmail";
+export type NomeJob = "daily" | "gmail" | "circolari";
 export type OrigineJob = "CRON" | "HTTP" | "MANUALE";
 export type EsitoJob = "OK" | "PARZIALE" | "ERRORE";
 
 export const JOB_PIANIFICATI: Record<NomeJob, { etichetta: string; cadenza: string; ritardoMassimoOre: number }> = {
   daily: { etichetta: "Promemoria delle scadenze e allerte assenze", cadenza: "ogni mattina alle 7:30", ritardoMassimoOre: 26 },
   gmail: { etichetta: "Importazione della posta Gmail", cadenza: "ogni 10 minuti", ritardoMassimoOre: 1 },
+  circolari: { etichetta: "Nuove circolari sul sito e avvisi ai clienti", cadenza: "ogni 10 minuti", ritardoMassimoOre: 1 },
 };
 
 /** Dopo quanto un lucchetto non rilasciato (processo caduto a metà) si considera abbandonato. */

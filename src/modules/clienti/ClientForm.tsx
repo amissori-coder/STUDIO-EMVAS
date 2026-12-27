@@ -118,6 +118,7 @@ export function ClientForm({
           </Field>
           <div className="flex flex-col justify-end gap-3 pb-1">
             <Checkbox name="haDipendenti" label="Ha dipendenti / collaboratori" defaultChecked={checked("haDipendenti", false)} className="min-h-10" />
+            <Checkbox name="circolari" label="Avvisa delle nuove circolari dello studio" defaultChecked={checked("circolari", true)} className="min-h-10" />
             {canToggleActive ? (
               <Checkbox name="attivo" label="Cliente attivo (non archiviato)" defaultChecked={checked("attivo", true)} className="min-h-10" />
             ) : (

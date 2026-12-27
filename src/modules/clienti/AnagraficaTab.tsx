@@ -168,6 +168,7 @@ export async function AnagraficaTab({ client, user }: { client: ClientWithRefere
               <Row label="Periodicità IVA">{PERIODICITA_IVA[client.periodicitaIva as keyof typeof PERIODICITA_IVA] ?? client.periodicitaIva}</Row>
               <Row label="Titolare di partita IVA">{haIva ? "Sì" : "No"}</Row>
               <Row label="Dipendenti">{client.haDipendenti ? "Sì" : "No"}</Row>
+              <Row label="Avvisi delle circolari">{client.circolari ? "Sì" : "No"}</Row>
             </dl>
             {!haIva && client.regimeFiscale !== "NON_TITOLARE" && (
               <p className="mt-3 flex items-start gap-2 rounded-md bg-yellow-50 px-3 py-2 text-xs text-yellow-800">

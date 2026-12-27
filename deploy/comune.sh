@@ -10,6 +10,16 @@ leggi_env() {
   sed -n "s/^${chiave}=//p" "$APP_DIR/.env" | tail -1 | sed 's/^"//; s/"$//; s/^'"'"'//; s/'"'"'$//'
 }
 
+# imposta CHIAVE valore, nel file $NUOVO (la copia del .env che lo script sta preparando): sostituisce la riga CHIAVE=… (o #CHIAVE=…), oppure la aggiunge in fondo.
+imposta() {
+  CHIAVE="$1" VALORE="$2" awk '
+    BEGIN { k = ENVIRON["CHIAVE"]; v = ENVIRON["VALORE"]; fatto = 0 }
+    index($0, k "=") == 1 || index($0, "#" k "=") == 1 { if (!fatto) print k "=" v; fatto = 1; next }
+    { print }
+    END { if (!fatto) print k "=" v }
+  ' "$NUOVO" > "$NUOVO.tmp" && mv "$NUOVO.tmp" "$NUOVO" || { rm -f "$NUOVO" "$NUOVO.tmp"; fermati "Non riesco a scrivere la configurazione."; }
+}
+
 # Cartella dei documenti dei clienti, la stessa che docker-compose.yml monta nell'applicazione:
 # UPLOADS_PATH (dall'ambiente o dal .env) se impostata, altrimenti data/uploads.
 cartella_documenti() {

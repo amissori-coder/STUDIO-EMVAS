@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { notify, notifyAdmins, notifyMany } from "@/lib/notifications";
 import { syncAllGoogleAccounts } from "@/lib/gmail";
+import { controllaCircolari } from "@/lib/circolari";
 import { sollecitaRichiesteScadute } from "@/lib/richieste";
 import { sincronizzaWorkspace } from "@/lib/google/periodico";
 import { RUOLI_STAFF, STATI_TASK_APERTI } from "@/lib/constants";
@@ -167,4 +168,9 @@ export function postaRegistrata(origine: OrigineJob) {
     },
     esitoPosta,
   );
+}
+
+/** Nuove circolari sul sito e avvisi ai clienti (con lucchetto): se il sito non risponde l'esecuzione risulta non riuscita. */
+export function circolariRegistrate(origine: OrigineJob, soloRicerca = false) {
+  return eseguiRegistrato("circolari", origine, () => controllaCircolari({ soloRicerca }), () => "OK");
 }

@@ -263,6 +263,28 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 - Canali: in-app, push sul telefono/computer (da attivare per ogni dispositivo) e, se configurato, email per gli avvisi
   più importanti. Le preferenze sono in **Impostazioni → Notifiche**.
 
+## 9 bis. Circolari
+
+Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. Non devi fare nulla di diverso dal solito:
+basta che l'articolo sia nella categoria **Circolari di studio**.
+
+- **Accendere gli avvisi**: pagina **Circolari** → *Accendi gli avvisi* (solo un amministratore). Le circolari già
+  pubblicate entrano nell'elenco ma non avvisano nessuno: vale da quel momento in poi. Prima di accendere puoi usare
+  *Prova su di me*: manda l'ultima circolare soltanto a te, com'è vista da un cliente.
+- **Che cosa succede quando pubblichi**: la piattaforma se ne accorge entro dieci minuti e aspetta un quarto d'ora, così
+  puoi ancora correggere l'articolo o toglierlo. Poi avvisa i clienti, solo fra le 8 e le 20: una circolare pubblicata la
+  sera parte il mattino dopo.
+- **Chi viene avvisato**: ogni persona con un accesso all'area clienti, una volta sola anche se segue più aziende. Con la
+  casella *Scrivi anche ai clienti che non hanno un accesso* l'email arriva pure a chi è soltanto in anagrafica, se c'è il
+  suo indirizzo. Per escludere un cliente togli *Avvisa delle nuove circolari dello studio* dalla sua anagrafica.
+- **Come**: per email (se la posta in uscita è configurata), con una notifica sul telefono a chi l'ha attivata, e nella
+  sezione *Circolari* dell'area clienti. Ogni email è indirizzata a una persona sola e dice come non riceverne più.
+- **Decidere volta per volta**: scegli *Chiedi prima conferma agli amministratori*. Ti arriva una notifica e nell'elenco
+  trovi *Avvisa adesso* e *Non avvisare*. *Avvisa adesso* parte subito, a qualunque ora, e va bene anche per una vecchia
+  circolare; un avviso partito non si può richiamare.
+- Accanto a ogni circolare c'è **com'è andata**: quanti l'hanno ricevuta e come. Se qualche email non è partita compare
+  *Riprova le email non partite*, che non riscrive a chi l'ha già avuta.
+
 ## 10. Portale clienti
 
 - Il cliente accede con le credenziali fornite dallo studio e vede solo le cartelle a lui visibili.
@@ -273,6 +295,9 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
   controllando»; se manca qualcosa, lo studio lo scrive lì sotto.
 - Un tocco sul nome di un file lo apre in **anteprima** a tutto schermo (immagini, PDF, testi), con le frecce per
   passare al file prima e dopo. Su telefono e tablet i PDF si aprono nel lettore del dispositivo, dove si leggono meglio.
+- **Circolari**: le circolari dello studio, con il segno *Nuova* su quelle ancora da aprire.
+- **Avvisi**: il cliente attiva le notifiche sul suo telefono e sceglie che cosa ricevere (circolari, email, telefono).
+  Su iPhone le notifiche funzionano solo dopo aver aggiunto l'app alla schermata Home.
 - Lo studio, dalla scheda cliente → *Documenti*, gestisce le cartelle (crea, rinomina, nasconde al cliente, blocca il
   caricamento), carica e scarica file, collega documenti a email e attività.
 

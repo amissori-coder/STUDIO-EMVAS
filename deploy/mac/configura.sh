@@ -181,15 +181,6 @@ umask 077
 NUOVO="$APP_DIR/.env.nuovo"
 if [ -f "$FILE" ]; then cat "$FILE" > "$NUOVO"; else cat "$MODELLO" > "$NUOVO"; fi || fermati "Non riesco a scrivere in $APP_DIR."
 
-# imposta CHIAVE valore: sostituisce la riga CHIAVE=… (o #CHIAVE=…), oppure la aggiunge in fondo.
-imposta() {
-  CHIAVE="$1" VALORE="$2" awk '
-    BEGIN { k = ENVIRON["CHIAVE"]; v = ENVIRON["VALORE"]; fatto = 0 }
-    index($0, k "=") == 1 || index($0, "#" k "=") == 1 { if (!fatto) print k "=" v; fatto = 1; next }
-    { print }
-    END { if (!fatto) print k "=" v }
-  ' "$NUOVO" > "$NUOVO.tmp" && mv "$NUOVO.tmp" "$NUOVO" || { rm -f "$NUOVO" "$NUOVO.tmp"; fermati "Non riesco a scrivere la configurazione."; }
-}
 imposta DOMINIO "$INDIRIZZO"
 imposta COMPOSE_FILE "docker-compose.tunnel.yml"
 imposta TUNNEL_TOKEN "$TOKEN"

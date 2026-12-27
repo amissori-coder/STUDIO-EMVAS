@@ -62,6 +62,7 @@ export const clientSchema = z.object({
     .transform((v) => (v ? v : null)),
   note: opt(4000),
   referenteId: opt(64),
+  circolari: z.boolean(),
   attivo: z.boolean(),
 });
 
@@ -90,6 +91,7 @@ export const CLIENT_FORM_FIELDS: (keyof ClientInput)[] = [
   "provincia",
   "note",
   "referenteId",
+  "circolari",
   "attivo",
 ];
 
@@ -107,6 +109,7 @@ export function parseClientForm(formData: FormData): { data?: ClientInput; field
   const result = clientSchema.safeParse({
     ...values,
     haDipendenti: values.haDipendenti === "on" || values.haDipendenti === "true",
+    circolari: values.circolari === "on" || values.circolari === "true",
     attivo: values.attivo === "on" || values.attivo === "true",
   });
   if (!result.success) {
@@ -154,6 +157,7 @@ export function clientToFormValues(c: {
   provincia: string | null;
   note: string | null;
   referenteId: string | null;
+  circolari: boolean;
   attivo: boolean;
 }): ClientFormValues {
   return {
@@ -175,6 +179,7 @@ export function clientToFormValues(c: {
     provincia: c.provincia ?? "",
     note: c.note ?? "",
     referenteId: c.referenteId ?? "",
+    circolari: c.circolari ? "on" : "",
     attivo: c.attivo ? "on" : "",
   };
 }

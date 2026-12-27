@@ -61,7 +61,8 @@ utente portale `cliente@rossi-impianti.it` / `Cliente123!`.
 | `GOOGLE_ALLOWED_DOMAIN` | se impostato, solo account Google di quel dominio possono accedere |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | chiavi per le notifiche push (`npm run vapid`) |
 | `SMTP_*` | server SMTP per le notifiche via email (facoltativo) |
-| `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`), solo via header `Authorization` |
+| `CIRCOLARI_SITO` | sito WordPress da cui leggere le circolari (facoltativo, predefinito `https://www.emvas.it`) |
+| `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`, `/api/cron/circolari`), solo via header `Authorization` |
 
 ### Google / Gmail
 1. Su [Google Cloud Console](https://console.cloud.google.com) crea un progetto e abilita la **Gmail API** (e, per i servizi di Google Workspace, **Google Calendar API**, **Google Drive API** e **People API**).
@@ -87,9 +88,10 @@ così la chiave pubblica entra anche nel bundle client). Ogni utente attiva le n
 ### Job pianificati
 Il server esegue internamente (`node-cron`):
 - ogni giorno alle 07:30: promemoria scadenze agli assegnatari e allerta agli amministratori per i collaboratori assenti con attività in scadenza;
-- ogni 10 minuti: sincronizzazione Gmail.
+- ogni 10 minuti: sincronizzazione Gmail;
+- ogni 10 minuti: nuove circolari sul sito e avvisi ai clienti (solo se accesi dalla pagina Circolari).
 
-In alternativa (`ENABLE_CRON=false`) puoi chiamare `GET /api/cron/daily` e `GET /api/cron/gmail` con header
+In alternativa (`ENABLE_CRON=false`) puoi chiamare `GET /api/cron/daily`, `GET /api/cron/gmail` e `GET /api/cron/circolari` con header
 `Authorization: Bearer CRON_SECRET` da un cron esterno (il segreto non è accettato nella query string).
 Un amministratore autenticato può eseguirli manualmente solo con `POST` (l'esecuzione viene registrata in audit).
 

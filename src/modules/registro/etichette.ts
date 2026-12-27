@@ -136,6 +136,15 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   ASSENZA_ELIMINATA: { label: "Assenza eliminata", gruppo: "collaboratori", colore: "red" },
   CHAT_MESSAGGIO_ELIMINATO: { label: "Messaggio della chat eliminato", gruppo: "collaboratori", colore: "red" },
 
+  // Circolari
+  CIRCOLARI_ATTIVATE: { label: "Avvisi per le circolari accesi", gruppo: "clienti", colore: "green" },
+  CIRCOLARI_SPENTE: { label: "Avvisi per le circolari spenti", gruppo: "clienti", colore: "orange" },
+  CIRCOLARI_SCELTE: { label: "Scelte sugli avvisi delle circolari modificate", gruppo: "clienti", colore: "blue" },
+  CIRCOLARE_CONFERMATA: { label: "Circolare: chiesto l'invio ai clienti", gruppo: "clienti", colore: "blue" },
+  CIRCOLARE_SENZA_AVVISO: { label: "Circolare: scelto di non avvisare i clienti", gruppo: "clienti", colore: "slate" },
+  CIRCOLARE_INVIATA: { label: "Circolare inviata ai clienti", gruppo: "clienti", colore: "green" },
+  CIRCOLARE_EMAIL_RIPROVATE: { label: "Circolare: riprovate le email non partite", gruppo: "clienti", colore: "blue" },
+
   // Sistema
   CRON_MANUALE: { label: "Elaborazione automatica avviata a mano", gruppo: "sistema", colore: "purple" },
   JOB_GIORNALIERI_MANUALI: { label: "Promemoria e allerte inviati a mano", gruppo: "sistema", colore: "purple" },
@@ -170,6 +179,7 @@ export const ENTITA: Record<string, string> = {
   Absence: "Assenza",
   ChatMessage: "Messaggio della chat",
   Notification: "Notifica",
+  Circolare: "Circolare",
   Cron: "Elaborazione automatica",
   Sistema: "Sistema",
 };
@@ -187,10 +197,10 @@ export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
 /**
  * Operazioni che la piattaforma fa anche da sola (l'importazione della posta salva gli allegati, le
  * elaborazioni giornaliere sollecitano i documenti richiesti, la raccolta documenti di una pratica si
- * chiude quando arrivano tutti): senza autore vuol dire «in automatico».
+ * chiude quando arrivano tutti, gli avvisi di una circolare partono da soli): senza autore vuol dire «in automatico».
  * Con un autore, è la persona che le ha provocate.
  */
-export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO"]);
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA"]);
 
 export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";

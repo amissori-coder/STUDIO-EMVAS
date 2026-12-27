@@ -84,7 +84,7 @@ export function SystemCard({ status }: { status: SystemStatus }) {
         <p className="text-sm font-medium text-slate-800">Elaborazioni automatiche</p>
         {status.elaborazioni.some((e) => e.stato === "IN_RITARDO" || e.stato === "NON_RIUSCITA") && (
           <Alert kind="error" className="mt-2">
-            Un&apos;elaborazione automatica è in ritardo o non è riuscita: finché non riparte, promemoria o posta possono non arrivare.
+            Un&apos;elaborazione automatica è in ritardo o non è riuscita: finché non riparte, promemoria, posta o avvisi delle circolari possono non arrivare.
           </Alert>
         )}
         <ul className="mt-1 divide-y divide-slate-100">

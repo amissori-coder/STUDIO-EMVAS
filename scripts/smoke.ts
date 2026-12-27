@@ -19,8 +19,10 @@ const CLIENTE = { email: "cliente@rossi-impianti.it", password: "Cliente123!" };
 const OUT = process.env.SCREENSHOT_DIR ?? "screenshots";
 const exePath = process.env.CHROMIUM_PATH ?? (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 
-const STAFF_PAGES = ["/dashboard", "/clienti", "/clienti/nuovo", "/attivita", "/attivita/nuova", "/scadenzario", "/scadenzario?mese=2026-10", "/scadenzario?vista=settimana", "/scadenzario?vista=giorno", "/scadenzario?vista=programma", "/email", "/email?vista=tutte&q=has%3Aattachment", "/documenti", "/documenti?vista=da-smistare", "/documenti/richieste", "/documenti?vista=clienti", "/documenti?tipo=pdf&periodo=30", "/chat", "/team", "/team/assenze", "/adempimenti", "/notifiche", "/notifiche?vista=tutte", "/registro", "/registro?gruppo=accessi", "/impostazioni"];
-const PORTAL_PAGES = ["/portale"];
+const STAFF_PAGES = ["/dashboard", "/clienti", "/clienti/nuovo", "/attivita", "/attivita/nuova", "/scadenzario", "/scadenzario?mese=2026-10", "/scadenzario?vista=settimana", "/scadenzario?vista=giorno", "/scadenzario?vista=programma", "/email", "/email?vista=tutte&q=has%3Aattachment", "/documenti", "/documenti?vista=da-smistare", "/documenti/richieste", "/documenti?vista=clienti", "/documenti?tipo=pdf&periodo=30", "/chat", "/team", "/team/assenze", "/adempimenti", "/circolari", "/notifiche", "/notifiche?vista=tutte", "/registro", "/registro?gruppo=accessi", "/impostazioni"];
+const PORTAL_PAGES = ["/portale/avvisi", "/portale"];
+/** SOLO=desktop oppure SOLO=mobile: metà prova, per eseguire le due metà insieme. */
+const SOLO = process.env.SOLO;
 
 let failures = 0;
 
@@ -54,6 +56,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: exePath });
   try {
     for (const [label, viewport] of [["desktop", { width: 1366, height: 900 }], ["mobile", { width: 390, height: 844 }]] as const) {
+      if (SOLO && SOLO !== label) continue;
       const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: label === "mobile", hasTouch: label === "mobile" });
       const page = await ctx.newPage();
       await login(page, ADMIN.email, ADMIN.password);

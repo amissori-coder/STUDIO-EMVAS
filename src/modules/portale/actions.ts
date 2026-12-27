@@ -3,8 +3,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { audit } from "@/lib/audit";
 import { conSessione } from "@/lib/auth/sessione-scaduta";
-import { requireUserAction } from "@/lib/auth/guards";
+import { AuthError, requireUserAction } from "@/lib/auth/guards";
+import { leggiImpostazioni } from "@/lib/circolari";
 import { deleteDocumentAction } from "@/modules/documenti/actions";
 import { PORTAL_CLIENT_COOKIE, portalClientCookieOptions, portalErrorCode } from "./service";
 
@@ -52,4 +55,28 @@ async function deletePortalDocumentActionInterna(folderId: string, documentId: s
   const back = `/portale/cartelle/${encodeURIComponent(folderId)}`;
   if (r.error) redirect(`${back}?errore=${portalErrorCode(r.error)}`);
   redirect(`${back}?messaggio=eliminato`);
+}
+
+export interface AvvisiPortaleState {
+  ok?: boolean;
+  error?: string;
+  nonce?: number;
+}
+
+/** Il cliente sceglie quali avvisi ricevere (riguarda solo il suo accesso, non i colleghi della stessa azienda). */
+export async function salvaAvvisiPortaleAction(_prev: AvvisiPortaleState, formData: FormData): Promise<AvvisiPortaleState> {
+  try {
+    const user = await requireUserAction();
+    const scelte = { notificaEmail: formData.get("notificaEmail") === "on", notificaPush: formData.get("notificaPush") === "on" };
+    // la casella delle circolari c'è solo quando lo studio usa gli avvisi: altrimenti la scelta resta com'era
+    const circolari = (await leggiImpostazioni()).attiviDal ? { avvisoCircolari: formData.get("avvisoCircolari") === "on" } : {};
+    await prisma.user.update({ where: { id: user.id }, data: { ...scelte, ...circolari } });
+    await audit({ userId: user.id, azione: "PREFERENZE_NOTIFICHE", entita: "User", entitaId: user.id, dettagli: { ...scelte, ...circolari } });
+    revalidatePath("/portale/avvisi");
+    return { ok: true, nonce: Date.now() };
+  } catch (e) {
+    if (e instanceof AuthError) return { error: e.message };
+    console.error("[portale] avvisi:", e);
+    return { error: "Non è stato possibile salvare le scelte. Riprova." };
+  }
 }

@@ -25,6 +25,7 @@ model User {
   telefono        String?
   notificaEmail   Boolean   @default(true)
   notificaPush    Boolean   @default(true)
+  avvisoCircolari Boolean   @default(true) // clienti: avvisi (telefono, email) per le nuove circolari dello studio
   inviteToken     String?   @unique
   inviteExpires   DateTime?
   lastLoginAt     DateTime?
@@ -124,6 +125,7 @@ model Client {
   attivo         Boolean  @default(true)
   referenteId    String?
   referente      User?    @relation("ClientReferente", fields: [referenteId], references: [id], onDelete: SetNull)
+  circolari      Boolean  @default(true) // riceve gli avvisi per le nuove circolari dello studio
   driveFolderId  String? // cartella del cliente nell'archivio Google Drive dello studio
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -510,6 +512,42 @@ model DocumentRequest {
   @@index([clientId, stato])
   @@index([stato, scadenza])
   @@index([stepId])
+}
+
+// ---------------------------------------------------------------------------
+// Circolari pubblicate sul sito dello studio (WordPress) e avvisi ai clienti
+// ---------------------------------------------------------------------------
+model Circolare {
+  id           String    @id @default(cuid())
+  wpId         Int       @unique // numero dell'articolo nel sito
+  titolo       String
+  numero       Int? // «Circolare n. 55»
+  sommario     String?
+  link         String
+  pdf          String?
+  pubblicataIl DateTime
+  stato        String // ARCHIVIO | DA_CONFERMARE | IN_ATTESA | IN_INVIO | INVIATA | RITIRATA (vedi circolari-regole.ts)
+  subito       Boolean   @default(false) // un amministratore ha premuto «Avvisa adesso»: niente attesa né orari
+  vistaIl      DateTime  @default(now()) // quando la piattaforma l'ha trovata sul sito
+  inviataIl    DateTime?
+
+  invii CircolareInvio[]
+
+  @@index([pubblicataIl])
+  @@index([stato])
+}
+
+// Un destinatario già avvisato: la riga si scrive PRIMA dell'invio, così nessuno riceve due volte la stessa circolare
+model CircolareInvio {
+  id           String    @id @default(cuid())
+  circolareId  String
+  circolare    Circolare @relation(fields: [circolareId], references: [id], onDelete: Cascade)
+  destinatario String // "utente:<id>" oppure "cliente:<id>" (senza accesso all'area clienti)
+  telefoni     Int       @default(0) // dispositivi raggiunti
+  email        String    @default("NO") // INVIATA | ERRORE | NO
+  createdAt    DateTime  @default(now())
+
+  @@unique([circolareId, destinatario])
 }
 
 // ---------------------------------------------------------------------------

@@ -14,6 +14,10 @@ function getTransporter() {
     host: process.env.SMTP_HOST,
     port,
     secure: port === 465,
+    // una connessione riusata: una circolare a molti clienti non deve rifare l'accesso per ogni email (i server di posta lo limitano)
+    pool: true,
+    maxConnections: 1,
+    connectionTimeout: 15_000,
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
   });
   return transporter;

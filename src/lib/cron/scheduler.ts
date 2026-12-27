@@ -1,6 +1,6 @@
 import "server-only";
 import cron from "node-cron";
-import { giornalieriRegistrati, postaRegistrata } from "@/lib/cron/jobs";
+import { circolariRegistrate, giornalieriRegistrati, postaRegistrata } from "@/lib/cron/jobs";
 
 const g = globalThis as unknown as { __emvasSchedulerStarted?: boolean };
 
@@ -33,6 +33,20 @@ export function startScheduler() {
         if (r.eseguito && r.esito !== "OK") console.warn("[cron] sync Gmail:", r.esito);
       } catch (e) {
         console.error("[cron] errore sync Gmail:", e);
+      }
+    },
+    { timezone: tz },
+  );
+
+  // Ogni 10 minuti, a metà fra due importazioni della posta: nuove circolari sul sito dello studio
+  cron.schedule(
+    "5-59/10 * * * *",
+    async () => {
+      try {
+        const r = await circolariRegistrate("CRON");
+        if (r.eseguito && (r.risultato.nuove || r.risultato.inviate)) console.log("[cron] circolari:", r.risultato);
+      } catch (e) {
+        console.error("[cron] errore circolari:", e);
       }
     },
     { timezone: tz },

@@ -221,7 +221,8 @@ Il resto (segreto delle sessioni, chiavi delle notifiche) lo genera da solo e sc
 `~/StudioEMVAS/.env`, leggibile solo dal tuo utente. Token e password non compaiono a schermo. Si può
 rilanciare per correggere una risposta: propone i valori già scelti e non cambia le chiavi generate.
 
-Le altre voci del file (posta in uscita, Google, copia sul NAS) si aggiungono dopo, con
+La **posta in uscita** (le email ai clienti) ha il suo comando, vedi il punto 10. Le altre voci del file
+(Google, copia sul NAS) si aggiungono dopo, con
 `nano ~/StudioEMVAS/.env`. Non usare TextEdit: trasforma le virgolette e rende il file illeggibile.
 
 ---
@@ -381,6 +382,18 @@ Se un punto non riesce, annota il messaggio esatto: è l'informazione che serve 
 
 Sono le stesse di un'installazione su server: vedi [`INSTALLAZIONE.md`](INSTALLAZIONE.md), punti 7
 (prime operazioni), 8 (collegare Gmail) e 9 (notifiche via email).
+
+Per la **posta in uscita** sul Mac non serve modificare file: esegui
+
+```bash
+bash ~/StudioEMVAS/deploy/mac/configura-posta.sh
+```
+
+Chiede da quale casella partono le email e la password, prova l'accesso, salva e riavvia la piattaforma.
+Con una casella di Google (anche Workspace) serve una **password per le app** di 16 lettere, da creare su
+<https://myaccount.google.com/apppasswords> entrando con quella casella: la password normale viene
+rifiutata. Non mandarla in chat né per email. Conviene una casella dello studio che qualcuno legge, perché
+i clienti rispondono lì. Per controllare: pagina **Circolari** → *Prova su di me*.
 
 In più, dato che l'applicazione è raggiungibile da internet, **attiva subito la verifica in due
 passaggi** da Impostazioni, e chiedi di farlo a ogni collaboratore.

@@ -16,7 +16,7 @@ import {
  * /api/cron/* e il pulsante in Impostazioni.
  *
  * Il lucchetto è una riga con identificativo fisso «lucchetto:<nome>» (e lo stesso valore in `nome`,
- * così non si confonde con lo storico, che usa `nome` = "daily" o "gmail"). Si prende con un solo
+ * così non si confonde con lo storico, che usa `nome` = "daily", "gmail" o "circolari"). Si prende con un solo
  * aggiornamento condizionato, quindi in modo atomico anche se due esecuzioni partono insieme.
  */
 

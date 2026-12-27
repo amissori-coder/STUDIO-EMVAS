@@ -95,6 +95,10 @@ src/lib/
   richieste.ts         richieste di documenti, la parte usata da API e job: avvisaCliente e avvisaClienteElenco (più
                        richieste, un solo avviso; con l'esito vero: persone ed email), fraseAvviso, consegnaRichiesta
                        (chiamata dal caricamento), allineaAttivitaRichieste (attesa CLIENTE ↔ STUDIO), sollecitaRichiesteScadute
+  circolari-regole.ts  (puro) circolari del sito: lettura di un articolo WordPress (leggiArticolo, titoloLeggibile con le parole di
+                       circolari-parole.json, le stesse del tema in sito/), stati, statoIniziale, partenza/oraDiAvvisare, emailCircolare
+  circolari.ts         lettura dal sito e avvisi ai clienti: leggiImpostazioni, attivaCircolari, destinatariCircolari,
+                       controllaCircolari (il job), esitiInvio/fraseEsito, riprovaEmail, provaCircolare, circolariPerPortale
   passaggi.ts          passaggi di una pratica, la parte usata anche fuori dal modulo: creaPassaggi (copia il modello nei
                        TaskStep, una volta sola), trovaPassaggio (rif = id oppure "modello:<chiave>"),
                        passaggioRaccoltaAperto, allineaPassaggioDocumenti (chiusura/riapertura automatica), rinfrescaPratica
@@ -117,7 +121,7 @@ src/lib/
   adempimenti/engine.ts     (ri-esporta regole) anteprimaPianificazione(clientId, anno),
                             pianificaAnno({clientId, anno, createdById, templateIds?, assigneeId?, saltaPassate?})
   cron/jobs.ts         jobPromemoriaScadenze, jobAllertaAssenze (deduplicata: stessa allerta non ripetuta), jobSincronizzaGmail,
-                       eseguiJobGiornalieri (anche i solleciti delle richieste di documenti scadute)
+                       eseguiJobGiornalieri (anche i solleciti delle richieste di documenti scadute), circolariRegistrate
   cron/auth.ts         authorizeCron(request, job): Bearer CRON_SECRET (solo header) oppure sessione admin solo su POST
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
@@ -170,14 +174,18 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
   richieste/     richieste di documenti al cliente: service (elenchi per scheda cliente, pagina di tutte le richieste e
                  portale), actions (crea, sollecita, chiudi, «manca ancora…», annulla, ripristina), RichiesteCliente
                  (card nella sezione Documenti della scheda), ChiediDocumento (modulo), ElencoRichieste (righe e azioni)
+  circolari/     pagina /circolari dello studio: queries (elenco, chi verrebbe avvisato), actions (accendi, scelte, prova su di
+                 me, avvisa adesso, non avvisare, riprova le email), AvvisiCard, AzioniCircolare
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti; PortalRichieste
-                 («Lo studio ti chiede», con il caricamento dentro ogni richiesta), PortalDocumentList (con anteprima)
+                 («Lo studio ti chiede», con il caricamento dentro ogni richiesta), PortalDocumentList (con anteprima),
+                 PortalNav (sezioni), PortalCircolari, PortalAvvisiForm (che cosa vuole ricevere il cliente)
 src/app/(auth)/login   login (password + Google)
 src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
+src/app/circolare/[id]  pubblico: segna letto l'avviso (se c'è una sessione) e rimanda all'articolo sul sito
 src/app/api/...        route handler:
   auth/google, auth/google/callback, auth/logout [solo POST]     accesso Google e uscita
-  cron/daily, cron/gmail                                        job (Bearer CRON_SECRET o admin via POST)
+  cron/daily, cron/gmail, cron/circolari                        job (Bearer CRON_SECRET o admin via POST)
   push/subscribe, push/config                                   sottoscrizioni push e chiave VAPID
   notifiche, notifiche/unread, notifiche/[id]/apri              elenco/contatore/apertura notifiche (solo proprie)
   chat/[clientId]/messages                                      polling e invio messaggi (staff)
@@ -203,8 +211,8 @@ Link canonici: `/clienti/[id]`, `/clienti/[id]?tab=attivita|email|chat|documenti
 `/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file),
 `/documenti?vista=da-smistare`, `/documenti/richieste` (tutte le richieste di documenti aperte), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]` (solo admin; `#passaggi` porta all'editor),
 `/adempimenti/[id]/avanzamento?p=<anno>.<periodo-in-minuscolo>&fase=<id passaggio>|altro|finite&chi=me` (tabella dei clienti, tutto lo staff),
-`/adempimenti#percorsi`, `/adempimenti/nuovo?percorso`, `/attivita/nuova?template=<id>&cliente=<id>` (avvia un percorso su misura), `/notifiche`, `/impostazioni`,
-`/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`.
+`/adempimenti#percorsi`, `/adempimenti/nuovo?percorso`, `/attivita/nuova?template=<id>&cliente=<id>` (avvia un percorso su misura), `/circolari`, `/notifiche`, `/impostazioni`,
+`/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`, `/portale/circolari`, `/portale/avvisi`, `/circolare/[id]` (pubblico).
 Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, `/attivita?assegnatario=…&stato=aperte`).
 
 ## Convenzioni
@@ -276,7 +284,8 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     scadenza si salva a **fine giornata**. Il caricamento con `requestId` decide da sé la cartella (quella della
     richiesta, altrimenti «Da smistare») e vale come permesso: non passa dai controlli sulle cartelle. L'attività
     collegata segue la richiesta (`attesa` CLIENTE ↔ STUDIO), ma non torna allo studio finché un'altra sua richiesta è
-    aperta. Il portale non ha la campanella: il cliente è raggiunto solo dall'email (se SMTP è configurato), quindi
+    aperta. Il portale non ha la campanella: il cliente è raggiunto dall'email (se SMTP è configurato) e dal telefono (se
+    ha attivato le notifiche in `/portale/avvisi`), quindi
     ogni azione restituisce `fraseAvviso(esito)` e l'interfaccia la mostra com'è, senza promettere avvisi non partiti.
   - *Pratiche a passaggi*. Il **modello** sta nell'adempimento (`AdempimentoTemplate.passaggi`, JSON: `null` = mai
     toccato, valgono i `PASSAGGI_PROPOSTI` del suo codice; `"[]"` = nessuno per scelta). Una pratica (`Task`) segue il
@@ -294,6 +303,17 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     solo, soltanto se era stato chiuso da solo, quando una torna `APERTA`. La chiusura automatica non completa mai
     l'attività. I percorsi su misura sono adempimenti `UNA_TANTUM` con passaggi: non hanno periodi, la tabella mostra
     le pratiche aperte e quelle finite negli ultimi 90 giorni.
+  - *Circolari* (`Circolare`, `CircolareInvio`). La fonte è il sito (`CIRCOLARI_SITO`, categoria `circolari-di-studio`, API
+    pubblica di WordPress, sola lettura): i suoi testi sono dati non fidati, quindi diventano testo semplice e si
+    accettano solo indirizzi dello stesso sito. Gli avvisi sono spenti finché un amministratore non li accende
+    (`Setting` `circolari.dal`): quello che c'è già entra come `ARCHIVIO` e non avvisa nessuno. Poi: `IN_ATTESA` (un quarto
+    d'ora per correggere, e solo fra le 8 e le 20) oppure `DA_CONFERMARE` (per scelta, o scoperta dopo più di 7 giorni) →
+    `IN_INVIO` → `INVIATA`; `RITIRATA` se sparisce dal sito. Prima di spedire si rilegge l'articolo. **Nessuno riceve due
+    volte la stessa circolare**: la riga di `CircolareInvio` (chiave unica circolare + destinatario) si crea prima
+    dell'invio, quindi un invio interrotto riprende da chi manca. Le email partono una alla volta sulla stessa
+    connessione; dopo 5 errori di fila le altre si segnano `ERRORE` senza provarci e si riprovano a mano.
+    Le scelte sono tre: `Client.circolari` (lo studio), `User.avvisoCircolari` ed email/telefono (il cliente, da
+    `/portale/avvisi`).
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).
@@ -359,6 +379,9 @@ PORTA=4010 npm run google:finto                  # in un terminale
 # il server finto ha anche una casella di posta: POST /__posta { da, oggetto, testo, allegati: [{ nome, tipo, base64 }] }
 # consegna un'email che la sincronizzazione successiva importa (serve a provare gli allegati salvati da soli)
 BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e2e:google
+# Avvisi per le circolari contro un sito e un server di posta finti (dentro lo script; come avviare la piattaforma è
+# scritto in testa a scripts/e2e-circolari.ts). Mai con la configurazione vera: scriverebbe ai clienti.
+BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:circolari
 ```
 
 ## Regole ESLint da rispettare (eslint-config-next 16 + React Compiler rules)

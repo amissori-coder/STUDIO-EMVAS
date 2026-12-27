@@ -6,6 +6,7 @@ import { SESSION_COOKIE } from "@/lib/constants";
 const PUBLIC_PREFIXES = [
   "/login",
   "/invito",
+  "/circolare", // rimando a una circolare del sito, che è pubblica: chi tocca l'avviso non deve rientrare per leggerla
   "/api/auth",
   "/api/cron",
   "/api/health",

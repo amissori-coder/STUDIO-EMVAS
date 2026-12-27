@@ -4,13 +4,15 @@ import { LogOut, Mail } from "lucide-react";
 import { requireClientUser } from "@/lib/auth/guards";
 import { Avatar } from "@/components/ui/Avatar";
 import { BrandLockup } from "@/components/ui/BrandMark";
+import { circolariDaLeggere } from "@/lib/circolari";
 import { ClientSwitcher } from "@/modules/portale/ClientSwitcher";
+import { PortalNav } from "@/modules/portale/PortalNav";
 import { getPortalClients, getPortalFolderClientMap, getStudioContactEmail, resolvePortalClient } from "@/modules/portale/service";
 import { EsciForm } from "@/components/layout/EsciForm";
 
 export default async function PortaleLayout({ children }: { children: ReactNode }) {
   const user = await requireClientUser();
-  const clients = await getPortalClients(user);
+  const [clients, daLeggere] = await Promise.all([getPortalClients(user), circolariDaLeggere(user.id)]);
   const current = await resolvePortalClient(clients);
   // il selettore riconosce dal percorso quale cliente è mostrato: serve la mappa cartella → cliente
   const folderClients = clients.length > 1 ? await getPortalFolderClientMap(clients.map((c) => c.id)) : {};
@@ -37,6 +39,7 @@ export default async function PortaleLayout({ children }: { children: ReactNode 
             </EsciForm>
           </div>
         </div>
+        <PortalNav daLeggere={daLeggere} />
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5">{children}</main>
       <footer className="border-t border-slate-200 bg-white pb-safe">

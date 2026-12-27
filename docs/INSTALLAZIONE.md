@@ -396,7 +396,7 @@ Serve una configurazione una tantum su Google, poi ogni collaboratore attiva i s
    `GOOGLE_CLIENT_SECRET`, poi riavvia:
 
    ```bash
-   cd /opt/studio-emvas && nano .env && docker compose restart app
+   cd /opt/studio-emvas && nano .env && docker compose up -d
    ```
 
 6. Ogni collaboratore entra in Impostazioni e attiva i servizi che gli servono: Gmail nella sezione
@@ -435,7 +435,8 @@ Da sapere:
 
 Per ricevere anche per email gli avvisi più importanti, compila nel `.env` le voci `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `SMTP_FROM` con i dati del provider di posta dello studio,
-poi riavvia con `docker compose restart app`. Senza questi valori restano attive le notifiche
+poi applica con `docker compose up -d` (un semplice `restart` non rilegge il file). Con la posta in uscita
+le email arrivano anche ai clienti: richieste di documenti e circolari. Senza questi valori restano attive le notifiche
 nell'applicazione e quelle push sul telefono.
 
 ---
