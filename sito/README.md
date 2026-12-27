@@ -50,6 +50,7 @@ Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del v
 | Professionisti | `contenuti/pagine/i-professionisti/`: `qualifica`, `area`, `iscrizione` (una riga per albo: `Albo \| numero`), `lingue`, poi presentazione e sezioni; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
 | Lo studio (`la-societa.html`: l’indirizzo resta quello del vecchio sito), privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
+| Immagini | `risorse/img/`: i ritratti sono dello studio; archi, portico, griglia e scala sono vedute disegnate apposta, senza fotografie di altri. Si rifanno con gli script in `strumenti/immagini/` |
 
 In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
 appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede; lo accende la piattaforma).

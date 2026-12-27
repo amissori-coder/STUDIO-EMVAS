@@ -320,7 +320,7 @@ ${se(
 			${sito.societa.paragrafi[1] ?? ""}
 			<p><a class="rimando" href="/la-societa/">Conoscere Emvas</a></p>
 		</div>
-		<figure class="foto-taglio"><img src="/risorse/img/legale.jpg" width="1000" height="1200" alt="Un professionista dello studio consulta un codice" loading="lazy"></figure>
+		<figure class="foto-taglio"><img src="/risorse/img/archi.jpg" width="1000" height="1200" alt="" loading="lazy"></figure>
 	</div>
 	<div class="largo"><ul class="punti">${mappa(sito.societa.voci, (v) => `<li><h3>${v.titolo}</h3>${v.testo}</li>`)}</ul></div>
 </section>
@@ -352,7 +352,8 @@ const grigliaServizi = (sito, h, chiusa) => `<ul class="griglia-servizi">${mappa
 export const servizi = (sito) => `${testa({ titolo: "Servizi", testo: "Un unico referente per i servizi professionali di natura legale, fiscale e del lavoro." })}
 <section class="sezione"><div class="largo">${grigliaServizi(sito, "h2", "Non sapete da dove partire?")}</div></section>`;
 
-const FOTO = { legal: "legale.jpg", tax: "studio.jpg", job: "lavoro.jpg" };
+// vedute di architettura disegnate per il sito (strumenti/immagini): nessuna fotografia di terzi
+const FOTO = { legal: "portico.jpg", tax: "griglia.jpg", job: "scala.jpg" };
 const invito = `<div class="lato-contatto">
 	<h2>Parlarne con lo studio</h2>
 	<p>Il primo colloquio serve a capire la situazione e a darvi un’indicazione preliminare.</p>
@@ -425,7 +426,7 @@ export const societa = (sito) => `${testa({ titolo: "Lo studio", testo: "Un unic
 <section class="sezione">
 	<div class="largo due-colonne">
 		<div class="societa-testo">${sito.societa.apertura}</div>
-		<figure class="foto-taglio"><img src="/risorse/img/studio.jpg" width="1000" height="1200" alt="Due professionisti dello studio durante una riunione"></figure>
+		<figure class="foto-taglio"><img src="/risorse/img/archi.jpg" width="1000" height="1200" alt=""></figure>
 	</div>
 	<div class="largo"><ul class="punti">${mappa(sito.societa.voci, (v) => `<li><h2>${v.titolo}</h2>${v.testo}</li>`)}</ul></div>
 </section>
