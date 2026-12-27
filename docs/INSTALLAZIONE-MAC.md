@@ -187,17 +187,20 @@ i passi qui sotto.
 
 ## 5. Creare il tunnel
 
-1. Nel pannello di Cloudflare apri **Zero Trust**. La prima volta chiede un nome per la tua
-   organizzazione e un piano: scegli **Free**. Può chiedere una carta anche se l'importo è zero.
-2. Vai in **Networks**, **Tunnels** (in alcune versioni del pannello la voce è **Connectors**) e crea
-   un tunnel di tipo **Cloudflared**, con nome `studio-emvas`.
-3. La schermata successiva mostra alcuni comandi da copiare. **Non eseguirli**: il programma di
-   Cloudflare è già compreso nell'applicazione. Ti serve solo il **token**, la lunga sequenza di
-   caratteri che inizia con `eyJ` dentro quei comandi. Copiala e tienila da parte.
-4. Prosegui e aggiungi un **Public Hostname**:
-   - Subdomain: `studio` (oppure `app`), Domain: il tuo dominio, Path: vuoto;
-   - Service, Type: `HTTP`, URL: `app:3000`.
-5. Salva.
+1. Nel pannello di Cloudflare (`https://dash.cloudflare.com`), menu a sinistra: **Networking**,
+   **Tunnels**, poi **Create Tunnel**. Nome: `studio-emvas`. Se il tuo pannello è diverso, la stessa
+   cosa si trova in **Zero Trust**, **Networks**, **Tunnels** (o **Connectors**), tipo **Cloudflared**,
+   piano **Free**.
+2. Cloudflare mostra un comando di installazione. **Non eseguirlo**: il programma di Cloudflare è già
+   compreso nell'applicazione. Dentro quel comando c'è il **token**, la lunga sequenza di caratteri che
+   inizia con `eyJ`: copia solo quella e tienila da parte. Se la perdi, si rilegge aprendo il tunnel e
+   scegliendo **Add a replica**.
+3. Apri il tunnel, scheda **Routes**, **Add route**, **Published application** (nei pannelli più vecchi
+   si chiama **Public Hostname**):
+   - Subdomain: `app` (o quello che preferisci), Domain: il tuo dominio, Path: vuoto;
+   - Service URL: `http://app:3000`, scritto esattamente così: è il nome interno dell'applicazione, non
+     va sostituito con `localhost`. Se il pannello chiede tipo e indirizzo separati: `HTTP` e `app:3000`.
+4. Salva. Il tunnel resta «non collegato» finché non avvii l'applicazione al punto 7: è normale.
 
 Il token vale quanto una password: chi lo possiede può ricevere il traffico del tuo indirizzo. Non
 inviarlo per email e non incollarlo in chat.
@@ -434,7 +437,7 @@ bash ~/StudioEMVAS/deploy/verifica.sh
 | --- | --- |
 | Dopo un riavvio non funziona nulla | Guarda lo schermo del Mac. Se è fermo alla richiesta di password dell'avvio, l'accesso automatico non è attivo (punto 2): digitala e riattivalo. Se l'utente è entrato, l'icona della balena deve comparire nella barra dei menu: se manca, apri Docker Desktop |
 | Il sito non si apre da fuori, ma `curl -s localhost:3000/api/health` sul Mac risponde `{"ok":true}` | Il tunnel: `cd ~/StudioEMVAS && docker compose logs tunnel --tail 30`. Controlla il token nel `.env` e lo stato del tunnel nel pannello di Cloudflare |
-| Pagina di errore di Cloudflare (502 o 1033) | L'applicazione è ferma (`docker compose ps`) oppure il Public Hostname non punta a `http://app:3000` |
+| Pagina di errore di Cloudflare (502 o 1033) | L'applicazione è ferma (`docker compose ps`) oppure la route del tunnel non punta a `http://app:3000` |
 | Pagina di errore dell'applicazione | `docker compose logs app --tail 100`: il messaggio in fondo indica la causa |
 | Il backup notturno non è partito | Il Mac era in stop o l'utente era uscito. Leggi `~/Library/Logs/StudioEMVAS/backup.log` e rilancia `prepara-mac.sh --prova` |
 | Nel registro del backup compare «Operation not permitted» | macOS ha negato un permesso: Impostazioni di Sistema, Privacy e sicurezza, File e cartelle, e consenti a `bash` la voce indicata |
