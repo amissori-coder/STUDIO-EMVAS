@@ -227,7 +227,7 @@ async function main() {
 
   // --- iscrizione dal sito, che sta su un altro indirizzo
   await anonimo.goto(`${SITO}/la-societa/`);
-  await anonimo.getByLabel("Il tuo indirizzo email").fill("Uno@Sito.test");
+  await anonimo.getByLabel("Indirizzo email").fill("Uno@Sito.test");
   await anonimo.click('.newsletter input[type="submit"]');
   await anonimo.waitForSelector("text=Controlla la posta");
   verifica(new URL(anonimo.url()).origin === new URL(BASE).origin && uguali(a(), ["uno@sito.test"]) && (await contatto("uno@sito.test")) === null, "il modulo del sito manda l'email di conferma; finché non conferma non è salvato", [anonimo.url(), a()]);
@@ -257,14 +257,14 @@ async function main() {
   lettere.length = 0;
   await anonimo.goto(`${SITO}/contattaci/`);
   await anonimo.fill("#m-nome", "Vera Visitatrice");
-  await anonimo.selectOption("#m-tema", "Legale");
+  await anonimo.selectOption("#m-tema", "Intelligenza artificiale");
   await anonimo.fill("#m-telefono", "12");
   await anonimo.click('.appuntamento input[type="submit"]');
-  await anonimo.waitForSelector("text=Controlla il numero di telefono");
+  await anonimo.waitForSelector("text=Controllate il numero di telefono");
   await anonimo.fill("#m-telefono", "06 555 0190");
   await anonimo.click('.appuntamento input[type="submit"]');
-  await anonimo.waitForSelector("text=Richiesta inviata. Ti ricontatteremo");
-  verifica((await prisma.task.count({ where: { titolo: "Richiamare Vera Visitatrice", descrizione: { contains: "Argomento: Legale" } } })) === 1 && (await anonimo.inputValue("#m-nome")) === "", "il modulo del sito arriva in piattaforma, e spiega che cosa correggere");
+  await anonimo.waitForSelector("text=Richiesta inviata. Vi ricontatteremo");
+  verifica((await prisma.task.count({ where: { titolo: "Richiamare Vera Visitatrice", descrizione: { contains: "Argomento: Intelligenza artificiale" } } })) === 1 && (await anonimo.inputValue("#m-nome")) === "", "il modulo del sito arriva in piattaforma, e spiega che cosa correggere");
   await foto(anonimo, "tel-sito-contatti");
   const richiedi = (campi: Record<string, string>) =>
     anonimo.evaluate(([url, c]) => fetch(url as string, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(c as Record<string, string>) }).then(async (r) => ({ stato: r.status, ...(await r.json()) })), [`${BASE}/api/contatto`, campi] as const) as Promise<{ stato: number; ok: boolean; messaggio: string }>;
@@ -481,7 +481,7 @@ async function main() {
   verifica(scritto().includes("<strong>Dal 1° gennaio 2027") && scritto().includes("<!-- sommario -->\n<p>Dal 2027 cambiano") && !/style=|class=|<span/.test(scritto()), "con le correzioni e l'introduzione; senza stili dell'editor", scritto().slice(0, 700));
   const nellaPagina = /class="scheda-pdf" href="([^"]+)"/.exec(pagina("nuovi-codici-tributo-2027"))?.[1] ?? "";
   verifica(uguali(pdfNuovi(), [`file/documenti/${new Date().getFullYear()}/57_nuovi_codici_tributo_2027.pdf`]) && (await fetch(new URL(nellaPagina, `${SITO}/nuovi-codici-tributo-2027/`)).then((r) => r.text())).startsWith("%PDF-"), "il PDF si apre dalla pagina", [pdfNuovi(), nellaPagina]);
-  verifica(pagina("").includes("nuovi-codici-tributo-2027/") && pagina("category/circolari-di-studio").includes("Nuovi codici tributo per il 2027"), "è la prima nella pagina iniziale e nell'elenco");
+  verifica(pagina("").includes("nuovi-codici-tributo-2027/") && pagina("circolari").includes("Nuovi codici tributo per il 2027"), "è la prima nella pagina iniziale e nell'elenco");
 
   // correzione dopo la pubblicazione: stesso articolo, stesso PDF
   await page.fill("#bc-titolo", "Nuovi codici tributo per il 2027: la tabella");

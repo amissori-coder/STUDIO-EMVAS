@@ -30,20 +30,23 @@ pdf: /documenti/2027/3_titolo_breve.pdf | Circolare n. 3
 <p>…</p>
 ```
 
-L'indirizzo è la parte del nome dopo la data (`/titolo-breve/`). Facoltativi: `numero`, `modificato`, `riassunto` (altrimenti
-si usa il sommario) ed `etichette`. Le categorie sono in `contenuti/categorie.json`.
+L'indirizzo è la parte del nome dopo la data (`/titolo-breve/`). Facoltativi: `numero`, `modificato` e `riassunto` (altrimenti
+si usa il sommario). La categoria non si vede sul sito: `circolari-di-studio` dice alla piattaforma che è una circolare da
+segnalare ai clienti, `approfondimenti` che è un articolo. Il titolo dice l'argomento, senza «Circolare n. 3»: il numero e la data
+compaiono da soli. Non ci sono etichette: le circolari si trovano per anno o con la ricerca.
 
 Una figura (un modello compilato, uno schema) si mette in `risorse/figure/` e si richiama nel testo così, con una descrizione
 per chi non può vederla e per i motori di ricerca:
 `<figure><img src="/risorse/figure/nome.webp" alt="Che cosa mostra" width="1030" height="650" loading="lazy"></figure>`.
+Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del vecchio sito e non si mostra.
 
 ## Cambiare un testo o un dato
 
 | Che cosa | Dove |
 | --- | --- |
 | Telefono, orari, indirizzo, email, PEC, partita IVA, cifre e testi della pagina iniziale | `contenuti/studio.json` |
-| Servizi | `contenuti/pagine/servizi/` |
-| Professionisti | `contenuti/pagine/i-professionisti/`; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
+| Servizi | `contenuti/pagine/servizi/`: `ordine` nel menu, `gruppo: area` per le tre aree principali, `forma: estesa` per una pagina con sezioni libere (intelligenza artificiale) |
+| Professionisti | `contenuti/pagine/i-professionisti/`: `qualifica`, `area`, `iscrizione` (una riga per albo: `Albo \| numero`), `lingue`, poi presentazione e sezioni; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
 | La società, privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
 
@@ -59,14 +62,26 @@ Serve solo Node 22, senza installare altro:
 
 ```bash
 node genera.mjs && node prova.mjs          # le pagine finiscono in pubblico/
+node prova-cerca.mjs                       # precisione della ricerca, sull'archivio vero
 node genera.mjs --anteprima                # versione che si apre con un doppio clic, senza PDF
 ```
 
+## Grafica
+
+Titoli in Source Serif 4, testo in Source Sans 3, blu e grigio del logo su fondo bianco. Il testo è sempre giustificato e senza
+parole spezzate a fine riga; dati, menu, titoli e celle strette no.
+
 ## Come è fatto
 
-- `genera.mjs` legge i contenuti e scrive le pagine, gli elenchi per anno e per categoria, l'indice della ricerca,
+- `genera.mjs` legge i contenuti e scrive le pagine, gli elenchi per anno, i testi per la ricerca,
   `sitemap.xml`, `feed.xml` e `circolari.json` (le ultime circolari, da cui la piattaforma sa che cosa avvisare ai clienti).
   Si ferma se due pagine hanno lo stesso indirizzo o se manca un PDF.
+- `risorse/cerca.js` è il motore di ricerca. Lavora nel browser di chi cerca, sul testo completo (`risorse/testi/`, un file per
+  anno, circa 3 MB in tutto, caricati solo quando si cerca): nessuna domanda esce da quel computer. Tutte le parole sono
+  obbligatorie; singolare e plurale valgono allo stesso modo; una norma, una data o un importo si riconoscono comunque siano
+  scritti. I risultati vanno dal più al meno centrato: numero della circolare, titolo, sommario e titoli dei paragrafi, stesso
+  paragrafo. Le sigle con lo stesso significato (`UGUALI`) si aggiungono lì. `prova-cerca.mjs` confronta il motore con un
+  controllo indipendente su norme, date e parole.
 - `file/` si copia così com'è: `file/wp-content/uploads/` sono i PDF e le immagini del sito precedente, `file/documenti/`
   quelli nuovi.
 - Caratteri, immagini e script stanno tutti qui: aprendo il sito non si chiama nessun altro, quindi non ci sono cookie da

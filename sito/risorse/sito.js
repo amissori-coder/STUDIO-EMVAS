@@ -1,4 +1,4 @@
-/* Menu sui telefoni, tendine da tastiera, filtri chiusi sugli schermi piccoli. Senza script il sito resta leggibile. */
+/* Menu sui telefoni, tendine da tastiera, modulo per l'appuntamento. Senza script il sito resta leggibile. */
 (function () {
 	var menu = document.getElementById('menu');
 	var apri = document.querySelector('.apri-menu');
@@ -40,16 +40,32 @@
 			invia.disabled = true; dice('Invio in corso…');
 			fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { Accept: 'application/json' } }).then(function (r) {
 				return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.messaggio || ''); } });
-			}).then(function () { f.reset(); dice('Richiesta inviata. Ti ricontatteremo al più presto.'); }).catch(function (x) {
+			}).then(function () { f.reset(); dice('Richiesta inviata. Vi ricontatteremo al più presto.'); }).catch(function (x) {
 				var nostro = x instanceof TypeError || x instanceof SyntaxError ? '' : x.message;
-				dice(nostro || 'Non siamo riusciti a inviare la richiesta. Chiamaci allo ' + esito.getAttribute('data-telefono') + '.', true);
+				dice(nostro || 'Non siamo riusciti a inviare la richiesta. Telefonate allo ' + esito.getAttribute('data-telefono') + '.', true);
 			}).then(function () { invia.disabled = false; });
 		});
 	});
 	// gli indirizzi di ricerca del vecchio sito
 	var vecchia = new URLSearchParams(location.search).get('s'), cerca = document.querySelector('form.cerca');
 	if (vecchia && cerca) { location.replace(cerca.action + '?q=' + encodeURIComponent(vecchia)); }
-	if (window.matchMedia('(max-width: 999px)').matches) {
-		document.querySelectorAll('.filtri .filtro[open]').forEach(function (d) { d.removeAttribute('open'); });
+	// una circolare aperta dai risultati della ricerca: il motore evidenzia le parole cercate
+	if (new URLSearchParams(location.search).get('q') && document.querySelector('.articolo-testo')) {
+		var motore = document.createElement('script');
+		motore.src = document.querySelector('script[src*="sito.js"]').src.replace('sito.js', 'cerca.js');
+		document.head.append(motore);
 	}
+	// quanto tempo assorbe oggi un processo
+	document.querySelectorAll('form.conto').forEach(function (f) {
+		var esito = f.querySelector('output');
+		function numero(n) { return n.toLocaleString('it-IT', { maximumFractionDigits: n < 10 ? 1 : 0 }); }
+		f.addEventListener('submit', function (e) { e.preventDefault(); });
+		f.addEventListener('input', function () {
+			var ore = f.elements.volte.value * f.elements.minuti.value / 60;
+			if (!(ore > 0)) { esito.textContent = 'Inserite due numeri maggiori di zero.'; return; }
+			var b = document.createElement('b');
+			b.textContent = numero(ore) + (ore === 1 ? ' ora al mese' : ' ore al mese');
+			esito.replaceChildren(b, ', ' + numero(ore * 12 / 8) + ' giornate di lavoro l’anno');
+		});
+	});
 }());

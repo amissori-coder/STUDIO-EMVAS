@@ -11,7 +11,7 @@ import { parseDateInput, toDateInputValue } from "@/lib/utils";
  * agli amministratori (anche per email). Chi scrive non entra nella rubrica: ha chiesto di essere richiamato, non
  * di ricevere le comunicazioni dello studio.
  */
-const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Altro"];
+const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Intelligenza artificiale", "Altro"]; // le voci del modulo in sito/modelli.mjs
 const ORA = 3600_000;
 const LIMITI = { doppia: { max: 1, ms: ORA / 6 }, provenienza: { max: 5, ms: ORA }, tutti: { max: 60, ms: 24 * ORA } };
 
@@ -20,14 +20,14 @@ export type EsitoRichiesta = { ok: true } | { ok: false; stato: 400 | 429; messa
 export async function riceviRichiesta({ nome, telefono, email: scritta, argomento, ip }: { nome: string; telefono: string; email: string; argomento: string; ip: string }): Promise<EsitoRichiesta> {
   const cifre = telefono.replace(/\D/g, "");
   const email = scritta ? emailValida(scritta) : null;
-  if (nome.length < 2) return { ok: false, stato: 400, messaggio: "Scrivi il tuo nome." };
-  if (cifre.length < 6 || cifre.length > 15) return { ok: false, stato: 400, messaggio: "Controlla il numero di telefono." };
-  if (scritta && !email) return { ok: false, stato: 400, messaggio: "Controlla l’indirizzo email, oppure lascialo vuoto." };
+  if (nome.length < 2) return { ok: false, stato: 400, messaggio: "Scrivete il vostro nome." };
+  if (cifre.length < 6 || cifre.length > 15) return { ok: false, stato: 400, messaggio: "Controllate il numero di telefono." };
+  if (scritta && !email) return { ok: false, stato: 400, messaggio: "Controllate l’indirizzo email, oppure lasciatelo vuoto." };
 
   // chi preme due volte «Invia» ha già fatto: stessa risposta, una sola attività
   if (!checkRateLimit(`richiesta:tel:${cifre}`, LIMITI.doppia.max, LIMITI.doppia.ms).ok) return { ok: true };
   if (!checkRateLimit(`richiesta:ip:${ip}`, LIMITI.provenienza.max, LIMITI.provenienza.ms).ok || !checkRateLimit("richiesta:tutti", LIMITI.tutti.max, LIMITI.tutti.ms).ok) {
-    return { ok: false, stato: 429, messaggio: "Abbiamo già ricevuto troppe richieste da qui. Chiamaci in studio." };
+    return { ok: false, stato: 429, messaggio: "Abbiamo già ricevuto troppe richieste da qui. Telefonate in studio." };
   }
 
   const tema = ARGOMENTI.includes(argomento) ? argomento : "Altro";

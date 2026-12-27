@@ -4,7 +4,6 @@ import { Megaphone } from "lucide-react";
 import { requireClientUser } from "@/lib/auth/guards";
 import { circolariDaLeggere, circolariPerPortale } from "@/lib/circolari";
 import { sitoCircolari } from "@/lib/sito";
-import { CATEGORIA_CIRCOLARI } from "@/lib/circolari-regole";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PortalCircolari } from "@/modules/portale/PortalCircolari";
@@ -28,7 +27,7 @@ export default async function PortaleCircolariPage() {
           <PortalCircolari circolari={circolari} />
         </Card>
       )}
-      <a href={`${sitoCircolari()}/category/${CATEGORIA_CIRCOLARI}/`} target="_blank" rel="noopener noreferrer" className="rimando inline-flex min-h-10 items-center text-sm">
+      <a href={`${sitoCircolari()}/circolari/`} target="_blank" rel="noopener noreferrer" className="rimando inline-flex min-h-10 items-center text-sm">
         Tutte le circolari sul sito dello studio
       </a>
     </div>

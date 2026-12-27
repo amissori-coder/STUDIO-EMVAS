@@ -14,23 +14,20 @@
 	"moduloAppuntamento": "https://app.emvas.cloud/api/contatto",
 	"moduloIscrizione": "",
 	"creditoFoto": "Foto del team: D’Appollonio Photography",
-	"descrizione": "Emvas, società tra professionisti a Roma: commercialisti, consulenti del lavoro e avvocati. Un unico referente per fisco, lavoro e legale, con le circolari di studio ogni settimana.",
+	"descrizione": "Emvas, società tra professionisti a Roma: dottori commercialisti, consulenti del lavoro e avvocati. Un unico referente per fisco, lavoro e legale, con le circolari di studio ogni settimana.",
 	"apertura": {
 		"titolo": "Per reagire al meglio ai cambiamenti legislativi, cogliendo le nuove opportunità",
-		"risalto": "nuove opportunità",
-		"motto": "Un unico interlocutore, per progettare l’azienda del futuro.",
-		"testo": "In uno scenario economico sempre più complesso, garantiamo l’assistenza più innovativa, puntuale ed efficiente."
+		"testo": "Un unico interlocutore per il fisco, il lavoro e la consulenza legale: garantiamo alle imprese un’assistenza puntuale ed efficiente, in uno scenario economico sempre più complesso."
 	},
-	"cifre": [["4", "Soci fondatori"], ["8", "Collaboratori"], ["100+", "Aziende clienti"]],
-	"perche": [
-		["Esperti", "Al fianco di oltre 100 aziende, Emvas è molto più che una società tra professionisti."],
-		["Entusiasti", "Un team giovane ed entusiasta è sempre pronto per aiutarti."],
-		["Professionali", "Con i nostri esperti otterrai sempre il miglior risultato."]
+	"cifre": [
+		["4", "Soci fondatori"],
+		["8", "Collaboratori"],
+		["100+", "Aziende clienti"]
 	],
 	"domande": [
-		["Devo costituire un’azienda, posso rivolgermi a voi?", "Emvas assiste imprenditori e professionisti in ogni fase, dall’idea alla costituzione, fino alla liquidazione."],
-		["La vostra sede è a Roma, la nostra azienda è di Milano: possiamo rivolgerci a voi?", "Emvas lavora con aziende dislocate in tutta Italia e anche all’estero. Oltre a garantire la nostra presenza presso la vostra sede, i nostri strumenti ci consentono uno scambio documentale immediato, anche cartaceo oltre che virtuale."],
-		["Abbiamo bisogno di un parere su una questione delicata, per poi decidere se affidarvi l’incarico. Il primo colloquio sarà a pagamento?", "No, saremo lieti di ascoltarvi, offrirvi un parere e consigliarvi in via preliminare."]
+		["Devo costituire un’azienda: posso rivolgermi a voi?", "Sì. Emvas assiste imprenditori e professionisti in ogni fase, dall’idea alla costituzione, fino alla liquidazione."],
+		["La vostra sede è a Roma, la nostra azienda è in un’altra città: possiamo rivolgerci a voi?", "Sì. Lavoriamo con aziende di tutta Italia e anche all’estero. Oltre alla nostra presenza presso la vostra sede, gli strumenti dello studio consentono uno scambio immediato dei documenti, digitali o cartacei."],
+		["Abbiamo bisogno di un parere su una questione delicata, per poi decidere se affidarvi l’incarico. Il primo colloquio è a pagamento?", "No. Vi ascoltiamo e vi diamo un’indicazione preliminare senza costi."]
 	],
 	"stp": [
 		"La costituzione di società tra professionisti per l’esercizio di professioni regolamentate in ordini professionali è espressamente disciplinata dall’art. 10 della legge 12 novembre 2011, n. 183 (legge di stabilità per il 2012), e dal successivo decreto attuativo del Ministero della Giustizia 8 febbraio 2013, n. 34.",

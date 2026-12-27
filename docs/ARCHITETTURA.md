@@ -208,7 +208,8 @@ src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
 src/app/circolare/[id]  pubblico: segna letto l'avviso (se c'è una sessione) e rimanda all'articolo sul sito
 src/app/disiscrizione/[codice]  pubblico: «non voglio più email» (con conferma); api/disiscrizione/[codice] è il POST con un clic
-sito/                  il sito pubblico emvas.it, indipendente dalla piattaforma (sito/README.md, docs/PUBBLICARE-IL-SITO.md)
+sito/                  il sito pubblico emvas.it, indipendente dalla piattaforma (sito/README.md, docs/PUBBLICARE-IL-SITO.md);
+                       ricerca nel testo completo in risorse/cerca.js, provata da prova-cerca.mjs
 src/app/api/...        route handler:
   auth/google, auth/google/callback, auth/logout [solo POST]     accesso Google e uscita
   cron/daily, cron/gmail, cron/circolari, cron/comunicazioni    job (Bearer CRON_SECRET o admin via POST)

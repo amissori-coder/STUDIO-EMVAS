@@ -277,8 +277,8 @@ partendo dal PDF.
 3. **Riscrivi l'introduzione** con parole tue: a chi serve, che cosa cambia, entro quando. È la descrizione che si legge su
    Google e il riassunto nell'email. Se il testo della circolare è uguale a quello di altri studi, è questa parte (con il
    titolo) a distinguerti.
-4. *Pubblica sul sito* (solo un amministratore). In un paio di minuti sul sito compaiono l'articolo, nella
-   categoria giusta, e il PDF da scaricare.
+4. *Pubblica sul sito* (solo un amministratore). In un paio di minuti sul sito compaiono l'articolo, tra
+   le circolari dell'anno e nella ricerca, e il PDF da scaricare.
 
 Dopo la pubblicazione puoi correggere il testo e premere *Aggiorna l'articolo sul sito*. Se nel frattempo qualcuno l'ha
 modificato a mano nei file del sito, la piattaforma lo dice prima di scriverci sopra. La prima volta serve il collegamento con il sito:
