@@ -106,7 +106,9 @@ src/lib/
                        spiegaErroreSito traduce i rifiuti
   richieste-sito.ts    riceviRichiesta: le richieste di appuntamento dal sito (limiti, attività «Richiamare …», avviso)
   leggi-pdf.ts, trascrizione.ts (pura)   PDF → pezzi di testo e linee (unpdf) → HTML con titoli, elenchi e tabelle, più le
-                       parole del PDF che nel testo non si ritrovano (`mancanti`)
+                       parole del PDF che nel testo non si ritrovano (`mancanti`). Le figure (F24 di esempio, moduli) non si
+                       trascrivono: restano nel PDF. Le 406 circolari uscite prima della piattaforma sono state trascritte con
+                       questo stesso modulo; le loro figure stanno in `sito/risorse/figure/`
   circolari-testo.ts   (puro) pulisciTesto (elenco chiuso di elementi HTML, senza attributi), introduzione, indirizzo, fileArticolo (il file che il sito
                        sa leggere)
   bozze-circolari.ts   nuovaBozza, mandaSulSito (si ferma se il file è stato cambiato nell'archivio del sito), eliminaBozza

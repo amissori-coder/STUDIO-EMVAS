@@ -11,7 +11,7 @@ const h = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const normale = (t: string) => h(decodeHtmlEntities(t.replace(/&(shy|#173);/g, ""))).replace(/&quot;/g, '"').replace(/\u00AD/g, "");
 
 const BLOCCHI = new Set(["h2", "h3", "h4", "p", "ul", "ol", "li", "table", "tbody", "tr", "th", "td"]);
-const IN_RIGA = new Set(["strong", "em", "a"]);
+const IN_RIGA = new Set(["strong", "em", "a", "sup"]);
 const EQUIVALENTI: Record<string, string> = { b: "strong", i: "em", h1: "h2", h5: "h4", h6: "h4", div: "p", section: "p", article: "p", blockquote: "p", pre: "p" };
 const CON_CONTENUTO_DA_BUTTARE = /<(script|style|template|noscript|iframe|object|svg|math|head|title|textarea|select)\b[\s\S]*?(?:<\/\1\s*>|$)/gi;
 /** In quali elementi può stare: fuori posto si scioglie, tenendo il testo. */
@@ -113,7 +113,7 @@ export function pulisciTesto(html: string): string {
   for (let prima = ""; prima !== r; ) {
     prima = r;
     r = r
-      .replace(/<(strong|em|a|p|h2|h3|h4|li|ul|ol|tr|tbody|table)(?: [^>]*)?>\s*<\/\1>/g, "")
+      .replace(/<(strong|em|a|sup|p|h2|h3|h4|li|ul|ol|tr|tbody|table)(?: [^>]*)?>\s*<\/\1>/g, "")
       .replace(/<(p|h2|h3|h4|li|td|th)((?: [^>]*)?)>(?:\s|<br>)+/g, "<$1$2>")
       .replace(/(?:\s|<br>)+<\/(p|h2|h3|h4|li|td|th)>/g, "</$1>");
   }

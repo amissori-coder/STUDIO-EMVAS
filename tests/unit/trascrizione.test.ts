@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { trascrivi, type Linea, type Pagina, type Pezzo } from "../../src/lib/trascrizione";
+import { conFrazioni, trascrivi, type Linea, type Pagina, type Pezzo } from "../../src/lib/trascrizione";
 
 /** Pagine finte con le misure vere delle circolari dello studio: A4, corpo 11, margini di circa 57 punti. */
 const riga = (y: number, testo: string, o: Partial<Pezzo> = {}): Pezzo => ({ testo, x: 57, y, larghezza: testo.length * 5.2, corpo: 11, grassetto: false, corsivo: false, ...o });
@@ -55,6 +55,46 @@ describe("trascrizione di un PDF", () => {
     assert.equal(t.html.match(/<table>/g)?.length, 1, t.html);
     assert.equal(t.html.match(/Tributo/g)?.length, 1);
     assert.ok(t.html.includes("3914") && t.html.includes("3916"));
+    assert.deepEqual(t.mancanti, []);
+  });
+  it("scrive in linea le frazioni dell'IMU, che nel PDF stanno su due piani", () => {
+    assert.equal(conFrazioni("<p><em>105 VC = RC × × M 100</em> dove:</p>"), "<p><em>VC = RC × 105/100 × M</em> dove:</p>");
+    assert.equal(conFrazioni("<p>125 V = RD × × 135 100 dove:</p>"), "<p>V = RD × 125/100 × 135 dove:</p>");
+    assert.equal(conFrazioni("<p>V = RC × 105 × M 100 dove:</p>"), "<p>V = RC × 105/100 × M dove:</p>");
+    const calcolo = "<p>IMU 2024 = 500,00 euro × 1,05 × 160 × 1,06% = 890,40 euro</p>";
+    assert.equal(conFrazioni(calcolo), calcolo);
+  });
+  it("rimette le lettere accentate nei PDF che le scambiano con altri segni", () => {
+    const t = trascrivi([copertina, pagina([riga(760, "La deducibilit‡ Ë ammessa, perchÈ si puÚ, pi˘ avanti, cosÏ."), ...piede(2)])]);
+    assert.match(t.html, /La deducibilità è ammessa, perché si può, più avanti, così\./);
+    const giusto = trascrivi([copertina, pagina([riga(760, "È ammessa anche la società."), ...piede(2)])]);
+    assert.match(giusto.html, /È ammessa anche la società\./);
+  });
+  it("unisce i paragrafi con l'interlinea larga e quelli che continuano con la minuscola", () => {
+    const t = trascrivi([copertina, pagina([pieno(760, "Prima riga di un testo largo"), pieno(742, "seconda riga"), pieno(724, "terza riga"), pieno(706, "quarta riga"), riga(688, "fine."), riga(650, "Altro paragrafo."), ...piede(2)])]);
+    assert.equal(t.html.match(/<p>/g)?.length, 2);
+  });
+  it("lascia le sigle come le scrive il documento anche nei titoli tutti maiuscoli", () => {
+    const t = trascrivi([copertina, pagina([riga(760, "1", grassetto), riga(760, "CALCOLO DELL’IMU", { ...grassetto, x: 85 }), pieno(735, "L’IMU si paga in due rate"), riga(720, "ogni anno."), ...piede(2)])]);
+    assert.match(t.html, /<h2>Calcolo dell’IMU<\/h2>/);
+  });
+  it("scrive i numerini delle note come esponenti, non attaccati alla parola", () => {
+    const t = trascrivi([copertina, pagina([riga(760, "Codice RF02", { larghezza: 60 }), riga(764, "3", { x: 117, corpo: 7, larghezza: 4 }), riga(760, "invariato.", { x: 125 }), ...piede(2)])]);
+    assert.match(t.html, /Codice RF02<sup>3<\/sup> invariato\./);
+    assert.deepEqual(t.mancanti, []);
+  });
+  it("in una casella fa gli elenchi e stacca i titoletti in grassetto", () => {
+    const cella = [riga(685, "Bonus casa", { x: 62 }), riga(685, "La detrazione è fissata:", { x: 310 }), riga(671, "•", { x: 310, larghezza: 4 }), riga(671, "al 36% nel 2026;", { x: 322 }), riga(657, "•", { x: 310, larghezza: 4 }), riga(657, "al 30% nel 2027.", { x: 322 }), riga(643, "Limite di spesa", { ...grassetto, x: 310 }), riga(629, "Il limite è di 96.000 euro.", { x: 310 })];
+    const t = trascrivi([copertina, pagina([...testata(705), ...cella, ...piede(2)], [o(720), o(700), o(620), v(57, 620, 720), v(300, 620, 720), v(537, 620, 720)])]);
+    assert.match(t.html, /<td>La detrazione è fissata:<ul><li>al 36% nel 2026;<\/li><li>al 30% nel 2027\.<\/li><\/ul><strong>Limite di spesa<\/strong><br>Il limite è di 96\.000 euro\.<\/td>/);
+    assert.deepEqual(t.mancanti, []);
+  });
+  it("ricuce la riga divisa tra due pagine invece di scrivere «segue»", () => {
+    const bordi = [o(720), o(700), o(40), v(57, 40, 720), v(300, 40, 720), v(537, 40, 720)];
+    const dopo = [o(800), o(780), o(760), v(57, 760, 800), v(300, 760, 800), v(537, 760, 800)];
+    const t = trascrivi([copertina, pagina([...testata(705), ...dati(685, "IMU terreni", "Il versamento va fatto entro il"), ...piede(2)], bordi), pagina([...dati(785, "segue", "16 dicembre."), ...dati(765, "TARI", "Decide il Comune."), ...piede(3)], dopo)]);
+    assert.match(t.html, /<td>IMU terreni<\/td><td>Il versamento va fatto entro il 16 dicembre\.<\/td><\/tr><tr><td>TARI/);
+    assert.doesNotMatch(t.html, /segue/);
     assert.deepEqual(t.mancanti, []);
   });
   it("non fa passare HTML scritto nel PDF", () => {

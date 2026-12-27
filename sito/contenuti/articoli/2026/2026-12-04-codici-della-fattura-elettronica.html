@@ -12,307 +12,146 @@ id: 75696
 In particolare, vengono analizzate le modifiche relative a:</p><ul><li>codice “Regime Fiscale”;</li><li>codici “Tipo Documento”;</li><li>codici “Natura”;</li><li>campo “Riferimento normativo”.</li></ul>
 <p>#FATTURAZIONEELETTRONICA #IVA #TESTOUNICOIVA #DLGS10/2026 #NOVITÀIVA2027 #REGIMEFISCALE #TIPODOCUMENTO #CODICINATURA #RIFERIMENTONORMATIVO #CODICIFATTURAZIONEELETTRONICA #ADEMPIMENTIFISCALI #NORMATIVAIVA #SPECIFICHETECNICHE #AGGIORNAMENTOFISCALE #FATTURAZIONE2027</p>
 <!-- testo -->
-<h2 id="p1-codici-della-fattura-elettronica-premess">Codici della fattura elettronica – Premessa</h2>
+<h2>Premessa</h2>
 <p>Dal prossimo 1.1.2027 troverà applicazione il DLgs. 19.1.2026 n. 10, con cui è stato approvato il Testo unico IVA, che racchiuderà in sé le disposizioni che fino al 31.12.2026 erano contenute nel DPR 633/72, nel DL 331/93, nel DLgs. 127/2015, e in ulteriori leggi e decreti in materia di IVA.</p>
 <p>Il nuovo testo costituisce, di fatto, la trasposizione, in un unico <em>corpus</em> normativo, della disciplina vigente, e non comporta, quindi, variazioni sostanziali.</p>
 <p>Lo scorso 20.11.2026 è stata pubblicata la nuova versione delle specifiche tecniche per la fatturazione elettronica (versione 1.10), allo scopo di introdurre i nuovi riferimenti normativi al DLgs. 10/2026. Per quanto concerne i codici “Tipo Documento” e i codici “Natura”, si registrano modifiche che hanno per lo più natura formale.</p>
-<p>Nei codici “RF” collegati al regime fiscale del cedente o prestatore, si registra invece una novità, non correlata tuttavia all’introduzione del Testo unico IVA. È stato, infatti, introdotto il codice “RF21 – Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017”. Si tratta del codice che identifica il regime applicabile in relazione alle attività commerciali svolte dalle associazioni di promozione sociale e dalle organizzazioni di volontariato.</p>
-<p>L’Agenzia delle Entrate ha precisato che le nuove specifiche tecniche saranno utilizzabili a decorrere dall’11.1.2027 (non, quindi, già a partire dall’1.1.2027) e che è <em>“garantita la retrocompatibilità del tracciato”</em>. L’invio di e-fatture contenenti i riferimenti normativi in vigore sino a fine anno, non comporterà pertanto scarti da parte del Sistema di Interscambio (SdI), pur costituendo una violazione meramente formale<sup>[1]</sup>.</p>
+<p>Nei codici “RF” collegati al regime fiscale del cedente o prestatore, si registra invece una novità, non correlata tuttavia all’introduzione del Testo unico IVA. È stato, infatti, introdotto il codice “RF21 - Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017”. Si tratta del codice che identifica il regime applicabile in relazione alle attività commerciali svolte dalle associazioni di promozione sociale e dalle organizzazioni di volontariato.</p>
+<p>L’Agenzia delle Entrate ha precisato che le nuove specifiche tecniche saranno utilizzabili a decorrere dall’11.1.2027 (non, quindi, già a partire dall’1.1.2027) e che è <em>“garantita la retrocompatibilità del tracciato”</em>. L’invio di e-fatture contenenti i riferimenti normativi in vigore sino a fine anno, non comporterà pertanto scarti da parte del Sistema di Interscambio (SdI), pur costituendo una violazione meramente formale<sup>1</sup>.</p>
 <p>Occorre, peraltro, ricordare che, nel caso in cui sia riportato un codice “Natura”, invece dell’imposta, le specifiche richiedono la compilazione del campo “Riferimento Normativo”. In questo campo, procedendo in termini sistematici, si ritiene che, già dall’1.1.2027 dovrebbero trovare spazio i riferimenti alle norme del Testo unico IVA (DLgs. 10/2026), anche se la nuova versione delle specifiche tecniche sarà utilizzabile solo dall’11.1.2027 (si veda il successivo paragrafo 5).</p>
-<h3 id="p2-sintesi-delle-principali-modifiche">Sintesi delle principali modifiche</h3>
+<h2>Sintesi delle principali modifiche</h2>
 <p>Si riepilogano, nella tabella sottostante, le principali modifiche contenute nella versione 1.10 delle specifiche tecniche, pubblicata il 20.11.2026 e utilizzabile dall’11.1.2027.</p>
-<div class="tabella" tabindex="0"><table>
-<tbody>
-<tr>
-<td>Tipologia<br>
-di modifica</td>
-<td>Codici<br>
-“Regime Fiscale”</td>
-<td>Codici<br>
-“Tipo Documento”</td>
-<td>Codici<br>
-“Natura”</td>
-</tr>
-<tr>
-<td>Inserimento riferimenti normativi DLgs. 10/2026 (TU IVA) e/o modifica descrizione</td>
-<td>RF04, RF05, RF06, RF07, RF08, RF09, RF10, RF11, RF14, RF15, RF16, RF17</td>
-<td>TD18, TD19, TD20, TD24, TD25, TD26</td>
-<td>N1, N2.1, N3.2, N7</td>
-</tr>
-<tr>
-<td>Inserimento altri riferimenti normativi</td>
-<td>RF13, RF19</td>
-<td>TD20, TD29</td>
-<td></td>
-</tr>
-<tr>
-<td>Inserimento nuovi codici</td>
-<td>RF21</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>Nessuna (descrizione invariata)</td>
-<td>RF01, RF02, RF12, RF18, RF20</td>
-<td>TD01, TD02, TD03, TD04, TD05, TD06, TD07, TD08, TD09, TD16, TD17, TD21, TD22, TD23, TD27, TD28</td>
-<td>N3.1, N3.3, N3.4, N3.5, N3.6, N4, N5, N6.1, N6.2, N6.3, N6.4, N6.5, N6.6, N6.7, N6.8, N6.9</td>
-</tr>
-</tbody>
-</table></div>
-<h4 id="p3-codici-regime-fiscale">Codici “regime fiscale”</h4>
+<table><tbody><tr><th>Tipologia di modifica</th><th>Codici “Regime Fiscale”</th><th>Codici “Tipo Documento”</th><th>Codici “Natura”</th></tr><tr><td>Inserimento riferimenti normativi DLgs. 10/2026 (TU IVA) e/o modifica descrizione</td><td>RF04, RF05, RF06, RF07, RF08, RF09, RF10, RF11, RF14, RF15, RF16, RF17</td><td>TD18, TD19, TD20, TD24, TD25, TD26</td><td>N1, N2.1, N3.2, N7</td></tr><tr><td>Inserimento altri riferimenti normativi</td><td>RF13, RF19</td><td>TD20<sup>2</sup>, TD29</td><td></td></tr><tr><td>Inserimento nuovi codici</td><td>RF21</td><td></td><td></td></tr><tr><td>Nessuna (descrizione invariata)</td><td>RF01, RF02, RF12, RF18, RF20</td><td>TD01, TD02, TD03, TD04, TD05, TD06, TD07, TD08, TD09, TD16, TD17, TD21, TD22, TD23, TD27, TD28</td><td>N3.1, N3.3, N3.4, N3.5, N3.6, N4, N5, N6.1, N6.2, N6.3, N6.4, N6.5, N6.6, N6.7, N6.8, N6.9</td></tr></tbody></table>
+<p>1 Si veda la FAQ Agenzia delle Entrate 27.11.2026.</p>
+<p>2 Il codice TD20 è stato aggiornato sia in relazione al riferimento all’art. 46 co. 5 del DL 331/93, trasfuso nell’art. 97 co. 5 del DLgs. 10/2026 (Testo unico IVA), sia in relazione al riferimento all’art. 6 co. 9-<em>bis</em> del DLgs. 471/97, trasfuso nell’art. 31 co. 11 del DLgs. 173/2024 (Testo unico Sanzioni tributarie amministrative e penali).</p>
+<h2>Codici “regime fiscale”</h2>
 <p>Si propongono, di seguito, i codici “Regime Fiscale” utilizzabili sino al 10.1.2027 (contenuti nella versione 1.9.1 delle specifiche tecniche) e quelli da adottare a decorrere dall’11.1.2027 (contenuti nella versione 1.10 delle specifiche tecniche).</p>
 <p>Con la nuova versione delle specifiche tecniche è stata introdotta la codifica RF21 per contraddistinguere il “Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017”, applicabile in relazione alle attività commerciali svolte dalle associazioni di promozione sociale e dalle organizzazioni di volontariato.</p>
 <p>ODV e APS che possono applicare il regime speciale sono esonerate dall’emissione di fattura, potendo tuttavia provvedervi predisponendo un <em>file</em> XML da trasmettere via SdI con codice “Natura” N2.2. L’introduzione del codice RF21, assente nelle versioni sino alla 1.9.1 compresa, risolverà la questione relativa alla codifica da utilizzare per indicare il corretto regime fiscale.</p>
-<div class="tabella" tabindex="0"><table>
-<thead>
-<tr>
-<td>Codice</td>
-<td>Descrizione da specifiche tecniche<br>
-(versione 1.9.1)</td>
-<td>Descrizione da specifiche tecniche<br>
-(versione 1.10)</td>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>RF01</td>
-<td>Ordinario</td>
-<td>Ordinario</td>
-</tr>
-<tr>
-<td>RF02</td>
-<td>Contribuenti minimi (art. 1, co. 96-117 L. 244/2007)</td>
-<td>Contribuenti minimi (art. 1 co. 96-117<br>
-L. 244/2007)</td>
-</tr>
-<tr>
-<td>RF04</td>
-<td>Agricoltura e attività connesse e pesca (artt. 34 e 34-bis D.P.R. 633/72)</td>
-<td>Produttori agricoli; attività agricole connesse (artt. 133 e 135 D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF05</td>
-<td>Vendita sali e tabacchi (art. 74 co. 1 D.P.R. 633/72)</td>
-<td>Vendita sali e tabacchi (art. 139 co. 1 lett. a) D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF06</td>
-<td>Commercio dei fiammiferi (art. 74 co. 1 D.P.R. 633/72)</td>
-<td>Commercio fiammiferi</td>
-</tr>
-<tr>
-<td>RF07</td>
-<td>Editoria (art. 74 co. 1 D.P.R. 633/72)</td>
-<td>Editoria (art. 139 co. 1 lett. b) D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF08</td>
-<td>Gestione di servizi di telefonia (art. 74 co. 1 D.P.R. 633/72)</td>
-<td>Telefonia/telecomunicazioni (art. 139 co. 1 lett. c) D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF09</td>
-<td>Rivendita di documenti di trasporto pubblico e di sosta (art. 74 co. 1 D.P.R. 633/72)</td>
-<td>Rivendita documenti di viaggio e sosta (art. 139 co. 1 lett. d) D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF10</td>
-<td>Intrattenimenti, giochi e altre attività di cui alla tariffa allegata al D.P.R. n. 640/72 (art. 74 co. 6 D.P.R. 633/1972)</td>
-<td>Intrattenimenti, giochi e altre attività (art. 139 co. 6 D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF11</td>
-<td>Agenzie di viaggi e turismo (art. 74-ter D.P.R. 633/72)</td>
-<td>Agenzie di viaggio e turismo (art. 141 D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF12</td>
-<td>Agriturismo (art. 5 co. 2 L. 413/91)</td>
-<td>Agriturismo (art. 5 co. 2 L. 413/91)</td>
-</tr>
-<tr>
-<td>RF13</td>
-<td>Vendite a domicilio (art. 25-bis co. 6 D.P.R. 600/73)</td>
-<td>Vendite a domicilio (art. 39 co. 6 D.Lgs. 33/2025)</td>
-</tr>
-<tr>
-<td>RF14</td>
-<td>Rivendita di beni usati, di oggetti d’arte, d’antiquariato o da collezione (art. 36 D.L. 41/95)</td>
-<td>Rivendita beni usati, arte e antiquariato (artt. 143 147 D.Lgs. 10/2026)[4]</td>
-</tr>
-<tr>
-<td>RF15</td>
-<td>Agenzie di vendite all’asta di oggetti d’arte, antiquariato o da collezione (art. 40-bis D.L. 41/1995)</td>
-<td>Agenzie di vendite all’asta beni usati (art. 148 del D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF16</td>
-<td>IVA per cassa P.A. (art. 6 co. 5 D.P.R. 633/1972)</td>
-<td>IVA per cassa P.A. (art. 24 co. 5 D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF17</td>
-<td>IVA per cassa (art. 32-bis D.L. 83/2012)</td>
-<td>IVA per cassa (art. 132 D.Lgs. 10/2026)</td>
-</tr>
-<tr>
-<td>RF18</td>
-<td>Altro</td>
-<td>Altro</td>
-</tr>
-<tr>
-<td>RF19</td>
-<td>Regime forfettario (art.1 co. 54-89 L. 190/2014)</td>
-<td>Regime forfetario (artt. 232-243 D.Lgs. 117/2026)</td>
-</tr>
-<tr>
-<td>RF20</td>
-<td>Regime transfrontaliero di franchigia IVA (Direttiva UE 2020/285)</td>
-<td>Regime transfrontaliero di franchigia IVA (Direttiva UE 2020/285)</td>
-</tr>
-<tr>
-<td>RF21</td>
-<td>–</td>
-<td>Regime forfetario di cui all’art. 86 DLgs. 117/2017</td>
-</tr>
-</tbody>
-</table></div>
-<h5>Codici tipo documento</h5>
-<h4 id="p4-codici-td-utilizzabili-fino-al-10-1-2027">Codici “TD” utilizzabili fino al 10.1.2027</h4>
+<table><tbody><tr><th>Codice</th><th>Descrizione da specifiche tecniche (versione 1.9.1)</th><th>Descrizione da specifiche tecniche (versione 1.10)</th></tr><tr><td>RF01</td><td>Ordinario</td><td>Ordinario</td></tr><tr><td>RF02<sup>3</sup></td><td>Contribuenti minimi (art. 1, co. 96-117 L. 244/2007)</td><td>Contribuenti minimi (art. 1 co. 96-117 L. 244/2007)</td></tr><tr><td>RF04</td><td>Agricoltura e attività connesse e pesca (artt. 34 e 34-bis D.P.R. 633/72)</td><td>Produttori agricoli; attività agricole connesse (artt. 133 e 135 D.Lgs. 10/2026)</td></tr><tr><td>RF05</td><td>Vendita sali e tabacchi (art. 74 co. 1 D.P.R. 633/72)</td><td>Vendita sali e tabacchi (art. 139 co. 1 lett. a) D.Lgs. 10/2026)</td></tr><tr><td>RF06</td><td>Commercio dei fiammiferi (art. 74 co. 1 D.P.R. 633/72)</td><td>Commercio fiammiferi</td></tr><tr><td>RF07</td><td>Editoria (art. 74 co. 1 D.P.R. 633/72)</td><td>Editoria (art. 139 co. 1 lett. b) D.Lgs. 10/2026)</td></tr><tr><td>RF08</td><td>Gestione di servizi di telefonia (art. 74 co. 1 D.P.R. 633/72)</td><td>Telefonia/telecomunicazioni (art. 139 co. 1 lett. c) D.Lgs. 10/2026)</td></tr><tr><td>RF09</td><td>Rivendita di documenti di trasporto pubblico e di sosta (art. 74 co. 1 D.P.R. 633/72)</td><td>Rivendita documenti di viaggio e sosta (art. 139 co. 1 lett. d) D.Lgs. 10/2026)</td></tr><tr><td>RF10</td><td>Intrattenimenti, giochi e altre attività di cui alla tariffa allegata al D.P.R. n. 640/72 (art. 74 co. 6 D.P.R. 633/1972)</td><td>Intrattenimenti, giochi e altre attività (art. 139 co. 6 D.Lgs. 10/2026)</td></tr><tr><td>RF11</td><td>Agenzie di viaggi e turismo (art. 74-ter D.P.R. 633/72)</td><td>Agenzie di viaggio e turismo (art. 141 D.Lgs. 10/2026)</td></tr><tr><td>RF12</td><td>Agriturismo (art. 5 co. 2 L. 413/91)</td><td>Agriturismo (art. 5 co. 2 L. 413/91)</td></tr><tr><td>RF13</td><td>Vendite a domicilio (art. 25-bis co. 6 D.P.R. 600/73)</td><td>Vendite a domicilio (art. 39 co. 6 D.Lgs. 33/2025)</td></tr><tr><td>RF14</td><td>Rivendita di beni usati, di oggetti d’arte, d’antiquariato o da collezione (art. 36 D.L. 41/95)</td><td>Rivendita beni usati, arte e antiquariato (artt. 4 143 147 D.Lgs. 10/2026)</td></tr><tr><td>RF15</td><td>Agenzie di vendite all’asta di oggetti d’arte, antiquariato o da collezione (art. 40-bis D.L. 41/1995)</td><td>Agenzie di vendite all’asta beni usati (art. 148 del D.Lgs. 10/2026)</td></tr></tbody></table>
+<p>3 Il regime dei contribuenti minimi di cui all’art. 1 co. 96 - 117 della L. 244/2007 è stato modificato e implementato dall’art. 27 del DL 98/2011 che ha introdotto il regime di vantaggio per l’imprenditoria giovanile. È verosimile ritenere che la codifica RF02, riferita ai “Contribuenti minimi (art. 1, co. 96-117, L. 244/2007)” vada utilizzata anche dai soggetti passivi che applicano tuttora il regime di vantaggio per l’imprenditoria giovanile di cui all’art. 27 del DL 98/2011.</p>
+<p>4 Nonostante l’apposizione della virgola fra l’art. 143 e l’art. 147 del DLgs. 10/2026, è verosimile che l’Agenzia delle Entrate intendesse riferirsi agli artt. 143 - 147 del DLgs. 10/2026 (artt. 143 - 147 del DLgs. 10/2026 contenuti nel Titolo XVI, “Regimi speciali”, al Capo VI, “Regime speciale per i rivenditori di beni usati, di oggetti d'arte, di antiquariato o da collezione”).</p>
+<table><tbody><tr><th>Codice</th><th>Descrizione da specifiche tecniche (versione 1.9.1)</th><th>Descrizione da specifiche tecniche (versione 1.10)</th></tr><tr><td>RF16</td><td>IVA per cassa P.A. (art. 6 co. 5 D.P.R. 633/1972)</td><td>IVA per cassa P.A. (art. 24 co. 5 D.Lgs. 10/2026)</td></tr><tr><td>RF17</td><td>IVA per cassa (art. 32-bis D.L. 83/2012)</td><td>IVA per cassa (art. 132 D.Lgs. 10/2026)</td></tr><tr><td>RF18</td><td>Altro</td><td>Altro</td></tr><tr><td>RF19</td><td>Regime forfettario (art.1 co. 54-89 L. 190/2014)</td><td>Regime forfetario (artt. 232-243 D.Lgs. 117/2026)</td></tr><tr><td>RF20</td><td>Regime transfrontaliero di franchigia IVA (Direttiva UE 2020/285)</td><td>Regime transfrontaliero di franchigia IVA (Direttiva UE 2020/285)</td></tr><tr><td>RF21</td><th>-</th><td>Regime forfetario di cui all’art. 86 DLgs. 117/2017</td></tr></tbody></table>
+<h2>Codici Tipo Documento</h2>
+<h3>Codici “TD” utilizzabili fino al 10.1.2027</h3>
 <p>Si riportano, di seguito, i codici Tipo Documento ed i riferimenti normativi o di prassi a cui essi ineriscono, applicabili fino al 10.1.2027, data precedente a quella in cui sarà utilizzabile la versione 1.10 delle specifiche tecniche.</p>
-<div class="tabella" tabindex="0"><table>
-<thead>
-<tr>
-<td colspan="3">Tipo Documento</td>
-</tr>
-<tr>
-<td colspan="3">Specifiche tecniche versione 1.9.1</td>
-</tr>
-<tr>
-<td>Codice</td>
-<td>Descrizione da specifiche tecniche</td>
-<td>Riferimento normativo o di prassi</td>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>TD01</td>
-<td>Fattura</td>
-<td>Art. 21 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD02</td>
-<td>Acconto/Anticipo su fattura</td>
-<td>Art. 21 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD03</td>
-<td>Acconto/Anticipo su parcella</td>
-<td>Art. 21 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD04</td>
-<td>Nota di Credito</td>
-<td>Art. 26 co. 2, 3 e 3<em>-bis</em> DPR 633/72</td>
-</tr>
-<tr>
-<td>TD05</td>
-<td>Nota di Debito</td>
-<td>Art. 26 co. 1 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD06</td>
-<td>Parcella</td>
-<td>Art. 21 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD07</td>
-<td>Fattura semplificata</td>
-<td>Fattura semplificata</td>
-</tr>
-<tr>
-<td>TD08</td>
-<td>Nota di credito semplificata</td>
-<td>Nota di credito semplificata</td>
-</tr>
-<tr>
-<td>TD09</td>
-<td>Nota di debito semplificata</td>
-<td>Nota di debito semplificata</td>
-</tr>
-<tr>
-<td>TD16</td>
-<td>Integrazione fattura reverse charge interno</td>
-<td>Art. 17 co. 5 e 6 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD17</td>
-<td>Integrazione/autofattura per acquisto servizi dall’estero</td>
-<td>Art. 17 co. 2 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD18</td>
-<td>Integrazione per acquisto di beni intracomunitari</td>
-<td>Art. 46 co. 1 DL 331/93</td>
-</tr>
-<tr>
-<td>TD19</td>
-<td>Integrazione/autofattura per acquisto di beni ex art.17 co. 2 DPR 633/72</td>
-<td>Art. 17 co. 2 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD20</td>
-<td>Autofattura per regolarizzazione e integrazione delle fatture (ex art. 6 co. 9-bis DLgs. 471/97 o art. 46 co. 5 D.L. 331/93)</td>
-<td>Art. 6 co. 9<em>-bis</em> DLgs. 471/97
-<p>Art. 46 co. 5 DL 331/93</p></td>
-</tr>
-<tr>
-<td>TD21</td>
-<td>Autofattura per splafonamento</td>
-<td>Ris. Agenzia delle Entrate 6.2.2017 n. 16</td>
-</tr>
-<tr>
-<td>TD22</td>
-<td>Estrazione beni da deposito IVA</td>
-<td>Art. 50<em>-bis</em> co. 6 DL 331/93</td>
-</tr>
-<tr>
-<td>TD23</td>
-<td>Estrazione beni da deposito IVA con versamento dell’IVA</td>
-<td>Estrazione ai fini dell’utilizzazione o commercializzazione in Italia di beni introdotti ai sensi dell’art. 50<em>-bis</em> co. 4 lett. c) DL 331/93.
-<p>Autofattura <em>ex </em>art. 17 co. 2 DPR 633/72 con versamento dell’imposta da parte del gestore del deposito.</p></td>
-</tr>
-<tr>
-<td>TD24</td>
-<td>Fattura differita di cui all’art. 21 co. 4 terzo periodo lett. a) DPR 633/72</td>
-<td>Art. 21 co. 4 terzo periodo lett. a) DPR 633/72</td>
-</tr>
-<tr>
-<td>TD25</td>
-<td>Fattura differita di cui all’art. 21 co. 4 terzo periodo lett. b) DPR 633/72</td>
-<td>Art. 21 co. 4 terzo periodo lett. b) DPR 633/72</td>
-</tr>
-<tr>
-<td>TD26</td>
-<td>Cessione di beni ammortizzabili e per passaggi interni (ex art. 36 DPR 633/72)</td>
-<td>Art. 21 DPR 633/72
-<p>Art. 36 DPR 633/72</p></td>
-</tr>
-<tr>
-<td>TD27</td>
-<td>Fattura per autoconsumo o per cessioni gratuite senza rivalsa</td>
-<td>Art. 2 co. 2 n. 4 e 5 DPR 633/72</td>
-</tr>
-<tr>
-<td>TD28</td>
-<td>Acquisti da San Marino con IVA (fattura cartacea)</td>
-<td>DM 21.6.2021</td>
-</tr>
-<tr>
-<td>TD29</td>
-<td>Comunicazione per omessa o irregolare fatturazione (art. 6 co. 8 D.Lgs. 471/97)</td>
-<td>Art. 6 co. 8 DLgs. 471/97</td>
-</tr>
-</tbody>
-</table></div>
-<p>Download Circolare Completa</p>
+<table><tbody><tr><th colspan="3">Tipo Documento</th></tr><tr><th colspan="3">Specifiche tecniche versione 1.9.1</th></tr><tr><th>Codice</th><th>Descrizione da specifiche tecniche</th><th>Riferimento normativo o di prassi</th></tr><tr><td>TD01</td><td>Fattura</td><td>Art. 21 DPR 633/72</td></tr><tr><td>TD02</td><td>Acconto/Anticipo su fattura</td><td>Art. 21 DPR 633/72</td></tr><tr><td>TD03</td><td>Acconto/Anticipo su parcella</td><td>Art. 21 DPR 633/72</td></tr><tr><td>TD04</td><td>Nota di Credito</td><td>Art. 26 co. 2, 3 e 3<em>-bis</em> DPR 633/72</td></tr><tr><td>TD05</td><td>Nota di Debito</td><td>Art. 26 co. 1 DPR 633/72</td></tr><tr><td>TD06</td><td>Parcella</td><td>Art. 21 DPR 633/72</td></tr><tr><td>TD07</td><td>Fattura semplificata</td><td>Fattura semplificata</td></tr><tr><td>TD08</td><td>Nota di credito semplificata</td><td>Nota di credito semplificata</td></tr><tr><td>TD09</td><td>Nota di debito semplificata</td><td>Nota di debito semplificata</td></tr><tr><td>TD16</td><td>Integrazione fattura reverse charge interno</td><td>Art. 17 co. 5 e 6 DPR 633/72</td></tr><tr><td>TD17</td><td>Integrazione/autofattura per acquisto servizi dall’estero</td><td>Art. 17 co. 2 DPR 633/72</td></tr><tr><td>TD18</td><td>Integrazione per acquisto di beni intracomunitari</td><td>Art. 46 co. 1 DL 331/93</td></tr><tr><td>TD19</td><td>Integrazione/autofattura per acquisto di beni ex art.17 co. 2 DPR 633/72</td><td>Art. 17 co. 2 DPR 633/72</td></tr><tr><td>TD20</td><td>Autofattura per regolarizzazione e integrazione delle fatture (ex art. 6 co. 9-bis DLgs. 471/97 o art. 46 co. 5 D.L. 331/93)</td><td>Art. 6 co. 9<em>-bis</em> DLgs. 471/97 Art. 46 co. 5 DL 331/93</td></tr><tr><td>TD21</td><td>Autofattura per splafonamento</td><td>Ris. Agenzia delle Entrate 6.2.2017 n. 16</td></tr><tr><td>TD22</td><td>Estrazione beni da deposito IVA</td><td>Art. 50<em>-bis</em> co. 6 DL 331/93</td></tr><tr><td>TD23</td><td>Estrazione beni da deposito IVA con versamento dell’IVA</td><td>Estrazione ai fini dell’utilizzazione o commercializzazione in Italia di beni introdotti ai sensi dell’art. 50<em>-bis</em> co. 4 lett. c) DL 331/93. Autofattura <em>ex</em> art. 17 co. 2 DPR 633/72 con versamento dell’imposta da parte del gestore del deposito.</td></tr><tr><td>TD24</td><td>Fattura differita di cui all’art. 21 co. 4 terzo periodo lett. a) DPR 633/72</td><td>Art. 21 co. 4 terzo periodo lett. a) DPR 633/72</td></tr><tr><td>TD25</td><td>Fattura differita di cui all’art. 21 co. 4 terzo periodo lett. b) DPR 633/72</td><td>Art. 21 co. 4 terzo periodo lett. b) DPR 633/72</td></tr><tr><td>TD26</td><td>Cessione di beni ammortizzabili e per passaggi interni (ex art. 36 DPR 633/72)</td><td>Art. 21 DPR 633/72 Art. 36 DPR 633/72</td></tr><tr><td>TD27</td><td>Fattura per autoconsumo o per cessioni gratuite senza rivalsa</td><td>Art. 2 co. 2 n. 4 e 5 DPR 633/72</td></tr><tr><td>TD28</td><td>Acquisti da San Marino con IVA (fattura cartacea)</td><td>DM 21.6.2021</td></tr><tr><td>TD29</td><td>Comunicazione per omessa o irregolare fatturazione (art. 6 co. 8 D.Lgs. 471/97)</td><td>Art. 6 co. 8 DLgs. 471/97</td></tr></tbody></table>
+<h3>Codici “TD” utilizzabili a decorrere dall’11.1.2027</h3>
+<p>Si riportano, di seguito, i codici Tipo Documento ed i riferimenti normativi o di prassi a cui essi ineriscono, utilizzabili a decorrere dall’11.1.2027 (data a decorrere dalla quale sarà applicabile la versione 1.10 delle specifiche tecniche).</p>
+<table><tbody><tr><th colspan="3">Tipo Documento</th></tr><tr><th colspan="3">Specifiche tecniche versione 1.10</th></tr><tr><th>Codice</th><th>Descrizione</th><th>Riferimento normativo o di prassi</th></tr><tr><td>TD01</td><td>Fattura</td><td>Art. 72 del DLgs. 10/2026</td></tr><tr><td>TD02</td><td>Acconto/Anticipo su fattura</td><td>Art. 72 del DLgs. 10/2026</td></tr><tr><td>TD03</td><td>Acconto/Anticipo su parcella</td><td>Art. 72 del DLgs. 10/2026</td></tr><tr><td>TD04</td><td>Nota di Credito</td><td>Art. 92 co. 2, 3 e 4 del DLgs. 10/2026</td></tr><tr><td>TD05</td><td>Nota di Debito</td><td>Art. 92 co. 1 del DLgs. 10/2026</td></tr><tr><td>TD06</td><td>Parcella</td><td>Art. 72 del DLgs. 10/2026</td></tr><tr><td>TD16</td><td>Integrazione fattura reverse charge interno</td><td>Art. 64 co. 5 e 6 del DLgs. 10/2026</td></tr><tr><td>TD17</td><td>Integrazione/autofattura per acquisto servizi dall’estero</td><td>Art. 64 co. 2 del DLgs. 10/2026</td></tr><tr><td>TD18</td><td>Integrazione per acquisto di beni intraunionali</td><td>Art. 97 co. 1 del DLgs. 10/2026</td></tr><tr><td>TD19</td><td>Integrazione/autofattura per acquisto di beni da soggetti non residenti (art. 64 co. 2 e art. 72 co. 5 del DLgs. 10/2026)</td><td>Art. 64 co. 2 del DLgs. 10/2026</td></tr><tr><td>TD20</td><td>Autofattura per regolarizzazione e integrazione delle fatture (ex art. 31 co. 11 TU Sanzioni tributarie amministrative e penali o art. 97 co. 5 del DLgs. 10/2026)</td><td>Art. 31 co. 11 del DLgs. 173/2024 Art. 97 co. 5 del DLgs. 10/2026</td></tr><tr><td>TD21</td><td>Autofattura per splafonamento</td><td>Ris. Agenzia delle Entrate 6.2.2017 n. 16</td></tr><tr><td>TD22</td><td>Estrazione beni da deposito IVA</td><td>Art. 53 co. 7 del DLgs. 10/2026</td></tr><tr><td>TD23</td><td>Estrazione beni da deposito IVA con versamento dell’IVA</td><td>Estrazione ai fini dell’utilizzazione o commercializzazione in Italia di beni introdotti ai sensi dell’art. 53 co. 5 lett. c) del DLgs. 10/2026. Autofattura <em>ex</em> art. 64 co. 2 del DLgs. 10/2026 con versamento dell’imposta da parte del gestore del deposito</td></tr><tr><td>TD24</td><td>Fattura differita di cui all’art. 72 co. 4 lett. a) del DLgs. 10/2026</td><td>Art. 72 co. 4 terzo periodo lett. a) del DLgs. 10/2026</td></tr><tr><td>TD25</td><td>Fattura differita di cui all’art. 72 co. 4 lett. b) del DLgs. 10/2026</td><td>Art. 72 co. 4 terzo periodo lett. b) del DLgs. 10/2026</td></tr><tr><td>TD26</td><td>Cessione di beni ammortizzabili e passaggi interni (art. 63 del DLgs. 10/2026)</td><td>Art. 72 del DLgs. 10/2026 e art. 63 del DLgs. 10/2026</td></tr><tr><td>TD27</td><td>Fattura per autoconsumo o per cessioni gratuite senza rivalsa</td><td>Art. 5 co. 2 lett. d) ed e) del DLgs. 10/2026</td></tr><tr><td>TD28</td><td>Acquisti da San Marino con IVA (fattura cartacea)</td><td>DM 21.6.2021</td></tr><tr><td>TD29</td><td>Comunicazione per omessa o irregolare fatturazione (art. 31, comma 10, del Testo Unico Sanzioni tributarie amministrative e penali)</td><td>Art. 31 co 10 del DLgs. 173/2024</td></tr></tbody></table>
+<h2>Campo “riferimento normativo” e indicazione di norme previgenti dall’1.1.2027</h2>
+<p>L’inserimento del codice “Natura” quando non viene indicata l’imposta nella fattura elettronica (si veda il paragrafo seguente) comporta il conseguente obbligo<sup>5</sup> di compilare il campo 2.2.2.8 “Riferimento Normativo”.</p>
+<p>La compilazione di questo campo richiede, quindi, di prestare estrema attenzione nel periodo di transizione dai vecchi ai nuovi riferimenti normativi. Dall’1.1.2027, infatti, sarà in vigore il Testo unico IVA (DLgs. 10/2026), benché, come detto, la versione 1.10 delle specifiche tecniche entri in vigore solo dall’11.1.2027.</p>
+<p>In ordine alla predisposizione della fattura e, in particolare, all’indicazione delle disposizioni normative dall’1.1.2027 è intervenuta l’Agenzia delle Entrate con alcuni chiarimenti.</p>
+<p>In occasione di un incontro tenutosi il 2.12.2027, nell’ambito del corso organizzato dal CNDCEC in collaborazione con la Fondazione Nazionale di Formazione dei Commercialisti sul prossimo “riordino” dell’IVA, l’Agenzia delle Entrate, richiamando la propria FAQ 27.11.2026, ha affermato che coerentemente con quanto previsto dalla legge delega di riforma fiscale (L. 111/2023) e atteso il carattere “compilativo” dei Testi unici, “<em>appare chiara la volontà del legislatore di consentire il passaggio dalle «vecchie» alle «nuove» previsioni normative senza soluzione di continuità”.</em></p>
+<p>Ne consegue che “<em>in linea di principio e in presenza di una corretta applicazione del corrispondente regime fiscale e di una documentazione comunque idonea a consentire il controllo dei presupposti sostanziali, il richiamo in fattura – o in altri documenti – alle disposizioni previgenti rispetto a quelle del Testo unico IVA realizza una violazione meramente formale degli obblighi di fatturazione (o documentali), non sanzionabile”</em><sup>6</sup>.</p>
+<p>Con riguardo alle fatture riferite a operazioni effettuate nel 2026, la cui emissione avviene nell’anno successivo (si pensi, ad esempio al caso della fatturazione differita), è stato, inoltre, precisato, nel corso del convegno citato, che nei documenti emessi dall’1.1.2027 occorre riportare i riferimenti</p>
+<p><sup>5</sup> L’art. 21 co. 6 del DPR 633/72 (art. 72 co. 6 del DLgs. 10/2026 dall’1.1.2027) richiede che con riferimento a determinate operazioni non imponibili, esenti, ecc., vengano riportate in fattura specifiche diciture (ad esempio “operazione non imponibile”, “operazione esente”, ecc.), tuttavia prevede la possibilità, e non l’obbligo, di riportare la relativa normativa unionale o nazionale, mentre nelle specifiche tecniche si precisa che detto elemento è “obbligatorio nei casi di operazioni di cui all’elemento Natura”.</p>
+<p><sup>6</sup> FAQ Agenzia delle Entrate 27.11.2026.</p>
+<p>normativi contenuti nel nuovo Testo unico IVA, anche qualora si riferiscano a operazioni che, ai sensi dell’art. 6 del DPR 633/72, si considerano effettuate nel 2026.</p>
+<p>Richiamando la FAQ 27.11.2026, è stato ribadito che l’indicazione delle norme previgenti costituisce una violazione meramente formale non suscettibile di influire sulla corretta determinazione delle imposte (ferma restando la corretta applicazione del regime fiscale corrispondente e la presenza di idonea documentazione).</p>
+<p>Analogo ragionamento è stato operato per le note di debito e di credito. Anche in questo caso, la circostanza che la fattura originaria da emendare sia stata emessa prima dell’entrata in vigore del DLgs. 10/2026, non impone di mantenere nella nota di variazione emessa nel 2027 i medesimi riferimenti normativi.</p>
+<h2>Codici “natura”</h2>
+<p>Si riportano, di seguito, in un’unica tabella, i codici Natura e le descrizioni ad essi inerenti.</p>
+<table><tbody><tr><th colspan="4">Natura</th></tr><tr><th>Codice</th><th>Descrizione da specifiche tecniche - versione 1.9.1 (utilizzabile fino al 10.1.2027)</th><th>Codice</th><th>Descrizione da specifiche tecniche - versione 1.10 (utilizzabile dall’11.1.2027)</th></tr><tr><td>N1</td><td>escluse ex art.15 del DPR 633/72</td><td>N1</td><td>escluse ex art. 29 del DLgs. 10/2026</td></tr><tr><td>N2.1</td><td>non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>N2.1</td><td>non soggette ad IVA ai sensi dell’art. 2 co. 1, art. 15, artt. 17-20 e art.22 DLgs. 10/2026</td></tr><tr><td>N2.2</td><td>non soggette - altri casi</td><td>N2.2</td><td>non soggette - altri casi</td></tr><tr><td>N3.1</td><td>non imponibili - esportazioni</td><td>N3.1</td><td>non imponibili – esportazioni</td></tr><tr><td>N3.2</td><td>non imponibili - cessioni intracomunitarie</td><td>N3.2</td><td>non imponibili - cessioni intraunionali</td></tr><tr><td>N3.3</td><td>non imponibili - cessioni verso San Marino</td><td>N3.3</td><td>non imponibili - cessioni verso San Marino</td></tr><tr><td>N3.4</td><td>non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>N3.4</td><td>non imponibili - operazioni assimilate alle cessioni all’esportazione</td></tr><tr><td>N3.5</td><td>non imponibili - a seguito di dichiarazioni d’intento</td><td>N3.5</td><td>non imponibili - a seguito di dichiarazioni d’intento</td></tr><tr><td>N3.6</td><td>non imponibili - altre operazioni che non concorrono al plafond</td><td>N3.6</td><td>non imponibili - altre operazioni che non concorrono al plafond</td></tr><tr><td>N4</td><td>esenti</td><td>N4</td><td>esenti</td></tr><tr><td>N5</td><td>regime del margine / IVA non esposta in fattura</td><td>N5</td><td>regime del margine / IVA non esposta in fattura</td></tr><tr><td>N6.1</td><td>inversione contabile - cessione di rottami e altri materiali di recupero</td><td>N6.1</td><td>inversione contabile - cessione di rottami e altri materiali di recupero</td></tr><tr><td>N6.2</td><td>inversione contabile – cessione di oro e argento ai sensi della L. 7/2000 nonché di oreficeria usata ad OPO</td><td>N6.2</td><td>inversione contabile – cessione di oro e argento ai sensi della L. 7/2000 nonché di oreficeria usata ad OPO</td></tr><tr><td>N6.3</td><td>inversione contabile - subappalto nel settore edile</td><td>N6.3</td><td>inversione contabile - subappalto nel settore edile</td></tr><tr><td>N6.4</td><td>inversione contabile - cessione di fabbricati</td><td>N6.4</td><td>inversione contabile -cessione di fabbricati</td></tr><tr><td>N6.5</td><td>inversione contabile - cessione di telefoni cellulari</td><td>N6.5</td><td>inversione contabile - cessione di telefoni cellulari</td></tr><tr><td>N6.6</td><td>inversione contabile - cessione di prodotti elettronici</td><td>N6.6</td><td>inversione contabile - cessione di prodotti elettronici</td></tr><tr><td>N6.7</td><td>inversione contabile - prestazioni comparto edile e settori connessi</td><td>N6.7</td><td>inversione contabile - prestazioni comparto edile e settori connessi</td></tr><tr><td>N6.8</td><td>inversione contabile - operazioni settore energetico</td><td>N6.8</td><td>inversione contabile - operazioni settore energetico</td></tr><tr><td>N6.9</td><td>inversione contabile - altri casi</td><td>N6.9</td><td>inversione contabile - altri casi</td></tr><tr><td>N7</td><td>IVA assolta in altro Stato UE (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici ex art. 7-octies co. 1 lett. a), b) e art. 74-sexies DPR 633/72)</td><td>N7</td><td>IVA assolta in altro Stato UE e regimi OSS/IOSS (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici art. 23 e artt. 149-151 del DLgs. 10/2026)</td></tr></tbody></table>
+<h3>Codice natura n1</h3>
+<p>Il codice Natura N1 (“escluse ex art. 29 del D.Lgs. 10/2026”) contraddistingue le operazioni escluse da IVA ai sensi dell’art. 29 del DLgs. 10/2026 (art. 15 del DPR 633/72 fino al 31.12.2026).</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Somme dovute a titolo di interessi moratori o di penalità per ritardi o altre irregolarità nell’adempimento degli obblighi del cessionario o del committente</td><td>Art. 15 co. 1 n. 1 del DPR 633/72</td><td>N1 escluse ex art.15 del DPR 633/72</td><td>Art. 29 co. 1 lett. a) del DLgs. 10/2026</td><td>N1 escluse ex art. 29 del DLgs. 10/2026</td><td>No</td></tr><tr><td>Beni ceduti a titolo di sconto, premio o abbuono in conformità alle originarie condizioni contrattuali</td><td>Art. 15 co. 1 n. 2 del DPR 633/72</td><td>N1 escluse ex art.15 del DPR 633/72</td><td>Art. 29 co. 1 lett. b) del DLgs. 10/2026</td><td>N1 escluse ex art. 29 del DLgs. 10/2026</td><td>No</td></tr><tr><td>Somme dovute a titolo di rimborso delle anticipazioni fatte in nome e per conto della controparte, regolarmente documentate</td><td>Art. 15 co. 1 n. 3 del DPR 633/72</td><td>N1 escluse ex art.15 del DPR 633/72</td><td>Art. 29 co. 1 lett. c) del DLgs. 10/2026</td><td>N1 escluse ex art. 29 del DLgs. 10/2026</td><td>No</td></tr><tr><td>Importo degli imballaggi e dei recipienti di cui ne sia stato espressamente pattuito il rimborso alla resa</td><td>Art. 15 co. 1 n. 4 del DPR 633/72</td><td>N1 escluse ex art.15 del DPR 633/72</td><td>Art. 29 co. 1 lett. d) del DLgs. 10/2026</td><td>N1 escluse ex art. 29 del DLgs. 10/2026</td><td>No</td></tr><tr><td>Somme addebitate al cedente o prestatore a titolo di penalità per ritardi o altre irregolarità nella esecuzione del contratto</td><td>Art. 15 co. 2 del DPR 633/72</td><td>N1 escluse ex art.15 del DPR 633/72</td><td>Art. 29 co. 1 lett. e) del DLgs. 10/2026</td><td>N1 escluse ex art. 29 del DLgs. 10/2026</td><td>No</td></tr></tbody></table>
+<h3>Codice natura n2.1</h3>
+<p>Il codice N2.1 (“non soggette ad IVA ai sensi dell’art. 2, comma1, art.15, artt. 17-20, art.22 D.Lgs. 10/2026”) va inserito, in luogo dell’IVA, per le operazioni non soggette ad imposta per carenza del requisito di territorialità ai sensi degli artt. 2, 15, 17, 18, 19, 20 e 22 del DLgs. 10/2026 (artt. 7 - 7-<em>septies</em> del DPR 633/72 fino al 31.12.2026).</p>
+<p>Nella seguente tabella si riassumono le più rilevanti fattispecie di operazioni non soggette a IVA per carenza del presupposto territoriale, per le quali è necessario inserire il codice N2.1.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di beni mobili effettuate in altro Stato membro UE nei confronti di soggetto passivo IVA debitore d’imposta in detto Stato membro</td><td>Art. 7<em>-bis</em> co. 1 del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>Art. 15 co. 1 del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art.22 DLgs. 10/2026</td><td>“Inversione contabile” (“INVCONT nella e-fattura)</td><td>Sì</td></tr><tr><td>Cessioni di beni mobili effettuate fuori dalla UE</td><td>Art. 7<em>-bis</em> co. 1 del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>Art. 15 co. 1 del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art. 22 DLgs. 10/2026</td><td>“Operazione non soggetta”</td><td>Sì</td></tr><tr><td>Prestazioni di servizi generici nei confronti di soggetti passivi stabiliti in altro Stato membro dell’UE</td><td>Art. 7<em>-ter</em> co. 1 lett. a) del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>Art. 17 co. 1 lett. a) del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art. 22 DLgs. 10/2026</td><td>“Inversione contabile” (“INVCONT nella e-fattura)</td><td>Sì</td></tr><tr><td>Prestazioni di servizi generici nei confronti di soggetti passivi stabiliti in un Paese extra-UE</td><td>Art. 7<em>-ter</em> co. 1 lett. a) del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>Art. 17 co. 1 lett. a) del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art.22 DLgs. 10/2026</td><td>“Operazione non soggetta”</td><td>Sì</td></tr><tr><td>Prestazioni di servizi relativi a beni immobili, comprese le perizie, le prestazioni di agenzia, la fornitura di alloggio nel settore</td><td>Art. 7<em>-quater</em> co. 1 lett. a) del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del</td><td>Art. 18 co. 1 lett. a) del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art.22 DLgs.</td><td>“Inversione contabile” (“INVCONT nella e-fattura)</td><td>Sì</td></tr><tr><td>alberghiero o in settori con funzioni analoghe, ivi inclusa quella di alloggi in campi di vacanza o in terreni attrezzati per il campeggio, la concessione di diritti di utilizzazione di beni immobili e le prestazioni inerenti alla preparazione e al coordinamento dell’esecuzione dei lavori immobiliari, quando l’immobile è situato fuori dal territorio dello Stato e il servizio è reso nei confronti di soggetto passivo IVA debitore d’imposta in altro Stato membro UE</td><td></td><td>DPR 633/72</td><td></td><td>10/2026</td><td></td><td></td></tr><tr><td>Prestazioni di servizi relativi a beni immobili, comprese le perizie, le prestazioni di agenzia, la fornitura di alloggio nel settore alberghiero o in settori con funzioni analoghe, ivi inclusa quella di alloggi in campi di vacanza o in terreni attrezzati per il campeggio, la concessione di diritti di utilizzazione di beni immobili e le prestazioni inerenti alla preparazione e al coordinamento dell’esecuzione dei lavori</td><td>Art. 7<em>-quater</em> co. 1 lett. a) del DPR 633/72</td><td>N2.1 non soggette ad IVA ai sensi degli artt. 7-7- septies del DPR 633/72</td><td>Art. 18 co. 1 lett. a) del DLgs. 10/2026</td><td>N2.1 non soggette ad IVA ai sensi dell’art. 2 co. 1, art.15, artt. 17-20, art.22 DLgs. 10/2026</td><td>“Operazione non soggetta”</td><td>Sì</td></tr><tr><td>immobiliari effettuate fuori dalla UE</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+<h3>Codice natura n2.2</h3>
+<p>Il codice N2.2 (“non soggette - altri casi”) viene utilizzato, in luogo dell’indicazione dell’imposta, nel caso di operazioni non soggette a imposta diverse da quelle per le quali è carente il requisito della territorialità.</p>
+<p>Si riportano, di seguito, alcune delle principali operazioni non soggette a IVA per le quali impiegare il codice N2.2.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di beni o delle prestazioni di servizi poste in essere dai soggetti che hanno aderito al regime forfetario</td><td>Art. 1 co. 54 ss. della L. 190/2014</td><td>N2.2 non soggette - altri casi</td><td>Art. 232 co. 1 del DLgs. 117/2026</td><td>N2.2 non soggette - altri casi</td><td>“Operazione non soggetta”</td><td>Sì</td></tr><tr><td>Cessioni di denaro e di crediti in denaro</td><td>Art. 2 co. 3 lett. a) del DPR 633/72</td><td>N2.2 non soggette - altri casi</td><td>Art. 5 co. 3 lett. a) del DLgs. 10/2026</td><td>N2.2 non soggette - altri casi</td><td>“Operazione non soggetta”</td><td>No</td></tr><tr><td>Cessioni di campioni gratuiti di modico valore appositamente contrassegnati</td><td>Art. 2 co. 3 lett. d) del DPR 633/72</td><td>N2.2 non soggette - altri casi</td><td>Art. 5 co. 3 lett. d) del DLgs. 10/2026</td><td>N2.2 non soggette - altri casi</td><td>“Operazione non soggetta”</td><td>No</td></tr></tbody></table>
+<h3>Codice natura n3.1</h3>
+<p>Il codice Natura N3.1 (“non imponibili - esportazioni”) va inserito, in luogo dell’imposta, per le cessioni di beni non imponibili ai sensi dell’art. 45 del DLgs. 10/2026 (art. 8 co. 1 lett. a), b) e b-<em>bis)</em> del DPR 633/72 fino al 31.12.2026).</p>
+<p>Si riportano, di seguito, le principali operazioni per le quali può essere utilizzato il codice N3.1.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di beni all’esportazione con trasporto dei beni a carico del cedente nazionale</td><td>Art. 8 co. 1 lett. a) del DPR 633/72</td><td>N3.1 non imponibili - esportazioni</td><td>Art. 45 co. 1 lett. a) del DLgs. 10/2026</td><td>N3.1 non imponibili - esportazioni</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessioni di beni all’esportazione con trasporto</td><td>Art. 8 co. 1 lett. b) del DPR 633/72</td><td>N3.1 non imponibili -</td><td>Art. 45 co. 1 lett. b) del DLgs. 10/2026</td><td>N3.1 non imponibili -</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>dei beni a carico del cessionario non residente nel territorio dello Stato</td><td></td><td>esportazioni</td><td></td><td>esportazioni</td><td></td><td></td></tr></tbody></table>
+<h3>Codice natura n3.2</h3>
+<p>Il codice Natura N3.2 (“non imponibili - cessioni intraunionali”) viene utilizzato nel caso in cui sia emessa fattura elettronica per documentare cessioni intraunionali non imponibili ai sensi dell’art. 39 del DLgs. 10/2026 (art. 41 del DL 331/93 fino al 31.12.2026).</p>
+<p>Esso viene altresì impiegato:</p>
+<ul><li>per le cessioni interne di beni spediti in altro Stato membro UE di cui all’art. 43 del DLgs. 10/2026 (art. 58 del DL 331/93 fino al 31.12.2026);</li><li>nel caso in cui il cedente nazionale (primo cedente, IT1) consegni i beni per conto del proprio acquirente soggetto passivo UE (primo cessionario, UE1) in uno Stato membro (UE2) diverso da quello di appartenenza di quest’ultimo (trattasi di operazione triangolare promossa da soggetto passivo appartenente ad altro Stato membro);</li><li>qualora il soggetto passivo nazionale (promotore) ceda merce che faccia consegnare dal proprio fornitore UE (UE1) al proprio cessionario soggetto passivo di altro Stato membro (UE2), che sia ivi designato al pagamento dell’imposta relativa all’operazione (c.d. “operazione triangolare promossa da soggetto passivo nazionale”).</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni intra-UE di beni</td><td>Art. 41 del DL 331/93</td><td>N3.2 non imponibili - cessioni intracomunitarie</td><td>Art. 39 del DLgs. 10/2026</td><td>N3.2 non imponibili - cessioni intraunionali</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessioni interne di beni spediti in altro Stato membro UE</td><td>Art. 58 del DL 331/93</td><td>N3.2 non imponibili - cessioni intracomunitarie</td><td>Art. 43 del DLgs. 10/2026</td><td>N3.2 non imponibili - cessioni intraunionali</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessione a UE1, promotore di una triangolazione, con consegna dei beni per conto di quest’ultimo nello Stato membro di UE2</td><td>Art. 41 del DL 331/93</td><td>N3.2 non imponibili - cessioni intracomunitarie</td><td>Art. 39 del DLgs. 10/2026</td><td>N3.2 non imponibili - cessioni intraunionali</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessione da parte di soggetto passivo</td><td>Artt. 41 e 46 co. 2 del DL 331/93</td><td>N3.2 non imponibili -</td><td>Artt. 39 e 97 co. 2 del DLgs. 10/2026</td><td>N3.2 non imponibili -</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>nazionale di beni acquistati da UE1 a UE2, designato quale debitore d’imposta</td><td></td><td>cessioni intracomunitarie</td><td></td><td>cessioni intraunionali</td><td></td><td></td></tr></tbody></table>
+<h3>Codice natura n3.3</h3>
+<p>Per le fatture elettroniche via SdI relative alle cessioni non imponibili eseguite mediante trasporto o consegna dei beni nel territorio della Repubblica di San Marino (art. 50 del DLgs. 10/2026; art. 71 del DPR 622/72 fino al 31.12.2026), va utilizzato il codice Natura N3.3 (“non imponibili - cessioni verso San Marino”). Si ricorda che per effetto delle disposizioni di cui al DM 21.6.2021 e al provv. 211273/2021, le fatture relative a cessioni di beni effettuate verso soggetti residenti nella Repubblica di San Marino devono essere necessariamente emesse in formato elettronico via SdI.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di beni con trasporto o consegna nel territorio della Repubblica di San Marino, e servizi connessi</td><td>Art. 71 co. 1 del DPR 633/72</td><td>N3.3 non imponibili - cessioni verso San Marino</td><td>Art. 50 del DLgs. 10/2026</td><td>N3.3 non imponibili - cessioni verso San Marino</td><td>“Operazione non imponibile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n3.4</h3>
+<p>Il codice Natura N3.4 (“non imponibili - operazioni assimilate alle cessioni all’esportazione”) viene utilizzato nelle seguenti operazioni non imponibili:</p>
+<ul><li>cessioni assimilate alle cessioni all’esportazione di cui all’art. 48 del DLgs. 10/2026 (art. 8-<em>bis</em> del DPR 633/72 fino al 31.12.2026);</li><li>servizi internazionali o connessi agli scambi internazionali di cui all’art. 49 del DLgs. 10/2026 (art. 9 del DPR 633/72 fino al 31.12.2026);</li><li>cessioni eseguite mediante trasporto o consegna dei beni nel territorio dello Stato della Città del Vaticano di cui all’art. 50 co. 1 del DLgs. 10/2026 (art. 71 co. 1 del DPR 633/72);</li><li>cessioni di beni e prestazioni di servizi effettuate nei confronti di organismi internazionali di cui all’art. 52 del DLgs. 10/2026 (art. 72 del DPR 633/72 fino al 31.12.2026).</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice natura</th><th>Riferimento normativo</th><th>Codice natura</th></tr><tr><td>Operazioni assimilate alle cessioni all’esportazione</td><td>Art. 8<em>-bis</em> del DPR 633/72</td><td>N3.4 non imponibili - operazioni</td><td>Art. 48 del DLgs. 10/2026</td><td>N3.4 non imponibili - operazioni assimilate alle ces-</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td></td><td></td><td>assimilate alle cessioni all’esportazione</td><td></td><td>sioni all’esportazione</td><td></td><td></td></tr><tr><td>Servizi internazionali o connessi agli scambi internazionali</td><td>Art. 9 del DPR 633/72</td><td>N3.4 non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>Art. 49 del DLgs. 10/2026</td><td>N3.4 non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessioni di beni con trasporto o consegna nel territorio di Città del Vaticano e servizi connessi</td><td>Art. 71 co. 1 del DPR 633/72</td><td>N3.4 non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>Art. 50 del DLgs. 10/2026</td><td>N3.4 non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessioni di beni e prestazioni di servizi effettuate nei confronti di organismi internazionali di cui all’art 72 del DPR 633/72</td><td>Art. 72 del DPR 633/72</td><td>N3.4<sup>7</sup> non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>Art. 52 del DLgs. 10/2026</td><td>N3.4 non imponibili - operazioni assimilate alle cessioni all’esportazione</td><td>“Operazione non imponibile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n3.5</h3>
+<p>Il codice Natura N3.5 (“non imponibili - a seguito di dichiarazioni d’intento”) va utilizzato per documentare tramite fattura elettronica via SdI le cessioni di beni (diversi dai fabbricati e dalle aree edificabili) e le prestazioni di servizi rese nei confronti esportatori abituali, le quali costituiscono operazioni non imponibili ai sensi dell’art. 45 co. 1 lett. d) e co. 2 del DLgs. 10/2026 (art. 8 co. 1 lett. c) e co. 2 del DPR 633/72 fino al 31.12.2026).</p>
+<p>7 Le cessioni di beni e le prestazioni di servizi effettuate nei confronti di organismi internazionali di cui all’art 72 del DPR</p>
+<p>633/72 (art. 52 del DLgs. 10/2026) costituiscono operazioni equiparate a quelle di cui agli artt. 8, 8-<em>bis</em> e 9 del DPR 633/72</p>
+<p>(artt. 45, 48 e 49 del DLgs.10/2026), che concorrono alla formazione del plafond. In base alle indicazioni fornite da</p>
+<p>Assosoftware (si vedano le Specifiche Standard AssoSoftware di codifica della Fatturazione Elettronica, “StandardAssosoftwareFE_Codifiche-108.xlsx”), tali operazioni sono contraddistinte dal codice natura N3.4.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di beni (diversi da fabbricati e aree edificabili) e prestazioni di servizi nei confronti di esportatori abituali</td><td>Art. 8 co. 1 lett. c) del DPR 633/72</td><td>N3.5 non imponibili - a seguito di dichiarazioni d’intento</td><td>Art. 45 co. 1 lett. d) del DLgs. 10/2026</td><td>N3.5 non imponibili - a seguito di dichiarazioni d’intento</td><td>“Operazione non imponibile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n3.6</h3>
+<p>Il codice N3.6 (“non imponibili - altre operazioni che non concorrono alla formazione del plafond”) viene impiegato nelle fatture emesse via SdI relative ad operazioni imponibili che non concorrono alla formazione del plafond. Sono quindi comprese, a titolo esemplificativo:</p>
+<ul><li>le cessioni a soggetti domiciliati o residenti fuori dell’Unione europea di beni per un complessivo importo, comprensivo dell’IVA, superiore a 70,00 euro destinati all’uso personale o familiare, da trasportarsi nei bagagli personali fuori del territorio doganale dell’Unione europea, di cui all’art. 51 del DLgs. 10/2026 (art. 38-<em>quater</em> del DPR 633/72 fino al 31.12.2026);</li><li>le cessioni di beni eseguite mediante introduzione in un deposito IVA di cui all’art. 53 co. 5 lett. c) del DLgs. 10/2026 (art. 50-<em>bis</em> co. 4 lett. c) del DL 331/93 fino al 31.12.2026);</li><li>le cessioni relative a beni in transito o depositati in luoghi soggetti a vigilanza doganale.</li></ul>
+<p>Si riportano, di seguito, alcuni esempi.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni nei confronti di viaggiatori extra-UE</td><td>Art. 38<em>-quater</em> del DPR 633/72</td><td>N3.6 non imponibili - altre operazioni che non concorrono alla formazione del plafond</td><td>Art. 51 del DLgs. 10/2026</td><td>N3.6 non imponibili - altre operazioni che non concorrono alla formazione del plafond</td><td>“Operazione non imponibile”</td><td>Sì</td></tr><tr><td>Cessioni di beni eseguite mediante introduzione in un deposito IVA</td><td>Art. 50- <em>bis</em> co. 4 lett. c) del DL 331/93</td><td>N3.6 non imponibili - altre operazioni che non concorrono alla formazione del plafond</td><td>Art. 53 co. 5 lett. c) del DLgs. 10/2026</td><td>N3.6 non imponibili - altre operazioni che non concorrono alla formazione del plafond</td><td>“Non imponibile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n4</h3>
+<p>Il codice N4 (“esenti”) va utilizzato nelle fatture elettroniche via SdI che documentano l’effettuazione di operazioni esenti di cui agli artt. 37 e 38<sup>8</sup> del DLgs. 10/2026 (art. 10 del DPR 633/72 fino al 31.12.2026)<sup>9</sup>.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Operazioni esenti ex artt. 37 e 38 del DLgs. 10/2026, fatta eccezione per le operazioni di cui alla lett. f) del co. 1 relative a lotto, lotterie nazionali, gratta e vinci</td><td>Art. 10 (escl. n. 6) del DPR 633/72</td><td>N4 esenti</td><td>Artt. 37 (escl. lett. f) e 38 del DLgs. 10/2026</td><td>N4 esenti</td><td>“Operazione esente”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n5</h3>
+<p>Il codice N5 (“regime del margine / IVA non esposta in fattura”) va utilizzato, al posto dell’indicazione dell’imposta, nel caso in cui sia emessa fattura relativamente ad operazioni soggette:</p>
+<ul><li>al regime del margine (regime speciale per i rivenditori di beni usati, di oggetti d’arte, di antiquariato o da collezione), di cui al Capo VI del Testo unico IVA (artt. 143 - 148 del DLgs. 10/2026; regime disciplinato dagli artt. 36 - 40 del DL 41/95 fino al 31.12.2026);</li><li>al regime delle agenzie di viaggio e turismo di cui all’art. 141 del DLgs. 10/2026 (art. 74-<em>ter</em> del DPR 633/72 fino al 31.12.2026). Si riporta, di seguito, un esempio.</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Operazioni soggette al regime del margine</td><td>DL 41/95</td><td>N5 regime del margine /IVA non</td><td>Art. 145 del DLgs. 10/2026<sup>10</sup></td><td>N5 regime del margine /IVA non</td><td>“Regime del margine - Beni usati” “Regime del margine - Oggetti d’arte”</td><td>Sì</td></tr></tbody></table>
+<p>8 Le disposizioni relative al regime di esenzione per le prestazioni di chirurgia estetica di cui all’art. 38 del DLgs. 10/2026, sono contenute, fino al 31.12.2026, nell’art. 4-<em>quater</em> del DL 145/2023.</p>
+<p>9 Si ricorda che non vi è obbligo di emissione della fattura ai sensi dell’art. 72 co. 6 del DLgs. 10/2026 (art. 21 co. 6 del</p>
+<p>DPR 633/72 fino al 31.12.2026) per documentare le operazioni di cui all’art. 37 co. 1 lett. f) del DLgs. 10/2026 (art. 10 co. 1 n. 6 del DPR 633/72 fino al 31.12.2026) relative:</p>
+<ul><li>all’esercizio del lotto, delle lotterie nazionali, dei giochi di abilità e dei concorsi pronostici riservati allo Stato e agli enti indicati nel DLgs. 496/48 (ratificato con L. 342/53), pronostici riservati allo Stato e agli enti indicati nel DLgs. 496/48 (ratificato con L. 342/53);</li><li>all’esercizio dei totalizzatori e delle scommesse di cui al regolamento approvato con decreto del Ministro per l’Agricoltura e per le Foreste 16.11.55, ivi comprese le operazioni relative alla raccolta delle giocate. 10 L’art. 145 del DLgs. 10/2026, contenuto nel Capo VI “Regime speciale per i rivenditori di beni usati, di oggetti d’arte, di antiquariato o da collezione”, rubricato “Fatturazione e registrazione”, recepisce le disposizioni di cui all’art. 38 co. 1, 2,</li></ul>
+<p>3 e 4 del DL 41/95.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td></td><td></td><td>esposta in fattura</td><td></td><td>esposta in fattura</td><td>“Regime del margine - Oggetti di antiquariato o da collezione”</td><td></td></tr></tbody></table>
+<h3>Codice natura n6.1</h3>
+<p>La fattura relativa alle cessioni di rottami, cascami e altri materiali di recupero di cui all’art. 139 co. 7 e 8 del DLgs. 10/2026 (art. 74 co. 7 e 8 del DPR 633/72 fino al 31.12.2026), viene emessa dal cedente senza addebito dell’imposta e con l’indicazione “inversione contabile”, dal momento che all’assolvimento della stessa è tenuto il cessionario. Al posto dell’IVA la e-fattura via SdI deve riportare il codice N6.1 (“inversione contabile - cessione di rottami e altri materiali di recupero”).</p>
+<p>Si riportano, di seguito, due esempi.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di rottami, cascami e avanzi di metalli ferrosi di cui all’art 139 co. 7 del DLgs. 10/2026</td><td>Art. 74 co. 7 del DPR 633/72</td><td>N6.1 inversione contabile - cessione di rottami e altri materiali di recupero</td><td>Art. 139 co. 7 del DLgs. 10/2026</td><td>N6.1 inversione contabile - cessione di rottami e altri materiali di recupero</td><td>“Inversione contabile”</td><td>Sì</td></tr><tr><td>Cessioni di rottami, cascami e avanzi di metalli non ferrosi di cui all’art. 139 co. 8 del DLgs. 10/2026</td><td>Art. 74 co. 8 del DPR 633/72</td><td>N6.1 inversione contabile - cessione di rottami e altri materiali di recupero</td><td>Art. 139 co. 8 del DLgs. 10/2026</td><td>N6.1 inversione contabile - cessione di rottami e altri materiali di recupero</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.2</h3>
+<p>Sono soggette a inversione contabile, ai sensi dell’art. 64 co. 5 del DLgs. 10/2026 (art. 17 co. 5 del DPR 633/72, fino al 31.12.2026), le cessioni imponibili di oro da investimento, le cessioni di materiale d’oro e di prodotti semilavorati di purezza pari o superiore a 325 millesimi.</p>
+<p>Con riferimento a tali operazioni il cedente emette fattura elettronica via SdI, indicando il codice N6.2 (“inversione contabile - cessione di oro e argento ai sensi della legge 7/2000 nonché di oreficeria usata ad OPO”), in luogo dell’imposta.</p>
+<p>Si riporta, di seguito, un esempio.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice natura</th><th>Riferimento normativo</th><th>Codice natura</th></tr><tr><td>Cessioni imponibili di oro da</td><td>Art. 17 co. 5 del DPR 633/72</td><td>N6.2 inversione</td><td>Art. 64 co. 5 del DLgs. 10/2026</td><td>N6.2 inversione contabile -</td><td>“Inversione contabile”</td><td>Sì</td></tr><tr><td>investimento di cui all’art. 37 co. 1 lett. n) del DLgs. 10/2026 (art. 17 co. 5 del DPR 633/72)</td><td></td><td>contabile - cessione di oro e argento ai sensi della L. 7/2000 nonché di oreficeria usata ad OPO</td><td></td><td>cessione di oro e argento ai sensi della L. 7/2000 nonché di oreficeria usata ad OPO</td><td></td><td></td></tr></tbody></table>
+<h3>Codice natura n6.3</h3>
+<p>In base all’art. 64 co. 6 lett. a) del DLgs. 10/2026 (art. 17 co. 6 lett. a) del DPR 633/72 fino al 31.12.2026), è prevista l’applicazione del regime di inversione contabile per le prestazioni di servizi</p>
+<ul><li>diversi dalle prestazioni di servizi di pulizia, di demolizione, di installazione di impianti e di completamento relative a edifici – rese nel settore edile da soggetti subappaltatori nei confronti delle imprese che svolgono l’attività di costruzione o ristrutturazione di immobili ovvero nei confronti dell’appaltatore principale o di un altro subappaltatore. In questi casi, il prestatore di servizi emette fattura elettronica via SdI, indicando il codice N6.3 (“inversione contabile - subappalto nel settore edile”) in luogo dell’imposta.</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Prestazioni di servizi di cui all’art. 64 co. 6 lett. a) del DLgs. 10/2026 rese nel settore edile da soggetti subappaltatori</td><td>Art. 17 co. 6 lett. a) del DPR 633/72</td><td>N6.3 inversione contabile - subappalto nel settore edile</td><td>Art. 64 co. 6 lett. a) del DLgs. 10/2026</td><td>N6.3 inversione contabile - subappalto nel settore edile</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.4</h3>
+<p>Ai sensi dell’art. 64 co. 6 lett. b) del DLgs. 10/2026 (art. 17 co. 6 lett. a) del DPR 633/72 fino al 31.12.2026), si applica l’inversione contabile per le cessioni di:</p>
+<ul><li>fabbricati abitativi di cui all’articolo 37 co. 1 lett. i) del DLgs. 10/2026 (art. 10 co. 1 n. 8-<em>bis</em> del DPR 633/72 fino al 31.12.2026);</li><li>fabbricati strumentali di cui all’art. 37 co. 1 lett. l) del DLgs. 10/2026 (art. 10 co. 1 n. 8-<em>ter</em> del DPR 633/72 fino al 31.12.2026), per le quali nel relativo atto il cedente abbia espressamente manifestato l’opzione per l’imposizione.</li></ul>
+<p>Con riguardo a tali operazioni, il prestatore di servizi emette fattura elettronica via SdI, indicando il codice N6.4 (“inversione contabile - cessione di fabbricati”) invece dell’imposta.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di fabbricati o di porzioni di fabbricato di cui all’art. 37 co. 1 lett. i) e l) del DLgs. 10/2026 per le quali nel relativo atto il cedente abbia espressamente manifestato l’opzione per l’imposizione</td><td>Art. 17 co. 6 lett. a<em>-bis</em>) del DPR 633/72</td><td>N6.4 inversione contabile - cessione di fabbricati</td><td>Art. 64 co. 6 lett. b) del DLgs. 10/2026</td><td>N6.4 inversione contabile - cessione di fabbricati</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.5</h3>
+<p>L’art. 64 co. 6 lett. e) del DLgs. 10/2026 (art. 17 co. 6 lett. b) del DPR 633/72 fino al 31.12.2026), prevede che si applichi il <em>reverse charge</em> per le cessioni di apparecchiature terminali per il servizio pubblico radiomobile terrestre di comunicazioni soggette alla tassa sulle concessioni governative.</p>
+<p>Come chiarito dall’Agenzia delle Entrate, l’obbligo del meccanismo dell’inversione contabile alla fattispecie in esame trova applicazione “<em>per le sole cessioni dei beni effettuate nella fase distributiva che precede il commercio al dettaglio. Le cessioni al dettaglio, infatti, si caratterizzano per la destinazione del bene al cessionario-utilizzatore finale, ancorché soggetto passivo”</em><sup>11</sup>.</p>
+<p>Con riferimento a tali operazioni, il cedente emette fattura elettronica via SdI, indicando il codice N6.5 (“inversione contabile - cessione di telefoni cellulari”) in luogo dell’imposta.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di apparecchiature terminali per il servizio pubblico radiomobile terrestre di comunicazioni soggette alla tassa sulle concessioni governative</td><td>Art. 17 co. 6 lett. b) del DPR 633/72</td><td>N6.5 inversione contabile - cessione di telefoni cellulari</td><td>Art. 64 co. 6 lett. e) del DLgs. 10/2026</td><td>N6.5 inversione contabile - cessione di telefoni cellulari</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.6</h3>
+<p>L’art. 64 co. 6 lett. f) del DLgs. 10/2026 (art. 17 co. 6 lett. c) del DPR 633/72 fino al 31.12.2026), prevede che siano soggette a inversione contabile le cessioni di console da gioco, tablet, PC e laptop, nonché le cessioni di dispositivi a circuito integrato, quali microprocessori e unità centrali di elaborazione, effettuate prima della loro installazione in prodotti destinati al consumatore finale.</p>
+<p>Circ. Agenzia delle Entrate 23.12.2010 n. 59, § 2.</p>
+<p>Anche in questo caso l’obbligo del meccanismo dell’inversione contabile trova applicazione <em>“per le sole cessioni dei beni effettuate nella fase distributiva che precede il commercio al dettaglio”</em><sup>12</sup>.</p>
+<p>Relativamente a tali operazioni, il cedente emette fattura elettronica via SdI, indicando il codice N6.6 (“inversione contabile - cessione di prodotti elettronici”) invece dell’imposta.</p>
+<p>Si riporta, di seguito, un esempio.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Cessioni di console da gioco, tablet PC e laptop</td><td>Art. 17 co. 6 lett. c) del DPR 633/72</td><td>N6.6 inversione contabile - cessione di prodotti elettronici</td><td>Art. 64 co. 6 lett. f) del DLgs. 10/2026</td><td>N6.6 inversione contabile - cessione di prodotti elettronici</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.7</h3>
+<p>Il codice N6.7 (“inversione contabile - prestazioni comparto edile e settori connessi”) va utilizzato in caso di emissione della fattura per prestazioni di servizi di pulizia, di demolizione, di installazione di impianti e di completamento relative a edifici, per le quali si applica l’inversione contabile ai sensi dell’art. 64 co. 6 lett. c) del DLgs. 10/2026 (art. 17 co. 6 lett. a-<em>ter</em>) del DPR 633/72 fino al 31.12.2026).</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche versione 1.9.1</th><th colspan="2">Specifiche tecniche versione 1.10</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice Natura</th><th>Riferimento normativo</th><th>Codice Natura</th></tr><tr><td>Prestazioni di servizi di pulizia, di demolizione, di installazione di impianti e di completamento relative ad edifici</td><td>Art. 17 co. 6 lett. a-<em>ter</em>) del DPR 633/72</td><td>N6.7 inversione contabile - prestazioni comparto edile e settori connessi</td><td>Art. 64 co. 6 lett. c) del DLgs. 10/2026</td><td>N6.7 inversione contabile - prestazioni comparto edile e settori connessi</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.8</h3>
+<p>Il codice N6.8 (“inversione contabile - operazioni settore energetico”) va impiegato in caso di emissione della fattura per le operazioni di cui all’art. 64 co. 6 lett. g), h) e i) del DLgs. 10/2026 (art. 17 co. 6 lett. d-<em>bis</em>), d-<em>ter</em>) e d-<em>quater</em>) del DPR 633/72 fino al 31.12.2026)<sup>13</sup>, per le quali si applica l’inversione contabile.</p>
+<p>Si riporta, di seguito, un esempio.</p>
+<p>12 Si veda ancora circ. Agenzia delle Entrate 23.12.2010 n. 59, § 2.</p>
+<p>13 Si tratta delle seguenti operazioni:</p>
+<ul><li>trasferimenti di quote di emissioni di gas a effetto serra definite all’art. 3 della direttiva 2003/87/CE, trasferibili ai sensi dell’art. 12 della medesima direttiva 2003/87/CE;</li><li>trasferimenti di altre unità che possono essere utilizzate dai gestori per conformarsi alla citata direttiva 2003/87/CE e di certificati relativi al gas e all’energia elettrica;</li><li>cessioni di gas e di energia elettrica a un soggetto passivo-rivenditore ai sensi dell’art. 15 co. 3 lett. a) del DLgs. 10/2026 (art. 7-<em>bis</em> co. 3 del DPR 633/72 fino al 31.12.2026).</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice natura</th><th>Riferimento normativo</th><th>Codice natura</th></tr><tr><td>Cessioni di gas e di energia elettrica a un soggetto passivo-rivenditore <em>ex</em> art. 15 co. 3 lett. a) del DLgs. 10/2026 (art. 7<em>-bis</em> co. 3 lett. a) del DPR 633/72)</td><td>Art. 17 co. 6 lett. d- <em>quater)</em> del DPR 633/72</td><td>N6.8 inversione contabile - operazioni settore energetico</td><td>Art. 64 co. 6 lett. i) del DLgs. 10/2026</td><td>N6.8 inversione contabile - operazioni settore energetico</td><td>“Inversione contabile”</td><td>Sì</td></tr></tbody></table>
+<h3>Codice natura n6.9</h3>
+<p>Come precisato dall’Agenzia delle Entrate nella “Guida alla compilazione delle fatture elettroniche e dell’esterometro”, (versione 1.10, 1.4.2025 p. 39), il codice N6.9 (“inversione contabile - altri casi”) verrà utilizzato “per eventuali nuove tipologie di operazioni, rispetto a quelle elencate negli altri N6, per le quali è previsto il regime dell’inversione contabile. Tale codice NON deve essere adoperato per le prestazioni a committente UE per le quali occorre adoperare il codice N2.1”.</p>
+<h3>Codice natura n7</h3>
+<p>Il codice N7 [IVA assolta in altro Stato UE e regimi OSS/IOSS (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici art. 23 e artt. 149-151 del D.Lgs. 10/2026)] va utilizzato con riguardo alle prestazioni di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici di cui all’art. 23 del DLgs. 10/2026 non territorialmente rilevanti nello Stato e alle operazioni, anch’esse non territorialmente rilevanti, che rientrano nei regimi OSS e IOSS ai sensi degli artt. 149 - 151 del DLgs. 10/2026, per le quali si sia emessa fattura su base volontaria. Detto codice (N7) non va utilizzato, invece, per le vendite intra-UE a distanza di beni inviati dall’Italia verso altri Stati membri che concorrano alla formazione del <em>plafond</em>; in tal caso, infatti, la fattura va emessa indicando il codice N3.2<sup>14</sup>.</p>
+<p>Si riporta, di seguito, un esempio.</p>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice natura</th><th>Riferimento normativo</th><th>Codice natura</th></tr><tr><td>Prestazioni di servizi rese tramite mezzi elettronici, se il committente non è domiciliato nel territorio dello Stato o ivi residente</td><td>Art. 7<em>-octies</em> co. 1 lett. a) del DPR 633/72</td><td>N7 IVA assolta in altro stato UE (prestazione di servizi di telecomunicazioni, teleradio-</td><td>Art. 23 co. 1 lett. a) del DLgs. 10/2026</td><td>N7 IVA assolta in altro Stato UE e regimi OSS/IOSS (prestazione di</td><td>No</td><td>No</td></tr></tbody></table>
+<p>14 L’Agenzia delle Entrate, in occasione del <em>Videoforum</em> del 25.1.2022 ha precisato che le vendite intra-UE a distanza di beni inviati dall’Italia verso altri Stati membri:</p>
+<ul><li>benché soggette a IVA nel paese di arrivo, sono qualificate in Italia come operazioni “non imponibili”;</li><li>concorrono alla formazione del plafond, <em>“anche se effettuate da soggetti passivi che si avvalgono del regime OSS- UE, a condizione che siano fatturate, contabilizzate e riportate nella dichiarazione annuale”;</em></li><li>la relativa fattura elettronica via SdI, ai fini della maturazione del plafond, va emessa, con indicazione del codice N3.2 (escludendo, quindi, l’utilizzo del codice N7).</li></ul>
+<table><tbody><tr><th rowspan="2">Operazioni</th><th colspan="2">Specifiche tecniche (versione 1.9.1)</th><th colspan="2">Specifiche tecniche (versione 1.10)</th><th rowspan="2">Indicazione in fattura</th><th rowspan="2">Obbligo emissione fattura</th></tr><tr><th>Riferimento normativo</th><th>Codice natura</th><th>Riferimento normativo</th><th>Codice natura</th></tr><tr><td></td><td></td><td>diffusione ed elettronici ex art. 7-octies co. 1 lett. a), b), art. 74-sexies del DPR 633/72)</td><td></td><td>servizi di telecomunicazioni, tele-radiodiffusione ed elettronici art. 23 e artt. 149-151 del D.Lgs. 10/2026)</td><td></td><td></td></tr></tbody></table>

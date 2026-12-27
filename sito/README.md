@@ -33,6 +33,10 @@ pdf: /documenti/2027/3_titolo_breve.pdf | Circolare n. 3
 L'indirizzo è la parte del nome dopo la data (`/titolo-breve/`). Facoltativi: `numero`, `modificato`, `riassunto` (altrimenti
 si usa il sommario) ed `etichette`. Le categorie sono in `contenuti/categorie.json`.
 
+Una figura (un modello compilato, uno schema) si mette in `risorse/figure/` e si richiama nel testo così, con una descrizione
+per chi non può vederla e per i motori di ricerca:
+`<figure><img src="/risorse/figure/nome.webp" alt="Che cosa mostra" width="1030" height="650" loading="lazy"></figure>`.
+
 ## Cambiare un testo o un dato
 
 | Che cosa | Dove |

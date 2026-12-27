@@ -8,6 +8,17 @@
 	var altri = qui.querySelector('.dopo-elenco'), modulo = qui.querySelector('form');
 	var MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 	var trovati = [], mostrati = 0;
+	var tutti = window.EMVAS.articoli, parole = window.EMVAS.parole.split(' '), dove = window.EMVAS.dove.split(',');
+	/** Gli articoli con una parola che comincia così: { posizione: true }. */
+	function conParola(x) {
+		var esito = {};
+		parole.forEach(function (p, i) {
+			if (p.lastIndexOf(x, 0) !== 0) { return; }
+			var n = 0;
+			dove[i].split(' ').forEach(function (d) { n += parseInt(d, 36); esito[n] = true; });
+		});
+		return esito;
+	}
 	function piana(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); }
 	function nodo(tipo, classe, testo) { var n = document.createElement(tipo); if (classe) { n.className = classe; } if (testo) { n.textContent = testo; } return n; }
 	function riga(a) {
@@ -31,11 +42,12 @@
 		var termini = piana(q).split(' ').filter(Boolean), intera = piana(q);
 		elenco.textContent = ''; mostrati = 0; trovati = [];
 		if (!termini.length) { stato.textContent = ''; elenco.hidden = altri.hidden = true; return; }
-		window.EMVAS.forEach(function (a) {
-			var titolo = ' ' + piana(a[1]) + ' n' + a[4] + ' ' + a[4] + ' ' + a[2].slice(0, 4), breve = ' ' + piana(a[6]), corpo = ' ' + a[7], punti = 0;
+		var nelTesto = termini.map(conParola);
+		tutti.forEach(function (a, n) {
+			var titolo = ' ' + piana(a[1]) + ' n' + a[4] + ' ' + a[4] + ' ' + a[2].slice(0, 4), breve = ' ' + piana(a[6]), punti = 0;
 			for (var i = 0; i < termini.length; i++) {
 				var x = ' ' + termini[i];
-				if (titolo.indexOf(x) >= 0) { punti += 10; } else if (breve.indexOf(x) >= 0) { punti += 4; } else if (corpo.indexOf(x) >= 0) { punti += 1; } else { return; }
+				if (titolo.indexOf(x) >= 0) { punti += 10; } else if (breve.indexOf(x) >= 0) { punti += 4; } else if (nelTesto[i][n]) { punti += 1; } else { return; }
 			}
 			if (termini.length > 1 && titolo.indexOf(' ' + intera) >= 0) { punti += 15; }
 			trovati.push([punti, a]);

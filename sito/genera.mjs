@@ -49,7 +49,12 @@ function voci(corpo) {
 	return corpo.split(/<h2>/).slice(1).map((x) => ({ titolo: x.split("</h2>")[0], testo: x.split("</h2>").slice(1).join("</h2>").trim() }));
 }
 
-const semplice = (t) => t.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "’").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const semplice = (t) => t.replace(/<sup>\d+<\/sup>|<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "’").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+/** Tabelle «argomento | testo» lunghe: dal telefono le due colonne vanno una sotto l'altra. */
+const argomenti = (t) => {
+	const righe = [...t.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => semplice(c[1]).length));
+	return righe.every((r) => r.length < 3) && righe.reduce((s, r) => s + (r[1] ?? 0), 0) / righe.length > 200;
+};
 const accorcia = (t, n) => (t.length <= n ? t : `${t.slice(0, t.lastIndexOf(" ", n)).replace(/[\s,;:.]+$/, "")}…`);
 const slug = (t) => semplice(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
@@ -64,6 +69,9 @@ function articoloDa(file) {
 	const d = leggi(file);
 	const nome = path.basename(file, ".html").replace(/^\d{4}-\d{2}-\d{2}-/, "");
 	let [sommario, corpo] = stacca(d.corpo, "sommario");
+	// le tabelle larghe scorrono da sole, con il dito o con la tastiera, senza spostare la pagina
+	corpo = corpo.replace(/(<div class="tabella"[^>]*>\s*)?(<table\b[\s\S]*?<\/table>)/g, (_, fuori, tabella) => `${fuori ? "" : `<div class="tabella${argomenti(tabella) ? " tabella--argomenti" : ""}">`}${tabella}${fuori ? "" : "</div>"}`)
+		.replace(/<div class="(tabella[^"]*)">/g, '<div class="$1" role="region" aria-label="Tabella" tabindex="0">');
 	// ogni titolo ha un indirizzo, così l'indice lo raggiunge
 	let n = 0;
 	const indice = [];
@@ -192,8 +200,17 @@ for (const a of articoli) {
 // ricerca: le parole di ogni articolo, senza accenti e senza ripetizioni
 const parole = (t) => semplice(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
 const VUOTE = new Set("a ad al alla alle agli ai allo c ci che chi con cui d da dal dalla dalle dai degli dei del dell della delle dello di e ed gli i il in l la le lo ma n nel nella nelle nei negli nell non o per piu se si sono su sul sulla sulle sui sia un una uno come art comma dlgs dl dm lett anche ai fini essere stato stati state".split(" "));
-scrivi("risorse/indice.js", `window.EMVAS=${JSON.stringify(articoli.map((a) => [a.slug, a.titolo, a.data.slice(0, 10), sito.nomeCategoria[a.categorie[0]], a.numero, a.pdf[0]?.indirizzo ?? "", a.riassunto,
-	[...new Set(parole(`${a.sommario} ${a.corpo} ${a.etichette}`).split(" "))].filter((x) => x.length > 1 && !VUOTE.has(x)).join(" ")]))}`);
+const dove = new Map(); // parola → posizioni degli articoli che la contengono
+articoli.forEach((a, i) => {
+	for (const x of new Set(parole(`${a.sommario} ${a.corpo} ${a.etichette}`).split(" "))) if (x.length > 1 && !VUOTE.has(x)) dove.set(x, [...(dove.get(x) ?? []), i]);
+});
+const dizionario = [...dove.keys()].sort();
+// posizioni scritte come distanza dalla precedente, in base 36: l'indice pesa meno della metà
+scrivi("risorse/indice.js", `window.EMVAS=${JSON.stringify({
+	articoli: articoli.map((a) => [a.slug, a.titolo, a.data.slice(0, 10), sito.nomeCategoria[a.categorie[0]], a.numero, a.pdf[0]?.indirizzo ?? "", a.riassunto]),
+	parole: dizionario.join(" "),
+	dove: dizionario.map((x) => dove.get(x).map((n, i, t) => (n - (t[i - 1] ?? 0)).toString(36)).join(" ")).join(),
+})}`);
 pagina("/cerca/", { titolo: "Cerca nelle circolari", sezione: "circolari", indicizza: false }, M.ricerca(sito));
 
 // indirizzi del vecchio sito che ora stanno altrove
