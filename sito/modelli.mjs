@@ -35,7 +35,7 @@ export const telefono = (s) => `tel:+39${s.telefono.replace(/\D/g, "")}`;
 export function cornice(sito, p, corpo) {
 	const s = sito.studio;
 	const assoluto = s.indirizzoSito + p.percorso;
-	const titolo = p.percorso === "/" ? "Emvas – Commercialisti, consulenti del lavoro e avvocati a Roma" : `${p.titolo} – Emvas`;
+	const titolo = p.percorso === "/" ? `Emvas – ${s.qualifica} a Roma` : `${p.titolo} – Emvas`;
 	const indicizza = sito.pubblicato && p.indicizza !== false;
 	return `<!doctype html>
 <html lang="it-IT">
@@ -76,7 +76,7 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 		<button class="apri-menu" type="button" aria-expanded="false" aria-controls="menu"><span></span><span></span><b class="nascosto">Menu</b></button>
 		<nav id="menu" class="menu" aria-label="Principale">
 			<ul>
-				<li><a href="/la-societa/"${attiva(p.sezione === "societa")}>La società</a></li>
+				<li><a href="/la-societa/"${attiva(p.sezione === "societa")}>Lo studio</a></li>
 				<li><a href="/i-professionisti/"${attiva(p.sezione === "persone")}>Professionisti</a></li>
 				<li class="con-tendina">
 					<a href="/servizi/"${attiva(p.sezione === "servizi")}>Servizi</a>
@@ -124,12 +124,12 @@ function piede(sito) {
 	<div class="largo piede-colonne">
 		<div class="piede-studio">
 			<img src="/risorse/img/logo-bianco.png" width="432" height="117" alt="Emvas" loading="lazy">
-			<p>Società tra professionisti: un unico referente per il fisco, il lavoro e la consulenza legale.</p>
+			<p>${e(s.qualifica)}: un unico referente per l’impresa.</p>
 		</div>
 		<nav aria-label="Lo studio">
 			<h2>Lo studio</h2>
 			<ul>
-				<li><a href="/la-societa/">La società</a></li>
+				<li><a href="/la-societa/">Chi siamo</a></li>
 				<li><a href="/i-professionisti/">I professionisti</a></li>
 				<li><a href="/circolari/">Circolari</a></li>
 				<li><a href="/contattaci/">Contatti</a></li>
@@ -247,13 +247,16 @@ function modulo(sito) {
 /** La qualifica in due parole, per le didascalie dei ritratti: «Dottore commercialista e revisore legale». */
 const qualificaBreve = (q) => q.split(/, | e /).slice(0, 2).join(" e ");
 
+/** «39 punti»: il numero in grande, l'unità più piccola. */
+const cifra = (n) => { const [, v, u] = /^(\S+)\s*(.*)$/.exec(n); return `<b>${e(v)}${se(u, `<small> ${e(u)}</small>`)}</b>`; };
+
 export function home(sito) {
 	const s = sito.studio, a = s.apertura, ai = sito.servizi.find((x) => x.slug === "intelligenza-artificiale");
 	const titolo = a.risalto ? e(a.titolo).replace(e(a.risalto), `<em>${e(a.risalto)}</em>`) : e(a.titolo);
 	return `<section class="apertura">
 	<div class="largo">
 		<div class="apertura-testo">
-			<p class="sopra">Società tra professionisti</p>
+			<p class="sopra">${e(s.qualifica)}</p>
 			<h1>${titolo}</h1>
 			${se(a.motto, `<p class="motto">${e(a.motto)}</p>`)}
 			<p class="apertura-sommario">${e(a.testo)}</p>
@@ -263,7 +266,10 @@ export function home(sito) {
 	</div>
 </section>
 <div class="largo">
-	<ul class="cifre">${mappa([...s.cifre, [numero(sito.articoli.length), `Circolari dal ${sito.anni.at(-1).anno}`]], ([n, t]) => `<li><b>${e(n)}</b>${e(t)}</li>`)}</ul>
+	<div class="cifre">
+		<ul>${mappa(s.cifre, ([n, t, u]) => `<li>${u ? `<a href="${u}">${cifra(n)}${e(t)} ${icona("freccia")}</a>` : `${cifra(n)}${e(t)}`}</li>`)}</ul>
+		${se(s.cifreFonte, s.cifreFonte && `<p class="cifre-fonte">${e(s.cifreFonte[0])} <a href="${e(s.cifreFonte[2])}" rel="noopener">${e(s.cifreFonte[1])}</a></p>`)}
+	</div>
 </div>
 <section class="sezione" id="circolari">
 	<div class="largo due-colonne due-colonne--elenco">
@@ -293,7 +299,7 @@ export function home(sito) {
 <section class="sezione" id="societa">
 	<div class="largo due-colonne">
 		<div>
-			<p class="sopra">La società</p>
+			<p class="sopra">Lo studio</p>
 			<h2>Quattro professionisti, <em>una squadra</em></h2>
 			<div class="dichiarazione">${sito.societa.paragrafi[0] ?? ""}</div>
 			${sito.societa.paragrafi[1] ?? ""}
@@ -415,7 +421,7 @@ export const persona = (x, sito) => `${testa({ percorso: [["I professionisti", "
 </section>
 <section class="sezione sezione--tenue"><div class="largo"><h2 class="titolo-medio">Gli altri professionisti</h2>${persone(sito, x)}</div></section>`;
 
-export const societa = (sito) => `${testa({ titolo: "La società", testo: "Un unico referente per i servizi professionali di natura legale, fiscale e del lavoro." })}
+export const societa = (sito) => `${testa({ titolo: "Lo studio", testo: "Un unico referente per i servizi professionali di natura legale, fiscale e del lavoro." })}
 <section class="sezione">
 	<div class="largo due-colonne">
 		<div class="societa-testo">${sito.societa.apertura}</div>

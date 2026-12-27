@@ -14,7 +14,8 @@
 	"moduloAppuntamento": "https://app.emvas.cloud/api/contatto",
 	"moduloIscrizione": "",
 	"creditoFoto": "Foto del team: D’Appollonio Photography",
-	"descrizione": "Emvas, società tra professionisti a Roma: dottori commercialisti, consulenti del lavoro e avvocati. Un unico referente per fisco, lavoro e legale, con le circolari di studio ogni settimana.",
+	"qualifica": "Studio di consulenza legale, fiscale e del lavoro",
+	"descrizione": "Emvas, studio di consulenza legale, fiscale e del lavoro a Roma: dottori commercialisti, consulenti del lavoro e avvocati. Un unico referente per l’impresa, con le circolari di studio ogni settimana.",
 	"apertura": {
 		"titolo": "Per reagire al meglio ai cambiamenti legislativi, cogliendo le nuove opportunità",
 		"risalto": "nuove opportunità",
@@ -22,10 +23,12 @@
 		"testo": "In uno scenario economico sempre più complesso, garantiamo alle imprese un’assistenza puntuale ed efficiente."
 	},
 	"cifre": [
-		["4", "Soci fondatori"],
-		["8", "Collaboratori"],
-		["100+", "Aziende clienti"]
+		["28,7%", "PMI italiane che usano l’AI"],
+		["68,0%", "Grandi imprese che la usano"],
+		["39 punti", "Il divario da colmare"],
+		["5 passi", "Il metodo dello studio", "/servizi/intelligenza-artificiale/"]
 	],
+	"cifreFonte": ["L’intelligenza artificiale nelle imprese italiane con almeno 10 addetti, anno 2026. Fonte:", "Istat, Imprese e ICT", "https://www.istat.it/comunicato-stampa/imprese-e-ict-anno-2026/"],
 	"domande": [
 		["Devo costituire un’azienda: posso rivolgermi a voi?", "Sì. Emvas assiste imprenditori e professionisti in ogni fase, dall’idea alla costituzione, fino alla liquidazione."],
 		["La vostra sede è a Roma, la nostra azienda è in un’altra città: possiamo rivolgerci a voi?", "Sì. Lavoriamo con aziende di tutta Italia e anche all’estero. Oltre alla nostra presenza presso la vostra sede, gli strumenti dello studio consentono uno scambio immediato dei documenti, digitali o cartacei."],

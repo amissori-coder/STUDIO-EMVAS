@@ -165,7 +165,7 @@ const organizzazione = {
 const briciole = (...v) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: v.map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: U + u })) });
 
 pagina("/", { titolo: "Emvas", descrizione: studio.descrizione, dati: [organizzazione], aggiornata: articoli[0]?.data }, M.home(sito));
-pagina("/la-societa/", { titolo: "La società", sezione: "societa", descrizione: accorcia(semplice(sito.societa.paragrafi[0] ?? ""), 158) }, M.societa(sito));
+pagina("/la-societa/", { titolo: "Lo studio", sezione: "societa", descrizione: accorcia(semplice(sito.societa.paragrafi[0] ?? ""), 158) }, M.societa(sito));
 pagina("/servizi/", { titolo: "Servizi", sezione: "servizi", descrizione: `Consulenza fiscale, del lavoro e legale per imprese e professionisti: ${sito.servizi.map((x) => x.titolo).join(", ")}.` }, M.servizi(sito));
 for (const x of sito.servizi) pagina(x.indirizzo, { titolo: x.titolo, sezione: "servizi", descrizione: accorcia(x.breve, 158), dati: [briciole(["Servizi", "/servizi/"], [x.titolo, x.indirizzo])] }, M.servizio(x, sito));
 pagina("/i-professionisti/", { titolo: "I professionisti", sezione: "persone", descrizione: `Il team di Emvas: ${sito.persone.map((x) => x.titolo).join(", ")}.` }, M.professionisti(sito));
