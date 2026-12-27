@@ -321,7 +321,8 @@ Due varianti, stesso `Dockerfile` e stessi script in `deploy/`:
 - **Server Linux** (`docker-compose.yml`): applicazione + Caddy, che gestisce HTTPS e le intestazioni di
   sicurezza. Guida: `docs/INSTALLAZIONE.md`. `deploy/prepara-server.sh` programma il backup con cron.
 - **Mac in studio** (`docker-compose.tunnel.yml`, attivato da `COMPOSE_FILE` nel `.env`): applicazione +
-  `cloudflared`, senza porte aperte. Guida: `docs/INSTALLAZIONE-MAC.md`. `deploy/mac/prepara-mac.sh`
+  `cloudflared`, senza porte aperte. Guida: `docs/INSTALLAZIONE-MAC.md`. `deploy/mac/configura.sh`
+  scrive il `.env` con poche domande (token dagli appunti, chiavi generate), `deploy/mac/prepara-mac.sh`
   programma il backup con launchd. Il file compose imposta `PROXY_FIDATO=cloudflare`, e con quello
   l'applicazione legge l'indirizzo del visitatore da `CF-Connecting-IP`, aggiunge da sé le intestazioni
   di sicurezza in `src/proxy.ts` (non c'è Caddy) e limita ogni file a 90 MB. Non impostare

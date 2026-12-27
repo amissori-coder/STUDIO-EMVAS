@@ -188,73 +188,39 @@ i passi qui sotto.
 ## 5. Creare il tunnel
 
 1. Nel pannello di Cloudflare (`https://dash.cloudflare.com`), menu a sinistra: **Networking**,
-   **Tunnels**, poi **Create Tunnel**. Nome: `studio-emvas`. Se il tuo pannello è diverso, la stessa
-   cosa si trova in **Zero Trust**, **Networks**, **Tunnels** (o **Connectors**), tipo **Cloudflared**,
-   piano **Free**.
-2. Cloudflare mostra un comando di installazione. **Non eseguirlo**: il programma di Cloudflare è già
-   compreso nell'applicazione. Dentro quel comando c'è il **token**, la lunga sequenza di caratteri che
-   inizia con `eyJ`: copia solo quella e tienila da parte. Se la perdi, si rilegge aprendo il tunnel e
-   scegliendo **Add a replica**.
-3. Apri il tunnel, scheda **Routes**, **Add route**, **Published application** (nei pannelli più vecchi
-   si chiama **Public Hostname**):
-   - Subdomain: `app` (o quello che preferisci), Domain: il tuo dominio, Path: vuoto;
-   - Service URL: `http://app:3000`, scritto esattamente così: è il nome interno dell'applicazione, non
-     va sostituito con `localhost`. Se il pannello chiede tipo e indirizzo separati: `HTTP` e `app:3000`.
-4. Salva. Il tunnel resta «non collegato» finché non avvii l'applicazione al punto 7: è normale.
+   **Tunnels**, poi **Create Tunnel**. Nome: `studio-emvas`.
+2. Cloudflare mostra dei comandi di installazione. **Non eseguirli**: il programma di Cloudflare è già
+   compreso nell'applicazione. Ti serve solo il **token** che contengono: premi il pulsante di copia
+   (due quadratini) accanto a uno dei comandi. A schermo il token appare con degli asterischi: per
+   averlo intero va usato il pulsante, non la selezione del testo.
+3. **Lascia aperta questa pagina e non premere Cancel.** In fondo c'è scritto *No connection detected
+   yet* e il pulsante **Continue** è spento: si accende quando l'applicazione parte, al punto 7.
 
 Il token vale quanto una password: chi lo possiede può ricevere il traffico del tuo indirizzo. Non
-inviarlo per email e non incollarlo in chat.
+inviarlo per email e non incollarlo in chat. Se lo perdi si rilegge aprendo il tunnel e scegliendo
+**Add a replica**.
 
 ---
 
 ## 6. Configurazione dell'applicazione
 
-Genera le chiavi delle notifiche push:
-
 ```bash
-docker run --rm node:22-bookworm-slim sh -c "npm i -s web-push >/dev/null 2>&1 && node -e \"const k=require('web-push').generateVAPIDKeys();console.log('NEXT_PUBLIC_VAPID_PUBLIC_KEY='+k.publicKey);console.log('VAPID_PRIVATE_KEY='+k.privateKey)\""
+bash ~/StudioEMVAS/deploy/mac/configura.sh
 ```
 
-Stampa due righe: tienile da parte. Poi genera il segreto delle sessioni:
+Fa quattro domande:
 
-```bash
-openssl rand -base64 32
-```
+1. l'**indirizzo** della piattaforma, ad esempio `app.tuodominio.it`. È quello definitivo (punto 4);
+2. il **token**: lo prende dagli appunti, basta averlo copiato dalla pagina di Cloudflare;
+3. **email e nome** dell'amministratore;
+4. la **password** per il primo accesso, da cambiare dopo essere entrato.
 
-Ora crea il file di configurazione:
+Il resto (segreto delle sessioni, chiavi delle notifiche) lo genera da solo e scrive tutto nel file
+`~/StudioEMVAS/.env`, leggibile solo dal tuo utente. Token e password non compaiono a schermo. Si può
+rilanciare per correggere una risposta: propone i valori già scelti e non cambia le chiavi generate.
 
-```bash
-cd ~/StudioEMVAS
-cp .env.example .env
-nano .env
-```
-
-Si apre un editor di testo dentro il Terminale (non usare TextEdit: trasforma le virgolette e rende
-il file illeggibile). Modifica queste voci, lasciando il resto com'è. Le righe `COMPOSE_FILE` e
-`TUNNEL_TOKEN` nel file iniziano con un cancelletto `#`: toglilo.
-
-```
-DOMINIO=studio.tuodominio.it
-COMPOSE_FILE=docker-compose.tunnel.yml
-TUNNEL_TOKEN=il-token-copiato-da-cloudflare
-APP_URL=https://studio.tuodominio.it
-SESSION_SECRET=il-segreto-generato-con-openssl
-ADMIN_EMAIL=la-tua-email
-ADMIN_NOME=Nome Cognome
-ADMIN_PASSWORD=una-password-lunga-che-cambierai-al-primo-accesso
-NEXT_PUBLIC_VAPID_PUBLIC_KEY=la-prima-riga-generata-sopra
-VAPID_PRIVATE_KEY=la-seconda-riga-generata-sopra
-```
-
-`DOMINIO` e `APP_URL` devono corrispondere all'indirizzo scelto al punto 5. Lascia vuoti
-`UPLOADS_PATH`, `BACKUP_DIR` e, per ora, `COPIA_NAS`.
-
-Salva con `Control + O`, Invio, poi esci con `Control + X`. Metti al sicuro il file, che contiene i
-segreti:
-
-```bash
-chmod 600 .env
-```
+Le altre voci del file (posta in uscita, Google, copia sul NAS) si aggiungono dopo, con
+`nano ~/StudioEMVAS/.env`. Non usare TextEdit: trasforma le virgolette e rende il file illeggibile.
 
 ---
 
@@ -273,10 +239,23 @@ docker compose logs app --tail 30
 ```
 
 Devi vedere due servizi avviati, `app` e `tunnel`, e nel registro dell'applicazione la parola
-`Ready`. Nel pannello di Cloudflare il tunnel deve risultare **Healthy**.
+`Ready`.
 
-Apri il browser su `https://studio.tuodominio.it` e accedi con l'email e la password messe in
-`ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+### Collegare l'indirizzo al tunnel
+
+Torna alla pagina di Cloudflare lasciata aperta al punto 5: ora il tunnel risulta collegato.
+
+1. Premi **Continue**. Se avevi chiuso la pagina: **Networking**, **Tunnels**, apri `studio-emvas`,
+   scheda **Routes**, **Add route**.
+2. Scegli **Published application** (nei pannelli più vecchi si chiama **Public Hostname**) e compila:
+   - Subdomain: `app` (la prima parte dell'indirizzo dato al punto 6), Domain: il tuo dominio, Path:
+     vuoto;
+   - Service URL: `http://app:3000`, scritto esattamente così: è il nome interno dell'applicazione, non
+     va sostituito con `localhost`. Se il pannello chiede tipo e indirizzo separati: `HTTP` e `app:3000`.
+3. Salva. Il tunnel deve risultare **Healthy**.
+
+Apri il browser sul tuo indirizzo, ad esempio `https://app.tuodominio.it`, e accedi con l'email e la
+password scelte al punto 6.
 
 ---
 
