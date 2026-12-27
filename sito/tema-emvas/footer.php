@@ -1,20 +1,31 @@
 <?php
 defined( 'ABSPATH' ) || exit;
+// Con l'indirizzo della piattaforma il modulo è quello dello studio; finché manca resta quello che il sito usa già.
+$emvas_iscrizioni = emvas_dato( 'iscrizioni' );
+$emvas_newsletter = '';
+if ( ! $emvas_iscrizioni && shortcode_exists( 'mc4wp_form' ) ) {
+	$emvas_moduli     = get_posts( array( 'post_type' => 'mc4wp-form', 'numberposts' => 1, 'fields' => 'ids' ) );
+	$emvas_newsletter = do_shortcode( '[mc4wp_form' . ( $emvas_moduli ? ' id="' . (int) $emvas_moduli[0] . '"' : '' ) . ']' );
+}
 ?>
 </main>
 <footer class="piede">
-	<?php if ( emvas_dato( 'iscrizioni' ) ) : ?>
+	<?php if ( $emvas_iscrizioni || $emvas_newsletter ) : ?>
 	<div class="largo piede-notizie">
 		<div>
 			<h2>La nostra newsletter</h2>
-			<p>Le circolari di studio nella tua casella di posta. Dopo l’iscrizione ricevi un’email per confermare.</p>
+			<p>Le circolari di studio nella tua casella di posta.<?php echo $emvas_iscrizioni ? ' Dopo l’iscrizione ricevi un’email per confermare.' : ''; ?></p>
 		</div>
-		<form class="newsletter" action="<?php echo esc_url( emvas_dato( 'iscrizioni' ) ); ?>" method="post">
+		<?php if ( $emvas_iscrizioni ) : ?>
+		<form class="newsletter" action="<?php echo esc_url( $emvas_iscrizioni ); ?>" method="post">
 			<label for="piede-email">Il tuo indirizzo email</label>
 			<input id="piede-email" type="email" name="email" placeholder="Il tuo indirizzo email" autocomplete="email" maxlength="254" required>
 			<input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" class="nascosto">
 			<input type="submit" value="Iscriviti">
 		</form>
+		<?php else : ?>
+		<div class="newsletter"><?php echo $emvas_newsletter; // phpcs:ignore ?></div>
+		<?php endif; ?>
 	</div>
 	<?php endif; ?>
 	<div class="largo piede-colonne">

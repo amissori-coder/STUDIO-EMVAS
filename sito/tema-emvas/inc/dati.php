@@ -16,7 +16,7 @@ function emvas_campi() {
 		'piva'         => array( 'Dati societari: partita IVA, REA, capitale (se vuoto non compare)', '' ),
 		'linkedin'     => array( 'Pagina LinkedIn', 'https://www.linkedin.com/company/emvas-stp' ),
 		'area_clienti' => array( 'Indirizzo dell’area clienti (se vuoto il pulsante non compare)', '' ),
-		'iscrizioni'   => array( 'Iscrizione alle circolari: indirizzo della piattaforma (se vuoto il modulo non compare)', 'https://app.emvas.cloud/api/iscrizione' ),
+		'iscrizioni'   => array( 'Iscrizione alle circolari: indirizzo della piattaforma (se vuoto resta il modulo della newsletter usato finora)', '' ),
 		'titolo'       => array( 'Apertura: titolo', 'Per reagire al meglio ai cambiamenti legislativi, cogliendo le nuove opportunità' ),
 		'risalto'      => array( 'Apertura: parole del titolo in azzurro', 'nuove opportunità' ),
 		'motto'        => array( 'Apertura: motto', 'Un unico interlocutore, per progettare l’azienda del futuro.' ),

@@ -295,7 +295,11 @@ p:last-child{margin-bottom:0}
 .piede h2{margin:0 0 16px;color:#fff;font-size:.98rem;letter-spacing:0}
 .piede-notizie{display:grid;grid-template-columns:1fr 1.2fr;gap:24px 48px;align-items:center;padding-block:44px 0}
 .piede-notizie h2{margin-bottom:6px;font-size:1.3rem}
-.newsletter{position:relative;display:flex}
+.newsletter{position:relative}
+.newsletter,.newsletter .mc4wp-form-fields{display:flex}
+.newsletter form,.newsletter .mc4wp-form-fields p:first-child{flex:1}
+.newsletter .mc4wp-form-fields p{margin:0}
+.newsletter br{display:none}
 .newsletter label,.newsletter .nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .newsletter input[type=email]{flex:1;margin:0;border-color:#fff}
 .piede-colonne{display:grid;grid-template-columns:1.5fr .8fr 1.3fr 1fr;gap:40px clamp(28px,4vw,64px);padding-block:44px 48px}
@@ -364,7 +368,7 @@ p:last-child{margin-bottom:0}
 	.griglia-servizi h2,.griglia-servizi h3{margin-top:18px}
 	.voci li{grid-template-columns:1fr}
 	.recapiti div{grid-template-columns:84px minmax(0,1fr)}
-	.newsletter{flex-direction:column;gap:12px}
+	.newsletter,.newsletter .mc4wp-form-fields{flex-direction:column;gap:12px}
 	.newsletter input[type=submit]{width:100%}
 }
 @media (max-width:782px){.admin-bar .testata{top:46px}}

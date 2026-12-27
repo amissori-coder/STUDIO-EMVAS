@@ -334,8 +334,8 @@ mano. Chi compare in più posti con la stessa email è una persona sola.
   nella sezione *Posta* della piattaforma: la loro storia è nella pagina della comunicazione e nella scheda del contatto. Con
   *Mandami una prova* controlli che funzioni. Puoi mettere a disposizione soltanto il tuo Gmail, non quello di un collega.
 - **Iscrizioni dal sito.** Chi compila il modulo del sito riceve un'email e diventa iscritto quando conferma da lì; chi non
-  conferma non viene salvato. Il tema nuovo del sito ha già il modulo; con quello di prima si incolla il codice che trovi in
-  questa pagina. Puoi anche mandare a qualcuno l'indirizzo della pagina di iscrizione.
+  conferma non viene salvato. Con il tema nuovo del sito basta incollare in *Personalizza → Studio Emvas* l'indirizzo che trovi in
+  questa pagina; con quello di prima si incolla il codice. Puoi anche mandare a qualcuno l'indirizzo della pagina di iscrizione.
 - **Il sito**, per pubblicare le circolari: la pagina spiega dove prendere la password. Resta sul tuo server, cifrata.
 
 ### Portare qui gli iscritti raccolti finora

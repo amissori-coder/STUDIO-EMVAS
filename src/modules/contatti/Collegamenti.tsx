@@ -121,7 +121,10 @@ export function ModuloSito({ indirizzo, sito }: { indirizzo: string; sito: strin
       <CardBody className="space-y-3 text-[13px] text-slate-700">
         <p>Chi scrive il suo indirizzo riceve un&apos;email e diventa iscritto quando conferma da lì. Fino ad allora non viene salvato nulla.</p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Con il tema nuovo del sito il modulo è già al suo posto, in fondo a ogni pagina.</li>
+          <li>
+            Con il tema nuovo del sito: in WordPress, <em>Aspetto → Personalizza → Studio Emvas → Iscrizione alle circolari</em>, incolla{" "}
+            <span className="break-all font-medium text-slate-900">{indirizzo}</span>
+          </li>
           <li>
             Con il sito di adesso, metti questo codice al posto del modulo attuale: in WordPress, un blocco «HTML personalizzato».
           </li>

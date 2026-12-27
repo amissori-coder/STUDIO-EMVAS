@@ -18,9 +18,12 @@ riattivare il vecchio tema («Broker»).
 4. Premere **Attiva e pubblica**. Se il sito usa una cache, svuotarla.
 
 Dopo l'attivazione provare i due moduli (pagina iniziale e Contatti), che sono quelli già impostati in Contact Form 7, e
-l'iscrizione alla newsletter in fondo alla pagina. Quest'ultima non passa da Mailchimp: manda l'indirizzo alla piattaforma dello
-studio, che scrive una email per confermare. L'indirizzo della piattaforma si cambia da *Personalizza → Studio Emvas*; se il campo
-è vuoto il modulo non compare. Il plugin «Mailchimp for WordPress» non serve più e si può disattivare.
+l'iscrizione alla newsletter in fondo alla pagina, che resta quella usata finora (plugin «Mailchimp for WordPress»).
+
+**Far arrivare le iscrizioni alla piattaforma**: solo quando la piattaforma è aggiornata e ha una casella da cui scrivere.
+In *Personalizza → Studio Emvas → Iscrizione alle circolari* si incolla l'indirizzo mostrato in *Contatti → Collegamenti*
+(`https://app.emvas.cloud/api/iscrizione`). Da quel momento chi si iscrive riceve dalla piattaforma un'email per confermare e il
+plugin di Mailchimp si può disattivare. Svuotando il campo torna il modulo di prima.
 
 **Aggiornare il tema**: si ricarica il nuovo `emvas.zip` dallo stesso punto e si conferma la sostituzione.
 
