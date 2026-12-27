@@ -121,10 +121,10 @@ src/lib/
   cron/auth.ts         authorizeCron(request, job): Bearer CRON_SECRET (solo header) oppure sessione admin solo su POST
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
-                       Pillole (filtri rapidi con conteggio: collegamenti in fila, quello scelto in nero),
+                       Pillole (filtri rapidi con conteggio: collegamenti in fila, quello scelto in grigio scuro),
                        Badge (+ STATO_TASK_COLOR, PRIORITA_COLOR, STATO_ASSENZA_COLOR, TIPO_ASSENZA_COLOR, REGIME_COLOR),
                        PageHeader, EmptyState, Alert, Avatar, Modal (client), Tabs (client, link-based), ConfirmButton, Spinner,
-                       BrandMark/BrandLockup (marchio),
+                       Logo/BrandLockup (marchio),
                        Avvisi + avvisi.ts: `avvisa(testo, { annulla?, collegamento? })`, l'avviso in basso con «Annulla»
 src/components/layout/ AppShell, Sidebar (colonna stretta: icona e nome corto per voce, con contatori), Briciole (percorso in alto:
                        STUDIO EMVAS / Sezione / Scheda), TopBar (percorso, ricerca al centro, «Nuovo», notifiche), MobileNav,
@@ -220,15 +220,20 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
   collegamento identico all'indirizzo corrente, se contiene caratteri codificati (`%7E`, `+`), non si chiude mai e la
   pagina non risulta mai «a riposo» (lo smoke test va in timeout). Per questo `chiavePeriodo` riduce il periodo a
   `2026.novembre-2026`.
-- Aspetto («inchiostro su carta», da gestionale): fondo grigio caldo, pannelli bianchi con bordo sottile e **senza ombra**,
-  azioni principali **nere** a pillola (`Button` primary), una sola per pagina; le altre sono `outline` o `ghost`.
-  Le azioni distruttive hanno testo rosso, mai il pulsante pieno. Un solo colore d'accento, il verde `brand-600`,
-  riservato a contatori e segnali di «nuovo». I toni si prendono da `globals.css`: `slate-*` (grigi caldi),
-  `brand-*` (50–300 neutri, 400–950 verde), `accent-*`, `red-*` per scaduto/errore; mai `blue-*`.
+- Aspetto (sobrio, da gestionale, con i due colori del logo di www.emvas.it: blu `#0355a3` e grigio `#666666`): fondo
+  grigio chiaro, pannelli bianchi con bordo sottile e **senza ombra**, azioni principali **blu** a pillola (`Button`
+  primary), una sola per pagina; le altre sono `outline` o `ghost`. Le azioni distruttive hanno testo rosso, mai il
+  pulsante pieno. Il blu `brand-600` vale per azione principale, voce di menu attiva, collegamenti, contatori e segnali
+  di «nuovo»; i filtri scelti sono nel grigio `slate-600`; «fatto» resta verde. I toni si prendono da `globals.css`:
+  `slate-*` (grigi, il 500 è quello del logo), `brand-*` (50–300 quasi grigi, 400–950 blu), `accent-*`, `red-*` per
+  scaduto/errore; mai `blue-*`.
+- Marchio: `Logo` e `BrandLockup` in `components/ui/BrandMark.tsx` usano `logo-emvas.png`, il logo del sito ridotto; ha
+  le lettere trasparenti, quindi va solo su fondo bianco. Le icone (scheda del browser, telefono) partono da
+  `public/icons/icona.svg`, la «E» ricavata dal logo: dopo averla cambiata si rigenerano con `npm run icons`.
 - Niente riquadri con numeri grandi, icone su fondo colorato o bordi colorati a lato delle righe: i numeri stanno nelle
   `Pillole` di filtro, nelle righe di un elenco (nome a sinistra, conteggio a destra) o dentro una frase con rimando.
 - Classi condivise in `globals.css`: `.titolo-pagina` (titoli, stesso carattere del testo), `.etichetta` (piccole
-  intestazioni maiuscole di campi, colonne e gruppi), `.rimando` (collegamento nel testo: nero, sottolineato sottile),
+  intestazioni maiuscole di campi, colonne e gruppi), `.rimando` (collegamento nel testo: blu, sottolineato sottile),
   `.tabular` (cifre allineate). Carattere: Hanken Grotesk, servito dall'applicazione (`@fontsource-variable`), nessuna
   richiesta a servizi esterni.
 - Negli elenchi lo stato e la priorità si scrivono solo quando dicono qualcosa («Da fare» e «Media» sono sottintesi).

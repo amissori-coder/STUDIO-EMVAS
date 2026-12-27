@@ -97,7 +97,7 @@ export function TabellaAvanzamento({ colonne, righe }: { colonne: ColonnaTabella
                       disabled={selezionabili.length === 0 || inCorso}
                       onChange={(e) => setScelte(e.target.checked ? selezionabili.map((r) => r.taskId) : [])}
                       aria-label="Seleziona tutte le pratiche che si possono portare avanti"
-                      className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                      className="h-4 w-4 rounded border-slate-300 accent-brand-600"
                     />
                   </span>
                   Cliente
@@ -136,7 +136,7 @@ export function TabellaAvanzamento({ colonne, righe }: { colonne: ColonnaTabella
                           disabled={!r.pronta || inCorso}
                           onChange={(e) => setScelte((s) => (e.target.checked ? [...s, r.taskId] : s.filter((id) => id !== r.taskId)))}
                           aria-label={`Seleziona ${r.cliente?.nome ?? r.titolo}`}
-                          className="h-4 w-4 rounded border-slate-300 accent-slate-900 disabled:opacity-30"
+                          className="h-4 w-4 rounded border-slate-300 accent-brand-600 disabled:opacity-30"
                         />
                       </span>
                       <Link href={`/attivita/${r.taskId}`} data-riga-fuoco title={r.titolo} className={cn("block max-w-[9rem] truncate font-medium hover:underline sm:max-w-[16rem]", r.finita ? "text-slate-500" : "text-slate-900")}>
@@ -182,7 +182,7 @@ function Cella({ cella, riga, colonna, occupato, tasto, onFatto }: { cella: Cell
     );
   }
   if (cella.stato === "adesso") {
-    const classi = "inline-flex h-10 items-center lg:h-7 whitespace-nowrap rounded-full border border-slate-900 px-2.5 text-xs font-medium text-slate-900 hover:bg-slate-900 hover:text-white disabled:opacity-50";
+    const classi = "inline-flex h-10 items-center lg:h-7 whitespace-nowrap rounded-full border border-brand-600 px-2.5 text-xs font-medium text-brand-600 hover:bg-brand-600 hover:text-white disabled:opacity-50";
     // la raccolta documenti si prepara dalla scheda della pratica: qui non si spunta alla cieca
     if (colonna.tipo === "DOCUMENTI") {
       return (

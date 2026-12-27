@@ -153,7 +153,7 @@ export function ElencoPosta({
           <input
             ref={master}
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+            className="h-4 w-4 rounded border-slate-300 accent-brand-600"
             checked={tutte}
             onChange={() => setSelezione(tutte ? new Set() : new Set(viste.map((r) => r.id)))}
             aria-label={tutte ? "Deseleziona tutte le email della pagina" : "Seleziona tutte le email della pagina"}
@@ -205,7 +205,7 @@ export function ElencoPosta({
                 <input
                   type="checkbox"
                   data-riga-seleziona
-                  className="h-4 w-4 rounded border-slate-300 accent-slate-900"
+                  className="h-4 w-4 rounded border-slate-300 accent-brand-600"
                   checked={scelta}
                   onChange={() => alterna(r.id)}
                   aria-label={`Seleziona l'email «${r.oggetto}» di ${r.mittente}`}

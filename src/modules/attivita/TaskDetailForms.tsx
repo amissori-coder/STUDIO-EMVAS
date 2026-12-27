@@ -30,7 +30,7 @@ export function AttesaButtons({ id, attesa, daQuando }: { id: string; attesa: st
             aria-pressed={attesa === chiave}
             className={cn(
               "inline-flex h-10 items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors disabled:opacity-60 lg:h-8",
-              attesa === chiave ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400",
+              attesa === chiave ? "border-slate-600 bg-slate-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400",
             )}
           >
             {nome}

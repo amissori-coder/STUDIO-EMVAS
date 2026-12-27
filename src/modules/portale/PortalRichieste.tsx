@@ -93,7 +93,7 @@ export function PortalRichieste({ clientId, richieste, maxBytes }: { clientId: s
               ) : (
                 <>
                   <p className="mt-3 flex items-start gap-2 text-sm text-slate-700">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
                     <span>Consegnato{r.consegnata ? ` il ${r.consegnata}` : ""}: lo studio sta controllando. Se manca qualcosa te lo scrive qui.</span>
                   </p>
                   <Caricati documenti={r.documenti} />

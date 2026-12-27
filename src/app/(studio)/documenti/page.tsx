@@ -125,7 +125,7 @@ export default async function DocumentiPage(props: PageProps<"/documenti">) {
                 <Link
                   href={v.href}
                   aria-current={v.attiva ? "true" : undefined}
-                  className={cn("flex h-8 items-center gap-2.5 rounded-full px-3 text-[13px] transition-colors", v.attiva ? "bg-slate-900 font-medium text-white" : "text-slate-700 hover:bg-slate-200/70")}
+                  className={cn("flex h-8 items-center gap-2.5 rounded-full px-3 text-[13px] transition-colors", v.attiva ? "bg-slate-600 font-medium text-white" : "text-slate-700 hover:bg-slate-200/70")}
                 >
                   <v.icon className={cn("h-4 w-4 shrink-0", v.attiva ? "text-white" : "text-slate-500")} strokeWidth={1.75} />
                   <span className="min-w-0 flex-1 truncate">{v.label}</span>

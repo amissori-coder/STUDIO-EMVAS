@@ -144,7 +144,7 @@ export function AggiuntaRapida({
           className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
         {scritto && (
-          <button type="submit" disabled={inCorso} className="h-8 shrink-0 rounded-full bg-slate-900 px-3.5 text-[13px] font-medium text-white hover:bg-slate-700 disabled:opacity-60">
+          <button type="submit" disabled={inCorso} className="h-8 shrink-0 rounded-full bg-brand-600 px-3.5 text-[13px] font-medium text-white hover:bg-brand-700 disabled:opacity-60">
             Aggiungi
           </button>
         )}

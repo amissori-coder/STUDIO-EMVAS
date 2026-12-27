@@ -37,7 +37,7 @@ function saluto(d: Date) {
 /** Collegamento dentro una frase: stesso corpo del testo, sottolineato, porta all'elenco di cui si parla. */
 function Rimando({ href, children, allarme = false }: { href: string; children: ReactNode; allarme?: boolean }) {
   return (
-    <Link href={href} className={cn("font-semibold underline decoration-slate-300 underline-offset-[3px] hover:decoration-current", allarme ? "text-red-700" : "text-slate-900")}>
+    <Link href={href} className={cn("font-semibold underline decoration-slate-300 underline-offset-[3px] hover:decoration-current", allarme ? "text-red-700" : "text-brand-600")}>
       {children}
     </Link>
   );
@@ -172,7 +172,7 @@ function Colonna({ c, oggi }: { c: ColonnaInArrivo; oggi: Date }) {
             {c.prime.map((v) => (
               <li key={v.id}>
                 <Link href={`/attivita/${v.id}`} title={v.cliente ? `${v.titolo} · ${v.cliente}` : v.titolo} className="flex items-start gap-1.5 text-xs leading-snug text-slate-700 hover:text-slate-950">
-                  <span className={cn("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", v.mia ? "bg-slate-900" : "border border-slate-400")} aria-hidden="true" />
+                  <span className={cn("mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full", v.mia ? "bg-brand-600" : "border border-slate-400")} aria-hidden="true" />
                   <span className="line-clamp-2 min-w-0">{v.titolo}</span>
                 </Link>
               </li>
@@ -195,7 +195,7 @@ function DaSmistare({ href, label, n, allarme = false }: { href: string; label: 
     <li>
       <Link href={href} className="flex min-h-10 items-center gap-3 px-4 py-1.5 text-[13px] hover:bg-slate-50 lg:min-h-9">
         <span className={cn("min-w-0 flex-1 truncate", n > 0 ? "text-slate-800" : "text-slate-500")}>{label}</span>
-        <span className={cn("tabular font-semibold", n === 0 ? "text-slate-300" : allarme ? "text-red-700" : "text-slate-900")}>{n}</span>
+        <span className={cn("tabular font-semibold", n === 0 ? "text-slate-300" : allarme ? "text-red-700" : "text-brand-600")}>{n}</span>
       </Link>
     </li>
   );
@@ -239,7 +239,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       {d.pianificazioneMancante && (
         <Alert kind="info" className="mb-4" title={`Nessun adempimento pianificato per il ${d.oggi.getFullYear()}`}>
           <p>Genera le scadenze fiscali dell&apos;anno per tutti i clienti con la pianificazione massiva.</p>
-          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-[3px] sm:min-h-0">
+          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-600 underline decoration-brand-300 underline-offset-[3px] sm:min-h-0">
             Vai agli adempimenti <ArrowRight className="h-4 w-4" />
           </Link>
         </Alert>
@@ -259,7 +259,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             Di solito sono clienti inseriti dopo la pianificazione. Rilancia la pianificazione per tutti i clienti: le scadenze già create non vengono duplicate. Se
             un cliente non ha adempimenti previsti dal suo regime, l&apos;avviso resta: puoi ignorarlo.
           </p>
-          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-[3px] sm:min-h-0">
+          <Link href="/adempimenti" className="mt-1 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-brand-600 underline decoration-brand-300 underline-offset-[3px] sm:min-h-0">
             Vai agli adempimenti <ArrowRight className="h-4 w-4" />
           </Link>
         </Alert>
@@ -500,7 +500,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                     </ul>
                     <Link
                       href={`/attivita?assegnatario=${assenza.userId}&a=${toDateInputValue(assenza.dataFine)}`}
-                      className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-[3px] sm:min-h-0"
+                      className="mt-2 inline-flex min-h-10 items-center gap-1 text-xs font-medium text-brand-600 underline decoration-brand-300 underline-offset-[3px] sm:min-h-0"
                     >
                       Riassegna le attività <ArrowRight className="h-3.5 w-3.5" />
                     </Link>

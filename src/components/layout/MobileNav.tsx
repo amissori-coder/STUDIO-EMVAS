@@ -49,7 +49,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-xs font-medium",
-                      active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+                      active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
                     )}
                   >
                     <item.icon className="h-5 w-5" strokeWidth={1.75} />
@@ -77,7 +77,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
             <Link
               key={item.href}
               href={item.href}
-              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-slate-900" : "text-slate-500")}
+              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand-600" : "text-slate-500")}
             >
               <item.icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
               {item.breve}
@@ -87,7 +87,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-slate-900" : "text-slate-500")}
+          className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", secondaryActive ? "text-brand-600" : "text-slate-500")}
         >
           <Menu className="h-5 w-5" strokeWidth={1.75} />
           Altro

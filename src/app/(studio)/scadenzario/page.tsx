@@ -275,7 +275,7 @@ export default async function ScadenzarioPage(props: PageProps<"/scadenzario">) 
               data-tasto={v.tasto}
               title={`${v.label} (${v.tasto})`}
               aria-current={v.chiave === vista ? "true" : undefined}
-              className={cn("inline-flex h-9 items-center rounded-full px-3 text-[13px] font-medium lg:h-7", v.chiave === vista ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900")}
+              className={cn("inline-flex h-9 items-center rounded-full px-3 text-[13px] font-medium lg:h-7", v.chiave === vista ? "bg-slate-600 text-white" : "text-slate-600 hover:text-slate-900")}
             >
               {v.label}
             </Link>
@@ -487,7 +487,7 @@ function Mostra({ href, attivo, children }: { href: string; attivo: boolean; chi
       aria-checked={attivo}
       className={cn("inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium lg:h-9", attivo ? "border-slate-300 bg-white text-slate-800" : "border-slate-200 bg-transparent text-slate-500")}
     >
-      <span className={cn("flex h-4 w-4 items-center justify-center rounded border", attivo ? "border-slate-900 bg-slate-900 text-white" : "border-slate-400 bg-white")}>{attivo && <Check className="h-3 w-3" strokeWidth={3} />}</span>
+      <span className={cn("flex h-4 w-4 items-center justify-center rounded border", attivo ? "border-brand-600 bg-brand-600 text-white" : "border-slate-400 bg-white")}>{attivo && <Check className="h-3 w-3" strokeWidth={3} />}</span>
       {children}
     </Link>
   );

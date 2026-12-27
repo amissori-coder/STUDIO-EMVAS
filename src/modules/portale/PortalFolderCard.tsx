@@ -12,7 +12,7 @@ export function PortalFolderCard({ folder }: { folder: PortalFolder }) {
       href={`/portale/cartelle/${folder.id}`}
       className="group flex min-h-[5.5rem] items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-400 hover:bg-brand-50/40 active:bg-brand-50"
     >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-slate-900 group-hover:bg-brand-100">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 group-hover:bg-brand-100">
         <Folder className="h-6 w-6" />
       </span>
       <span className="min-w-0 flex-1">

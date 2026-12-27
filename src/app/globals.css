@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f4f1;
-  --foreground: #171715;
+  --background: #f4f5f6;
+  --foreground: #17181b;
 }
 
 /*
- * Identità visiva dello studio: inchiostro su carta, un solo colore d'accento.
+ * Identità visiva dello studio: i due colori del logo (www.emvas.it), blu #0355a3 e grigio #666666, su fondo chiaro.
  * Un solo punto in cui cambiare i colori:
- *  - slate: i grigi caldi della carta (sfondi, filetti, testo);
- *  - brand: il verde dello studio, per collegamenti, selezione e fuoco. Le tinte chiare (50-300) restano neutre,
- *    così un elemento selezionato è grigio con il testo verde e non un riquadro colorato;
+ *  - slate: i grigi (sfondi, filetti, testo); il 500 è il grigio del logo;
+ *  - brand: il blu; il 600 è quello del logo. Azione principale, voce di menu attiva, collegamenti e novità. Le tinte
+ *    chiare (50-300) sono quasi grigie, così un elemento selezionato non diventa un riquadro azzurro;
  *  - accent: ocra, usato solo per segnare «oggi» e poco altro.
- * Le azioni principali sono nere (vedi Button). Nel codice si usano `slate-*`, `brand-*` e `accent-*`, mai `blue-*`.
+ * I filtri scelti restano grigio scuro (vedi Pillole). Nel codice si usano `slate-*`, `brand-*` e `accent-*`, mai `blue-*`.
  */
 @theme inline {
   --color-background: var(--background);
@@ -23,29 +23,29 @@
 }
 
 @theme {
-  --color-slate-50: #f8f8f6;
-  --color-slate-100: #f0f0ed;
-  --color-slate-200: #e4e4df;
-  --color-slate-300: #d1d1cb;
-  --color-slate-400: #9d9c96;
-  --color-slate-500: #6e6d68;
-  --color-slate-600: #55544f;
-  --color-slate-700: #3d3d39;
-  --color-slate-800: #262624;
-  --color-slate-900: #171715;
-  --color-slate-950: #0c0c0b;
+  --color-slate-50: #f7f8f9;
+  --color-slate-100: #eff0f2;
+  --color-slate-200: #e2e4e7;
+  --color-slate-300: #cfd2d6;
+  --color-slate-400: #989ba0;
+  --color-slate-500: #666666;
+  --color-slate-600: #505154;
+  --color-slate-700: #3a3b3f;
+  --color-slate-800: #27282b;
+  --color-slate-900: #17181b;
+  --color-slate-950: #0c0d0f;
 
-  --color-brand-50: #f1f1ee;
-  --color-brand-100: #e7e7e3;
-  --color-brand-200: #d8d8d2;
-  --color-brand-300: #b5b4ae;
-  --color-brand-400: #5a9479;
-  --color-brand-500: #3a7d60;
-  --color-brand-600: #2a6a50;
-  --color-brand-700: #1f5c45;
-  --color-brand-800: #194a38;
-  --color-brand-900: #133a2c;
-  --color-brand-950: #0c261d;
+  --color-brand-50: #f0f4f8;
+  --color-brand-100: #e3eaf2;
+  --color-brand-200: #cbd9e7;
+  --color-brand-300: #a0b9d1;
+  --color-brand-400: #4f8ac0;
+  --color-brand-500: #1f6cb3;
+  --color-brand-600: #0355a3;
+  --color-brand-700: #024788;
+  --color-brand-800: #04396c;
+  --color-brand-900: #062d54;
+  --color-brand-950: #051b33;
 
   --color-accent-50: #fbf6e6;
   --color-accent-100: #f6ebc6;
@@ -120,10 +120,10 @@
   --radius-2xl: 0.75rem;
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
-  --shadow-md: 0 8px 24px -10px rgb(23 23 21 / 0.18), 0 0 0 1px rgb(23 23 21 / 0.04);
-  --shadow-lg: 0 14px 34px -14px rgb(23 23 21 / 0.22), 0 0 0 1px rgb(23 23 21 / 0.04);
-  --shadow-xl: 0 22px 50px -18px rgb(23 23 21 / 0.28), 0 0 0 1px rgb(23 23 21 / 0.05);
-  --shadow-2xl: 0 28px 60px -20px rgb(23 23 21 / 0.32), 0 0 0 1px rgb(23 23 21 / 0.05);
+  --shadow-md: 0 8px 24px -10px rgb(23 24 27 / 0.18), 0 0 0 1px rgb(23 24 27 / 0.04);
+  --shadow-lg: 0 14px 34px -14px rgb(23 24 27 / 0.22), 0 0 0 1px rgb(23 24 27 / 0.04);
+  --shadow-xl: 0 22px 50px -18px rgb(23 24 27 / 0.28), 0 0 0 1px rgb(23 24 27 / 0.05);
+  --shadow-2xl: 0 28px 60px -20px rgb(23 24 27 / 0.32), 0 0 0 1px rgb(23 24 27 / 0.05);
 }
 
 html {
@@ -165,11 +165,11 @@ time {
 }
 
 /* Etichetta piccola in maiuscolo: intestazioni di colonna, nomi di sezione, briciole */
-/* Collegamento nel testo: inchiostro, sottolineatura sottile che si scurisce al passaggio. */
+/* Collegamento nel testo: blu, sottolineatura sottile che si scurisce al passaggio. */
 .rimando {
-  color: var(--color-slate-900);
+  color: var(--color-brand-600);
   text-decoration: underline;
-  text-decoration-color: var(--color-slate-300);
+  text-decoration-color: var(--color-brand-300);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }

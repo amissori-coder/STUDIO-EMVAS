@@ -55,7 +55,7 @@ export function Field({
 export function Checkbox({ label, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
     <label className={cn("inline-flex items-center gap-2 text-sm text-slate-700", className)}>
-      <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-slate-900 focus:ring-slate-900/30" {...props} />
+      <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-brand-600 focus:ring-slate-900/30" {...props} />
       {label}
     </label>
   );

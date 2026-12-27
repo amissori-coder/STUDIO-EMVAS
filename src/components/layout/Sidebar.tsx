@@ -8,7 +8,7 @@ import { CONTATORI_VUOTI, NAV_ITEMS, type Contatori } from "@/components/layout/
 import type { CurrentUser } from "@/lib/auth/guards";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
-import { BrandMark } from "@/components/ui/BrandMark";
+import { Logo } from "@/components/ui/BrandMark";
 
 const fetcher = (url: string) => fetch(url).then((r) => (r.ok ? r.json() : CONTATORI_VUOTI));
 
@@ -20,7 +20,7 @@ export function useContatori(): Contatori {
 
 /**
  * La colonna di navigazione: stretta, chiara, un'icona e una parola per voce. Lascia la larghezza
- * della pagina agli elenchi. La voce attiva ha l'icona su fondo nero.
+ * della pagina agli elenchi. La voce attiva ha l'icona su fondo blu.
  */
 export function Sidebar({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
@@ -30,7 +30,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[84px] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
       <Link href="/dashboard" className="flex h-[52px] shrink-0 items-center justify-center border-b border-slate-200" aria-label="Studio EMVAS: home">
-        <BrandMark />
+        <Logo className="h-auto w-[66px]" />
       </Link>
       <nav className="flex-1 overflow-y-auto px-1.5 py-2.5" aria-label="Principale">
         <ul className="space-y-1">
@@ -44,7 +44,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
                   <span
                     className={cn(
                       "relative flex h-8 w-12 items-center justify-center rounded-full transition-colors",
-                      active ? "bg-slate-900 text-white" : "text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900",
+                      active ? "bg-brand-600 text-white" : "text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900",
                     )}
                   >
                     <item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
@@ -73,7 +73,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
           title="Impostazioni"
           aria-label="Impostazioni"
           aria-current={inImpostazioni ? "page" : undefined}
-          className={cn("flex h-8 w-12 items-center justify-center rounded-full transition-colors", inImpostazioni ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")}
+          className={cn("flex h-8 w-12 items-center justify-center rounded-full transition-colors", inImpostazioni ? "bg-brand-600 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")}
         >
           <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </Link>
