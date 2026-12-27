@@ -193,7 +193,8 @@ i passi qui sotto.
    compreso nell'applicazione. Ti serve solo il **token** che contengono: premi il pulsante di copia
    (due quadratini) accanto a uno dei comandi. A schermo il token appare con degli asterischi: per
    averlo intero va usato il pulsante, non la selezione del testo.
-3. **Lascia aperta questa pagina e non premere Cancel.** In fondo c'è scritto *No connection detected
+3. **Lascia aperta questa pagina: non ricaricarla e non premere Cancel.** Ricaricandola Cloudflare crea un
+   altro tunnel, con un altro token, e quello copiato prima non vale più per questa pagina. In fondo c'è scritto *No connection detected
    yet* e il pulsante **Continue** è spento: si accende quando l'applicazione parte, al punto 7.
 
 Il token vale quanto una password: chi lo possiede può ricevere il traffico del tuo indirizzo. Non
@@ -211,7 +212,8 @@ bash ~/StudioEMVAS/deploy/mac/configura.sh
 Fa quattro domande:
 
 1. l'**indirizzo** della piattaforma, ad esempio `app.tuodominio.it`. È quello definitivo (punto 4);
-2. il **token**: lo prende dagli appunti, basta averlo copiato dalla pagina di Cloudflare;
+2. il **token**: lo prende dagli appunti, basta averlo copiato dalla pagina di Cloudflare. Mostra a quale
+   tunnel appartiene: deve essere lo stesso **Tunnel ID** scritto nella pagina;
 3. **email e nome** dell'amministratore;
 4. la **password** per il primo accesso, da cambiare dopo essere entrato.
 
@@ -416,6 +418,7 @@ bash ~/StudioEMVAS/deploy/verifica.sh
 | --- | --- |
 | Dopo un riavvio non funziona nulla | Guarda lo schermo del Mac. Se è fermo alla richiesta di password dell'avvio, l'accesso automatico non è attivo (punto 2): digitala e riattivalo. Se l'utente è entrato, l'icona della balena deve comparire nella barra dei menu: se manca, apri Docker Desktop |
 | Il sito non si apre da fuori, ma `curl -s localhost:3000/api/health` sul Mac risponde `{"ok":true}` | Il tunnel: `cd ~/StudioEMVAS && docker compose logs tunnel --tail 30`. Controlla il token nel `.env` e lo stato del tunnel nel pannello di Cloudflare |
+| Al punto 7 il pulsante **Continue** resta spento | Il token è di un altro tunnel: rilancia `configura.sh`, alla domanda sul token rispondi `n`, copialo dalla pagina aperta, poi `docker compose up -d` |
 | Pagina di errore di Cloudflare (502 o 1033) | L'applicazione è ferma (`docker compose ps`) oppure la route del tunnel non punta a `http://app:3000` |
 | Pagina di errore dell'applicazione | `docker compose logs app --tail 100`: il messaggio in fondo indica la causa |
 | Il backup notturno non è partito | Il Mac era in stop o l'utente era uscito. Leggi `~/Library/Logs/StudioEMVAS/backup.log` e rilancia `prepara-mac.sh --prova` |

@@ -38,6 +38,9 @@ estrai_token() {
   return 1
 }
 
+# A quale tunnel appartiene un token: è il «Tunnel ID» della pagina di Cloudflare, e non è un segreto.
+tunnel_di() { printf '%s' "$1" | openssl base64 -d -A 2>/dev/null | sed -n 's/.*"t" *: *"\([^"]*\)".*/\1/p'; }
+
 appunti() { if command -v pbpaste >/dev/null 2>&1; then pbpaste 2>/dev/null; fi; }
 
 echo
@@ -80,7 +83,8 @@ echo
 echo "2/4  Token del tunnel di Cloudflare"
 TOKEN="$(leggi_env TUNNEL_TOKEN 2>/dev/null | estrai_token || true)"
 if [ -n "$TOKEN" ]; then
-  leggi "     C'è già un token salvato. Lo tengo? [Invio = sì, n = no] "
+  echo "     C'è già un token salvato, per il tunnel $(tunnel_di "$TOKEN")"
+  leggi "     Lo tengo? [Invio = sì, n = no] "
   case "$RISPOSTA" in n|N|no|NO|No) TOKEN="" ;; esac
 fi
 if [ -z "$TOKEN" ]; then
@@ -94,7 +98,9 @@ while [ -z "$TOKEN" ]; do
   [ -n "$TOKEN" ] || TOKEN="$(appunti | estrai_token || true)"
   [ -n "$TOKEN" ] || errore "Negli appunti non c'è un token completo: usa il pulsante di copia, non selezionare il testo a mano."
 done
-fatto "Token ricevuto"
+fatto "Token del tunnel $(tunnel_di "$TOKEN")"
+echo "     Deve essere uguale al «Tunnel ID» scritto nella pagina di Cloudflare. Se è diverso, rilancia"
+echo "     questo comando e alla domanda sul token rispondi n: ricaricando la pagina il tunnel cambia."
 
 # ---------------------------------------------------------------------------
 echo
