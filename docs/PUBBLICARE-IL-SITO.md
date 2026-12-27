@@ -6,9 +6,10 @@ compreso. Finché non si fa il passaggio 4, www.emvas.it resta quello di adesso.
 ## Prima di cominciare
 
 - [ ] I testi e i ritratti vanno bene, e i colleghi fotografati sono d'accordo.
-- [ ] Partita IVA, email e PEC da mostrare in fondo alle pagine (la partita IVA sul sito è obbligatoria per le società).
-- [ ] La pagina *Privacy e termini* è aggiornata: quella di adesso parla di Google Analytics, Mailchimp e Sendgrid, che il sito
-      nuovo non usa.
+- [x] Partita IVA, registro delle imprese e capitale sociale in fondo alle pagine (dalla visura di aprile 2025; sul sito sono
+      obbligatori per le società). Email e PEC si aggiungono in `contenuti/studio.json` quando lo studio decide quali mostrare.
+- [x] Le pagine *Privacy e termini* e *Cookie* sono quelle del sito nuovo: niente Google Analytics, Mailchimp o Sendgrid.
+      Da rileggere: i 12 mesi di conservazione delle richieste e il recapito per esercitare i diritti (oggi posta e telefono).
 - [ ] La piattaforma sul Mac è aggiornata, altrimenti il modulo per gli appuntamenti non arriva a nessuno.
 
 ## 1. Creare lo spazio su GitHub
