@@ -17,8 +17,10 @@ riattivare il vecchio tema («Broker»).
    (compaiono solo se compilate) e, quando la piattaforma è in uso, l'indirizzo dell'area clienti.
 4. Premere **Attiva e pubblica**. Se il sito usa una cache, svuotarla.
 
-Dopo l'attivazione provare i due moduli (pagina iniziale e Contatti) e l'iscrizione alla newsletter: sono quelli già
-impostati in Contact Form 7 e Mailchimp for WordPress.
+Dopo l'attivazione provare i due moduli (pagina iniziale e Contatti), che sono quelli già impostati in Contact Form 7, e
+l'iscrizione alla newsletter in fondo alla pagina. Quest'ultima non passa da Mailchimp: manda l'indirizzo alla piattaforma dello
+studio, che scrive una email per confermare. L'indirizzo della piattaforma si cambia da *Personalizza → Studio Emvas*; se il campo
+è vuoto il modulo non compare. Il plugin «Mailchimp for WordPress» non serve più e si può disattivare.
 
 **Aggiornare il tema**: si ricarica il nuovo `emvas.zip` dallo stesso punto e si conferma la sostituzione.
 

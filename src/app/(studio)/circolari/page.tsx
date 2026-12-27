@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileUp, Megaphone } from "lucide-react";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
-import { statoMailchimp } from "@/lib/mailchimp";
 import { sitoCircolari } from "@/lib/sito";
 import { STATI_CIRCOLARE, type StatoCircolare } from "@/lib/circolari-regole";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { isPushConfigured } from "@/lib/notifications";
 import { conta, formatDate, formatDateTime } from "@/lib/utils";
 import { Badge, type BadgeColor } from "@/components/ui/Badge";
@@ -32,15 +31,14 @@ export default async function CircolariPage(props: PageProps<"/circolari">) {
   const user = await requireStaff();
   const admin = isAdmin(user);
   const { pagina: richiesta } = await props.searchParams;
-  const [impostazioni, { elenco, totale, pagine, pagina }, destinatari, bozze, mailchimp] = await Promise.all([
+  const [impostazioni, { elenco, totale, pagine, pagina }, destinatari, bozze] = await Promise.all([
     leggiImpostazioni(),
     elencoCircolari(Number(richiesta) || 1),
     riepilogoDestinatari(),
     bozzeCircolari(),
-    statoMailchimp(),
   ]);
   const accesi = impostazioni.attiviDal !== null;
-  const posta = isMailerConfigured();
+  const posta = await postaConfigurata();
   const sito = new URL(sitoCircolari()).host.replace(/^www\./, "");
   const quanti = conta(destinatari.conAccesso + (impostazioni.senzaAccesso && posta ? destinatari.senzaAccesso : 0) + (impostazioni.iscritti && posta ? destinatari.iscritti : 0), "destinatario", "destinatari");
 
@@ -84,7 +82,6 @@ export default async function CircolariPage(props: PageProps<"/circolari">) {
             conferma={impostazioni.conferma}
             senzaAccesso={impostazioni.senzaAccesso}
             iscritti={impostazioni.iscritti}
-            mailchimp={mailchimp !== null}
             destinatari={destinatari}
             posta={posta}
             push={isPushConfigured()}

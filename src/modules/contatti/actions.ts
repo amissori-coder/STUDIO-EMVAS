@@ -8,11 +8,12 @@ import { audit } from "@/lib/audit";
 import { AuthError, requireAdminAction, requireStaffAction } from "@/lib/auth/guards";
 import { disiscrivi, personaDaEmail, rigaContatto, rubrica } from "@/lib/contatti";
 import { emailValida, filtroSchema, TIPI_COMUNICAZIONE, type FiltroContatti, type TipoComunicazione } from "@/lib/contatti-regole";
+import type { RigaImportata, TipoImportazione } from "@/lib/contatti-importa";
 import { mandaComunicazione, riprovaComunicazione } from "@/lib/comunicazioni";
 import { comunicazioniRegistrate } from "@/lib/cron/jobs";
 import { conLucchetto } from "@/lib/cron/registro";
-import { isMailerConfigured } from "@/lib/mailer";
-import { collegaMailchimp, ErroreMailchimp, scollegaMailchimp } from "@/lib/mailchimp";
+import { accountConServizio } from "@/lib/google/api";
+import { lasciaGmail, postaConfigurata, scegliGmail, sendEmail } from "@/lib/mailer";
 import { collegaSito, scollegaSito, spiegaErroreSito } from "@/lib/sito";
 import { conta, formatDateTime } from "@/lib/utils";
 import { cerca, contaDestinatari, type ContoDestinatari } from "./queries";
@@ -90,6 +91,46 @@ export async function salvaContattoAction(_prev: EsitoAzione, f: FormData): Prom
   });
 }
 
+const importaSchema = z.object({
+  righe: z.array(z.object({ email: z.string().max(254), nome: z.string().max(160).nullable(), azienda: z.string().max(160).nullable(), telefono: z.string().max(40).nullable(), iscrittoIl: z.date().nullable() })).min(1).max(20_000, "Troppi contatti in un file solo: massimo 20.000."),
+  tipo: z.enum(["ISCRITTI", "CANCELLATI", "ALTRI"]),
+  categoria: id.nullable(),
+});
+/**
+ * Un elenco da un file (gli iscritti raccolti fin qui, o altri contatti). Non riscrive quello che c'è già: aggiunge
+ * chi manca e i dati vuoti, e non riporta fra gli iscritti chi ha chiesto di non ricevere più email.
+ */
+export async function importaContattiAction(righe: RigaImportata[], tipo: TipoImportazione, categoria: string | null): Promise<EsitoAzione> {
+  return prova(async () => {
+    const user = await requireAdminAction();
+    const d = importaSchema.parse({ righe, tipo, categoria });
+    const scelta = d.categoria ? await prisma.categoria.findUnique({ where: { id: d.categoria }, select: { id: true } }) : null;
+    if (d.categoria && !scelta) throw new Avviso("La categoria non c'è più: scegline un'altra.");
+    const noti = new Map((await prisma.contatto.findMany({ select: { id: true, email: true, nome: true, azienda: true, telefono: true, iscrizione: true } })).map((c) => [c.email, c]));
+    let nuovi = 0;
+    let rispettati = 0;
+    for (const r of new Map(d.righe.flatMap((x) => (emailValida(x.email) ? [[emailValida(x.email)!, x] as const] : [])))) {
+      const [email, x] = r;
+      const c = noti.get(email);
+      if (!c) nuovi++;
+      if (d.tipo === "CANCELLATI") {
+        if (c?.iscrizione !== "DISISCRITTO") await disiscrivi(email);
+        continue;
+      }
+      const iscrive = d.tipo === "ISCRITTI" && !c?.iscrizione;
+      if (d.tipo === "ISCRITTI" && (c?.iscrizione === "DISISCRITTO" || c?.iscrizione === "ERRATA")) rispettati++;
+      const dati = { nome: c?.nome ?? x.nome, azienda: c?.azienda ?? x.azienda, telefono: c?.telefono ?? x.telefono, ...(iscrive ? { iscrizione: "ISCRITTO", iscrittoIl: x.iscrittoIl } : {}), ...(scelta ? { categorie: { connect: scelta } } : {}) };
+      await prisma.contatto.upsert({ where: { email }, create: { email, origine: "MANUALE", ...dati }, update: dati });
+    }
+    await audit({ userId: user.id, azione: "CONTATTI_IMPORTATI", entita: "Contatto", dettagli: { tipo: d.tipo, righe: d.righe.length, nuovi } });
+    const gia = d.righe.length - nuovi;
+    return [
+      `${conta(nuovi, "contatto aggiunto", "contatti aggiunti")}${gia ? `, ${conta(gia, "c'era già", "c'erano già")}` : ""}.`,
+      rispettati ? `${conta(rispettati, "aveva chiesto di non ricevere più email, e resta così", "avevano chiesto di non ricevere più email, e restano così")}.` : "",
+    ].join(" ").trim();
+  });
+}
+
 export async function eliminaContattoAction(email: string): Promise<EsitoAzione> {
   const r = await prova(async () => {
     const user = await requireAdminAction();
@@ -97,7 +138,6 @@ export async function eliminaContattoAction(email: string): Promise<EsitoAzione>
     if (!p?.contattoId) throw new Avviso("Contatto non trovato.");
     if (p.clienti.length || p.accesso) throw new Avviso("È in anagrafica o ha un accesso: si elimina da lì.");
     const c = await prisma.contatto.findUniqueOrThrow({ where: { id: p.contattoId } });
-    if (c.origine === "SITO" && (c.iscrizione === "ISCRITTO" || c.iscrizione === "IN_ATTESA")) throw new Avviso("È iscritto dal sito: toglilo da Mailchimp, altrimenti torna al prossimo aggiornamento.");
     await prisma.contatto.delete({ where: { id: c.id } });
     await audit({ userId: user.id, azione: "RUBRICA_ELIMINATO", entita: "Contatto", entitaId: c.id, dettagli: { email: p.email } });
     return "";
@@ -114,7 +154,7 @@ export async function iscrizioneContattoAction(email: string, vuole: boolean): P
     if (!p) throw new Avviso("Contatto non trovato.");
     if (vuole) {
       const riga = await rigaContatto(p.email);
-      await prisma.contatto.update({ where: { id: riga.id }, data: { iscrizione: "ISCRITTO", iscrittoIl: new Date(), disiscrittoIl: null, daComunicare: false } });
+      await prisma.contatto.update({ where: { id: riga.id }, data: { iscrizione: "ISCRITTO", iscrittoIl: new Date(), disiscrittoIl: null } });
       await prisma.user.updateMany({ where: { email: p.email, ruolo: "CLIENTE" }, data: { avvisoCircolari: true } });
     } else await disiscrivi(p.email);
     await audit({ userId: user.id, azione: vuole ? "CONTATTO_ISCRITTO" : "CONTATTO_DISISCRITTO", entita: "Contatto", entitaId: p.contattoId, dettagli: { email: p.email } });
@@ -226,7 +266,7 @@ export async function salvaComunicazioneAction(comunicazione: string | null, dat
     const quando = invio && invio !== "adesso" ? new Date(invio) : null;
     if (quando && Number.isNaN(quando.getTime())) throw new Avviso("Data non valida.");
     if (quando && quando.getTime() < Date.now() - 60_000) throw new Avviso("La data scelta è già passata.");
-    if (invio && !isMailerConfigured()) throw new Avviso("La posta in uscita non è configurata: puoi salvare la bozza e mandarla quando lo sarà.");
+    if (invio && !(await postaConfigurata())) throw new Avviso("La posta in uscita non è configurata: puoi salvare la bozza e mandarla quando lo sarà.");
     const riga = { ...d, filtro: JSON.stringify(d.filtro), stato: invio ? "PROGRAMMATA" : "BOZZA", quando, problema: null };
     let salvata = comunicazione;
     if (salvata) {
@@ -245,7 +285,7 @@ export async function salvaComunicazioneAction(comunicazione: string | null, dat
 export async function provaComunicazioneAction(dati: Pick<DatiComunicazione, "oggetto" | "testo" | "tipo">): Promise<EsitoAzione> {
   return prova(async () => {
     const user = await requireStaffAction();
-    if (!isMailerConfigured()) throw new Avviso("La posta in uscita non è configurata.");
+    if (!(await postaConfigurata())) throw new Avviso("La posta in uscita non è configurata.");
     const d = messaggioSchema.pick({ oggetto: true, testo: true, tipo: true }).parse(dati);
     const partita = await mandaComunicazione({ ...d, oggetto: `[Prova] ${d.oggetto}` }, { email: user.email, nome: user.nome, nomeVero: true, clienteAttivo: true });
     if (!partita) throw new Avviso("La prova non è partita: controlla i dati della posta in uscita.");
@@ -276,7 +316,7 @@ export async function cambiaComunicazioneAction(comunicazione: string, passo: ke
 export async function riprovaComunicazioneAction(comunicazione: string): Promise<EsitoAzione> {
   return prova(async () => {
     const user = await requireAdminAction();
-    if (!isMailerConfigured()) throw new Avviso("La posta in uscita non è configurata.");
+    if (!(await postaConfigurata())) throw new Avviso("La posta in uscita non è configurata.");
     const c = await prisma.comunicazione.findUnique({ where: { id: id.parse(comunicazione) }, select: { id: true, oggetto: true } });
     if (!c) throw new Avviso("Comunicazione non trovata.");
     await audit({ userId: user.id, azione: "COMUNICAZIONE_RIPROVATA", entita: "Comunicazione", entitaId: c.id, dettagli: { oggetto: c.oggetto } });
@@ -316,42 +356,34 @@ export async function eliminaComunicazioneAction(comunicazione: string): Promise
 // ---------------------------------------------------------------------------
 // Collegamenti
 // ---------------------------------------------------------------------------
-export async function collegaMailchimpAction(_prev: EsitoAzione, f: FormData): Promise<EsitoAzione> {
+/** Ognuno può mettere a disposizione solo il proprio Gmail: il permesso di inviare l'ha dato lui a Google. */
+export async function scegliGmailAction(_prev: EsitoAzione, f: FormData): Promise<EsitoAzione> {
   return prova(async () => {
     const user = await requireAdminAction();
-    let elenchi;
-    try {
-      elenchi = await collegaMailchimp(z.string().trim().min(10, "Incolla la chiave API di Mailchimp.").max(200).parse(f.get("chiave") ?? ""));
-    } catch (e) {
-      if (e instanceof ErroreMailchimp) throw new Avviso(e.stato === 401 || e.stato === 403 ? "Mailchimp non riconosce questa chiave. Copiala tutta, compresa la parte finale dopo il trattino (per esempio «-us21»)." : `Mailchimp ha dato un errore (${e.stato}). Riprova fra qualche minuto.`);
-      if (e instanceof z.ZodError) throw e;
-      console.error("[mailchimp]", e);
-      throw new Avviso("Mailchimp non risponde. Riprova fra qualche minuto.");
-    }
-    await audit({ userId: user.id, azione: "MAILCHIMP_COLLEGATO", entita: "Setting" });
-    const r = await comunicazioniRegistrate("MANUALE", true);
-    const esito = r.eseguito && r.risultato.iscritti ? ` ${conta(r.risultato.iscritti.iscritti, "iscritto è", "iscritti sono")} in rubrica.` : " Gli iscritti compariranno fra qualche minuto.";
-    return `Collegato: ${elenchi.map((l) => `«${l.nome}»`).join(", ") || "nessun elenco trovato"}.${esito}`;
+    const nome = z.string().trim().min(1, "Scrivi il nome che vedrà chi riceve.").max(80, "Nome troppo lungo: massimo 80 caratteri.").parse(f.get("nome") ?? "");
+    const account = await accountConServizio(user.id, "invio");
+    if (!account) throw new Avviso("Prima attiva l'invio dal tuo Gmail.");
+    await scegliGmail(user.id, nome);
+    await audit({ userId: user.id, azione: "POSTA_GMAIL_SCELTA", entita: "Setting", dettagli: { casella: account.googleEmail, nome } });
+    return `Da adesso le email partono da ${account.googleEmail}.`;
   });
 }
 
-export async function scollegaMailchimpAction(): Promise<EsitoAzione> {
+export async function lasciaGmailAction(): Promise<EsitoAzione> {
   return prova(async () => {
     const user = await requireAdminAction();
-    await scollegaMailchimp();
-    await audit({ userId: user.id, azione: "MAILCHIMP_SCOLLEGATO", entita: "Setting" });
-    return "Scollegato. Gli iscritti già letti restano in rubrica, ma non si aggiornano più.";
+    await lasciaGmail();
+    await audit({ userId: user.id, azione: "POSTA_GMAIL_LASCIATA", entita: "Setting" });
+    return "La piattaforma non manda più email da quel Gmail.";
   });
 }
 
-export async function aggiornaIscrittiAction(): Promise<EsitoAzione> {
+export async function provaPostaAction(): Promise<EsitoAzione> {
   return prova(async () => {
-    await requireAdminAction();
-    const r = await comunicazioniRegistrate("MANUALE", true);
-    if (!r.eseguito) throw new Avviso(r.motivo);
-    if (r.risultato.erroreIscritti || !r.risultato.iscritti) throw new Avviso("Mailchimp non ha risposto: controlla che la chiave sia ancora valida.");
-    const { iscritti, nuovi, cambiati } = r.risultato.iscritti;
-    return `${conta(iscritti, "iscritto", "iscritti")}: ${conta(nuovi, "nuovo", "nuovi")}, ${conta(cambiati, "cambiato", "cambiati")}.`;
+    const user = await requireAdminAction();
+    const partita = await sendEmail({ to: user.email, subject: "Prova: la posta di Studio EMVAS funziona", text: "Se leggi questo messaggio, le email della piattaforma partono e arrivano." });
+    if (!partita) throw new Avviso("L'email non è partita. Controlla che la casella sia ancora collegata, poi riprova.");
+    return `Mandata a ${user.email}: guarda anche da quale indirizzo arriva.`;
   });
 }
 

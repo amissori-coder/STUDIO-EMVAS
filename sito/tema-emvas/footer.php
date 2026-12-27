@@ -1,17 +1,20 @@
 <?php
 defined( 'ABSPATH' ) || exit;
-$emvas_moduli     = get_posts( array( 'post_type' => 'mc4wp-form', 'numberposts' => 1, 'fields' => 'ids' ) );
-$emvas_newsletter = shortcode_exists( 'mc4wp_form' ) ? do_shortcode( '[mc4wp_form' . ( $emvas_moduli ? ' id="' . (int) $emvas_moduli[0] . '"' : '' ) . ']' ) : '';
 ?>
 </main>
 <footer class="piede">
-	<?php if ( $emvas_newsletter ) : ?>
+	<?php if ( emvas_dato( 'iscrizioni' ) ) : ?>
 	<div class="largo piede-notizie">
 		<div>
 			<h2>La nostra newsletter</h2>
-			<p>Le circolari di studio nella tua casella di posta.</p>
+			<p>Le circolari di studio nella tua casella di posta. Dopo l’iscrizione ricevi un’email per confermare.</p>
 		</div>
-		<div class="newsletter"><?php echo $emvas_newsletter; // phpcs:ignore ?></div>
+		<form class="newsletter" action="<?php echo esc_url( emvas_dato( 'iscrizioni' ) ); ?>" method="post">
+			<label for="piede-email">Il tuo indirizzo email</label>
+			<input id="piede-email" type="email" name="email" placeholder="Il tuo indirizzo email" autocomplete="email" maxlength="254" required>
+			<input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" class="nascosto">
+			<input type="submit" value="Iscriviti">
+		</form>
 	</div>
 	<?php endif; ?>
 	<div class="largo piede-colonne">

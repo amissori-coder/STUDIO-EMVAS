@@ -3,7 +3,7 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, ti
 import { segretoDelServer } from "@/lib/auth/jwt";
 
 /**
- * Chiavi di altri servizi (Mailchimp, il sito) salvate nel database: cifrate con una chiave ricavata da
+ * Le chiavi di altri servizi (la password del sito) salvate nel database: cifrate con una chiave ricavata da
  * SESSION_SECRET, così una copia del database da sola non basta a usarle. Se SESSION_SECRET cambia non si
  * leggono più, e il servizio va collegato di nuovo.
  */
@@ -28,17 +28,36 @@ export function decifra(cifrato: string | null | undefined): string | null {
   }
 }
 
-const firma = (email: string) => createHmac("sha256", chiave("disiscrizione")).update(email).digest("base64url").slice(0, 27);
+const firma = (uso: string, testo: string) => createHmac("sha256", chiave(uso)).update(testo).digest("base64url").slice(0, 27);
+
+function firmato(uso: string, testo: string) {
+  return `${Buffer.from(testo).toString("base64url")}.${firma(uso, testo)}`;
+}
+function leggiFirmato(uso: string, codice: string): string | null {
+  const [a, b] = codice.split(".");
+  if (!a || !b || codice.length > 2000) return null;
+  const testo = Buffer.from(a, "base64url").toString("utf8");
+  const attesa = Buffer.from(firma(uso, testo));
+  const data = Buffer.from(b);
+  return attesa.length === data.length && timingSafeEqual(attesa, data) ? testo : null;
+}
 
 /** Il codice nel collegamento «non voglio più riceverne»: porta l'indirizzo e una firma, così nessuno può cancellare altri. */
-export function codiceDisiscrizione(email: string) {
-  return `${Buffer.from(email).toString("base64url")}.${firma(email)}`;
+export const codiceDisiscrizione = (email: string) => firmato("disiscrizione", email);
+export const emailDaCodice = (codice: string) => leggiFirmato("disiscrizione", codice);
+
+const GIORNI_CONFERMA = 7;
+
+/**
+ * Il codice nell'email «conferma l'iscrizione»: porta con sé tutto quello che serve, quindi di chi non conferma
+ * la piattaforma non conserva niente.
+ */
+export function codiceIscrizione(email: string, nome: string | null, adesso = new Date()) {
+  return firmato("iscrizione", JSON.stringify([email, nome, adesso.getTime() + GIORNI_CONFERMA * 86_400_000]));
 }
-export function emailDaCodice(codice: string): string | null {
-  const [a, b] = codice.split(".");
-  if (!a || !b || codice.length > 500) return null;
-  const email = Buffer.from(a, "base64url").toString("utf8");
-  const attesa = Buffer.from(firma(email));
-  const data = Buffer.from(b);
-  return attesa.length === data.length && timingSafeEqual(attesa, data) ? email : null;
+export function iscrizioneDaCodice(codice: string, adesso = new Date()): { email: string; nome: string | null } | null {
+  const testo = leggiFirmato("iscrizione", codice);
+  if (!testo) return null;
+  const [email, nome, scade] = JSON.parse(testo) as [string, string | null, number];
+  return scade > adesso.getTime() ? { email, nome } : null;
 }

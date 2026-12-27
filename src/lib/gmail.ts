@@ -4,7 +4,7 @@ import { refreshAccessToken } from "@/lib/auth/google";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { conLucchetto } from "@/lib/cron/registro";
 import type { OrigineJob } from "@/lib/cron/stato";
-import { clienteUnivoco, giorniDaRecuperare, LIMITE_ELENCO, pianoImportazione } from "@/lib/gmail-regole";
+import { clienteUnivoco, giorniDaRecuperare, LIMITE_ELENCO, pianoImportazione, scrittaDallaPiattaforma } from "@/lib/gmail-regole";
 import { RUOLI_STAFF } from "@/lib/constants";
 import { normalizeEmail, truncate } from "@/lib/utils";
 import {
@@ -131,7 +131,7 @@ async function listHistoryMessageIds(account: GoogleAccount, startHistoryId: str
 export interface SyncResult {
   imported: number;
   linked: number;
-  /** messaggi esclusi (spam, cestino, bozze, eliminati nel frattempo) */
+  /** messaggi esclusi (spam, cestino, bozze, eliminati nel frattempo, avvisi e circolari mandati dalla piattaforma) */
   skipped: number;
   /** messaggi nuovi lasciati alla prossima sincronizzazione per il limite GMAIL_SYNC_MAX */
   restanti: number;
@@ -223,6 +223,11 @@ async function sincronizzaCasella(accountId: string, origine: OrigineJob): Promi
         // Associazione: prima il mittente, poi i destinatari (esclusi gli indirizzi dello studio), e solo
         // se portano a un unico cliente
         const fromIsStudio = studioAddresses.has(parsed.fromAddr) || parsed.fromAddr === selfAddr;
+        // la testata vale solo sulle email dello studio: da fuori non si può nascondere un messaggio scrivendola
+        if (fromIsStudio && scrittaDallaPiattaforma(msg.payload?.headers)) {
+          result.skipped++;
+          continue;
+        }
         const isSent = parsed.labelIds.includes("SENT") || fromIsStudio;
         const clientiMittente = !fromIsStudio && parsed.fromAddr ? await clientiPerIndirizzi([parsed.fromAddr]) : [];
         let clientId = clienteUnivoco(clientiMittente);

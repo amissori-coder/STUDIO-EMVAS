@@ -9,7 +9,7 @@ import { hashPassword, validatePasswordStrength } from "@/lib/auth/password";
 import { apriSessione, richiedeCodice } from "@/lib/auth/accesso";
 import { avviaSecondoPasso } from "@/lib/auth/secondo-passo";
 import { audit } from "@/lib/audit";
-import { isMailerConfigured, sendEmail } from "@/lib/mailer";
+import { postaConfigurata, sendEmail } from "@/lib/mailer";
 import { appUrl, notify, notifyAdmins } from "@/lib/notifications";
 import { COLORI_UTENTE, RUOLI_STAFF, STATI_ASSENZA, STATI_TASK_APERTI, TIPI_ASSENZA, TIPI_NOTIFICA } from "@/lib/constants";
 import { formatDate, normalizeEmail, parseDateInput } from "@/lib/utils";
@@ -58,7 +58,7 @@ function nuovoInvito() {
 }
 
 async function inviaEmailInvito(opts: { to: string; nome: string; link: string; invitante: string }) {
-  if (!isMailerConfigured()) return false;
+  if (!(await postaConfigurata())) return false;
   return sendEmail({
     to: opts.to,
     subject: "Invito a Studio EMVAS",

@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { disiscriviAction } from "./disiscrizione";
+import { disiscriviAction } from "./pubbliche";
 
 export function FormDisiscrizione({ codice, email, fatto: gia }: { codice: string; email: string; fatto: boolean }) {
   const [pending, avvia] = useTransition();

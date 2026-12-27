@@ -74,7 +74,6 @@ describe("a chi si può scrivere", () => {
     assert.equal(perCuiNo({ clienteAttivo: true, iscrizione: null }, "INFORMATIVA"), null);
     assert.equal(perCuiNo({ clienteAttivo: false, iscrizione: "ISCRITTO" }, "INFORMATIVA"), null);
     assert.equal(perCuiNo({ clienteAttivo: true, iscrizione: "DISISCRITTO" }, "INFORMATIVA"), "DISISCRITTO");
-    assert.equal(perCuiNo({ clienteAttivo: false, iscrizione: "IN_ATTESA" }, "INFORMATIVA"), "SENZA_CONSENSO");
     assert.equal(perCuiNo({ clienteAttivo: false, iscrizione: null }, "INFORMATIVA"), "SENZA_CONSENSO");
   });
   it("di servizio: solo i clienti, anche se non vogliono le informative", () => {

@@ -1,7 +1,7 @@
 import "server-only";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { prisma } from "@/lib/db";
-import { accountConServizio, googleFetch } from "@/lib/google/api";
+import { accountConServizio, GoogleApiError, googleFetch } from "@/lib/google/api";
 
 export interface NuovaEmail {
   a: string[];
@@ -12,9 +12,27 @@ export interface NuovaEmail {
   rispostaA?: string | null;
 }
 
-function componi(opts: { da: string; a: string[]; cc: string[]; oggetto: string; testo: string; inReplyTo?: string; references?: string }): Promise<Buffer> {
-  const mail = new MailComposer({ from: opts.da, to: opts.a, cc: opts.cc.length ? opts.cc : undefined, subject: opts.oggetto, text: opts.testo, inReplyTo: opts.inReplyTo, references: opts.references });
+function componi(opts: ConstructorParameters<typeof MailComposer>[0]): Promise<Buffer> {
+  const mail = new MailComposer(opts);
   return new Promise((resolve, reject) => mail.compile().build((err, msg) => (err ? reject(err) : resolve(msg))));
+}
+
+const mittente = (nome: string, email: string) => `"${nome.replace(/["\\\r\n]/g, "")}" <${email}>`;
+
+/** Un'email della piattaforma (avviso, circolare, comunicazione) dal Gmail scelto per la posta in uscita. Lancia se non parte. */
+export async function inviaAutomatica(userId: string, nome: string, m: { to: string; subject: string; text: string; html?: string; headers: Record<string, string> }) {
+  const account = await accountConServizio(userId, "invio");
+  if (!account) throw new Error("l'invio da Gmail non è più attivo per la casella scelta");
+  const corpo = JSON.stringify({ raw: (await componi({ from: mittente(nome, account.googleEmail), ...m })).toString("base64url") });
+  const manda = () => googleFetch<{ id: string }>(account, "gmail", "/users/me/messages/send", { method: "POST", body: corpo });
+  try {
+    await manda();
+  } catch (e) {
+    // 429: Gmail chiede di rallentare e l'email non è partita, quindi si può riprovare senza rischio di doppioni
+    if (!(e instanceof GoogleApiError && e.status === 429)) throw e;
+    await new Promise((r) => setTimeout(r, 3000));
+    await manda();
+  }
 }
 
 /**
@@ -44,7 +62,7 @@ export async function inviaEmail(userId: string, nome: string, email: NuovaEmail
     }
   }
 
-  const mime = await componi({ da: `"${nome.replace(/["\\]/g, "")}" <${account.googleEmail}>`, a: email.a, cc: email.cc ?? [], oggetto: email.oggetto, testo: email.testo, inReplyTo, references });
+  const mime = await componi({ from: mittente(nome, account.googleEmail), to: email.a, cc: email.cc?.length ? email.cc : undefined, subject: email.oggetto, text: email.testo, inReplyTo, references });
   const inviata = await googleFetch<{ id: string; threadId?: string }>(account, "gmail", "/users/me/messages/send", {
     method: "POST",
     body: JSON.stringify({ raw: mime.toString("base64url"), ...(threadId ? { threadId } : {}) }),

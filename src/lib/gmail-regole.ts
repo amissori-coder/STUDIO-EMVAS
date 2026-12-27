@@ -2,6 +2,15 @@
  * Regole dell'importazione Gmail, senza rete né database: provate da tests/unit/gmail-regole.test.ts.
  */
 
+/**
+ * Testata che riconosce le email scritte dalla piattaforma (avvisi, circolari, email ai gruppi): l'importazione non le
+ * riporta in Posta, dove una circolare a cento clienti diventerebbe cento righe. La loro storia è nella pagina che le ha mandate.
+ */
+export const TESTATA_AUTOMATICA = "X-Studio-Emvas";
+export function scrittaDallaPiattaforma(testate: { name: string; value: string }[] | undefined) {
+  return (testate ?? []).some((h) => h.name.toLowerCase() === TESTATA_AUTOMATICA.toLowerCase());
+}
+
 /** Messaggi elencati al massimo per esecuzione nelle ricerche per data (100 per chiamata, solo gli id). */
 export const LIMITE_ELENCO = 5000;
 

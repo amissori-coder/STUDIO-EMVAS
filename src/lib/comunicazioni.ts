@@ -5,9 +5,8 @@ import { audit } from "@/lib/audit";
 import { ORA_FINE, ORA_INIZIO } from "@/lib/circolari-regole";
 import { emailComunicazione, leggiFiltro, perCuiNo, rientra, type FiltroContatti, type MotivoEsclusione, type Persona, type TipoComunicazione } from "@/lib/contatti-regole";
 import { indirizziDisiscrizione, postaDisponibile, rubrica } from "@/lib/contatti";
-import { isMailerConfigured, sendEmail } from "@/lib/mailer";
+import { postaConfigurata, sendEmail } from "@/lib/mailer";
 import { notifyAdmins } from "@/lib/notifications";
-import { sincronizzaIscritti, statoMailchimp } from "@/lib/mailchimp";
 import { conta } from "@/lib/utils";
 
 /**
@@ -48,7 +47,8 @@ async function spedisci(c: Comunicazione, entro: number): Promise<Esito> {
   // interrotte a metà da uno spegnimento: non si sa se siano partite, quindi non si rimandano da sole
   await prisma.comunicazioneInvio.updateMany({ where: { comunicazioneId: c.id, esito: "IN_CORSO" }, data: { esito: "ERRORE" } });
   const gia = new Set((await prisma.comunicazioneInvio.findMany({ where: { comunicazioneId: c.id }, select: { email: true } })).map((i) => i.email));
-  let disponibili = await postaDisponibile();
+  const [posta, massimo] = await Promise.all([postaConfigurata(), postaDisponibile()]);
+  let disponibili = massimo;
   let diFila: string[] = [];
   const ferma = async (problema: string): Promise<Esito> => {
     if (c.problema !== problema) {
@@ -64,6 +64,7 @@ async function spedisci(c: Comunicazione, entro: number): Promise<Esito> {
     // chi l'ha preparata può fermarla mentre parte
     const ora = await prisma.comunicazione.findUnique({ where: { id: c.id }, select: { stato: true, aggiungiDopo: true } });
     if (!ora || ora.stato === "ANNULLATA" || (c.stato === "INVIATA" && !ora.aggiungiDopo)) return "INTERROTTA";
+    if (!posta) return ferma("Non c'è una casella da cui mandarla: sceglila in Contatti → Collegamenti. Poi parte da sola.");
     if (disponibili <= 0) return ferma("È stato raggiunto il numero massimo di email al giorno: le altre partono da sole appena possibile.");
     let riga;
     try {
@@ -80,7 +81,7 @@ async function spedisci(c: Comunicazione, entro: number): Promise<Esito> {
     } else if (diFila.push(riga.id) >= ERRORI_DI_FILA) {
       // il server di posta le ha rifiutate tutte: non sono partite, si possono riprovare senza rischio di doppioni
       await prisma.comunicazioneInvio.deleteMany({ where: { id: { in: diFila } } });
-      return ferma("La posta in uscita non funziona: controllane i dati. Si riprova da soli ogni dieci minuti.");
+      return ferma("La posta in uscita non funziona: controlla la casella in Contatti → Collegamenti. Si riprova da soli ogni dieci minuti.");
     }
   }
   return "FINITA";
@@ -89,37 +90,21 @@ async function spedisci(c: Comunicazione, entro: number): Promise<Esito> {
 const diGiorno = (d: Date) => d.getHours() >= ORA_INIZIO && d.getHours() < ORA_FINE;
 
 /**
- * L'elaborazione periodica: legge gli iscritti (una volta l'ora, e sempre prima di un invio) e manda le
- * comunicazioni arrivate alla loro ora. Passa da comunicazioniRegistrate (cron/jobs.ts), che impedisce due giri insieme.
+ * L'elaborazione periodica: manda le comunicazioni arrivate alla loro ora. Passa da comunicazioniRegistrate
+ * (cron/jobs.ts), che impedisce due giri insieme.
  */
-export async function lavoraComunicazioni({ iscrittiAdesso = false, adesso = new Date() } = {}) {
-  const daMandare = isMailerConfigured()
-    ? await prisma.comunicazione.findMany({
-        where: {
-          OR: [
-            { stato: "PROGRAMMATA", OR: [{ quando: null }, { quando: { lte: adesso } }] },
-            { stato: "IN_INVIO" },
-            // chi si aggiunge dopo riceve l'email di giorno, non nel momento in cui si iscrive di notte
-            ...(diGiorno(adesso) ? [{ stato: "INVIATA", aggiungiDopo: true }] : []),
-          ],
-        },
-        orderBy: [{ quando: "asc" }, { id: "asc" }],
-      })
-    : [];
-
-  const mailchimp = await statoMailchimp();
-  const vecchia = !mailchimp?.ultima || adesso.getTime() - mailchimp.ultima.getTime() > 55 * 60_000;
-  let iscritti: Awaited<ReturnType<typeof sincronizzaIscritti>> = null;
-  let erroreIscritti: string | null = null;
-  if (mailchimp && (iscrittiAdesso || vecchia || daMandare.some((c) => c.stato === "PROGRAMMATA"))) {
-    try {
-      iscritti = await sincronizzaIscritti(adesso);
-    } catch (e) {
-      // un elenco di qualche ora fa va bene lo stesso: non si blocca un invio programmato
-      console.error("[contatti] Mailchimp:", e);
-      erroreIscritti = String(e).slice(0, 300);
-    }
-  }
+export async function lavoraComunicazioni({ adesso = new Date() } = {}) {
+  const daMandare = await prisma.comunicazione.findMany({
+    where: {
+      OR: [
+        { stato: "PROGRAMMATA", OR: [{ quando: null }, { quando: { lte: adesso } }] },
+        { stato: "IN_INVIO" },
+        // chi si aggiunge dopo riceve l'email di giorno, non nel momento in cui si iscrive di notte
+        ...(diGiorno(adesso) ? [{ stato: "INVIATA", aggiungiDopo: true }] : []),
+      ],
+    },
+    orderBy: [{ quando: "asc" }, { id: "asc" }],
+  });
 
   let inviate = 0;
   const entro = Date.now() + MINUTI_PER_GIRO * 60_000;
@@ -128,7 +113,7 @@ export async function lavoraComunicazioni({ iscrittiAdesso = false, adesso = new
       const presa = await prisma.comunicazione.updateMany({ where: { id: trovata.id, stato: "PROGRAMMATA", OR: [{ quando: null }, { quando: { lte: adesso } }] }, data: { stato: "IN_INVIO" } });
       if (presa.count === 0) continue; // tornata in bozza o spostata un attimo prima
     }
-    // si rilegge adesso: mentre si aggiornavano gli iscritti il testo può essere stato corretto
+    // si rilegge adesso: mentre partiva quella prima, il testo può essere stato corretto
     const c = await prisma.comunicazione.findUnique({ where: { id: trovata.id } });
     if (!c || (await spedisci(c, entro)) !== "FINITA") continue;
     const chiusa = await prisma.comunicazione.updateMany({
@@ -144,7 +129,7 @@ export async function lavoraComunicazioni({ iscrittiAdesso = false, adesso = new
     await audit({ userId: null, azione: "COMUNICAZIONE_INVIATA", entita: "Comunicazione", entitaId: c.id, dettagli: { oggetto: c.oggetto, esito } });
     await notifyAdmins({ tipo: "SISTEMA", titolo: `Email inviata: «${c.oggetto}»`, corpo: `${esito}.`, link: `/contatti/comunicazioni/${c.id}`, push: false });
   }
-  return { iscritti, erroreIscritti, inviate };
+  return { inviate };
 }
 
 export interface ContoInvii {

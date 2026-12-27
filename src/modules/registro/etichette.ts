@@ -155,6 +155,8 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   RUBRICA_ELIMINATO: { label: "Contatto tolto dalla rubrica", gruppo: "clienti", colore: "red" },
   CONTATTO_ISCRITTO: { label: "Contatto: registrato il consenso alle email", gruppo: "clienti", colore: "green" },
   CONTATTO_DISISCRITTO: { label: "Contatto: non vuole più email", gruppo: "clienti", colore: "orange" },
+  CONTATTI_IMPORTATI: { label: "Contatti importati da un file", gruppo: "clienti", colore: "green" },
+  ISCRIZIONE: { label: "Iscrizione dal sito confermata dall'email", gruppo: "clienti", colore: "green" },
   DISISCRIZIONE: { label: "Cancellazione dalle email dal collegamento nel messaggio", gruppo: "clienti", colore: "orange" },
   CATEGORIA_CREATA: { label: "Categoria di contatti creata", gruppo: "clienti", colore: "green" },
   CATEGORIA_RINOMINATA: { label: "Categoria di contatti rinominata", gruppo: "clienti", colore: "blue" },
@@ -170,8 +172,8 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   COMUNICAZIONE_RIPROVATA: { label: "Email ai contatti: riprovate le non partite", gruppo: "clienti", colore: "blue" },
   COMUNICAZIONE_ELIMINATA: { label: "Email ai contatti: bozza eliminata", gruppo: "clienti", colore: "orange" },
   COMUNICAZIONE_INVIATA: { label: "Email ai contatti inviata", gruppo: "clienti", colore: "green" },
-  MAILCHIMP_COLLEGATO: { label: "Mailchimp collegato", gruppo: "sistema", colore: "green" },
-  MAILCHIMP_SCOLLEGATO: { label: "Mailchimp scollegato", gruppo: "sistema", colore: "orange" },
+  POSTA_GMAIL_SCELTA: { label: "Scelto il Gmail da cui partono le email", gruppo: "sistema", colore: "green" },
+  POSTA_GMAIL_LASCIATA: { label: "Le email non partono più da quel Gmail", gruppo: "sistema", colore: "orange" },
   SITO_COLLEGATO: { label: "Sito dello studio collegato", gruppo: "sistema", colore: "green" },
   SITO_SCOLLEGATO: { label: "Sito dello studio scollegato", gruppo: "sistema", colore: "orange" },
 
@@ -230,7 +232,7 @@ export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
  * chiude quando arrivano tutti, gli avvisi di una circolare partono da soli): senza autore vuol dire «in automatico».
  * Con un autore, è la persona che le ha provocate.
  */
-export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA", "COMUNICAZIONE_INVIATA", "DISISCRIZIONE"]);
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA", "COMUNICAZIONE_INVIATA", "ISCRIZIONE", "DISISCRIZIONE"]);
 
 export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";

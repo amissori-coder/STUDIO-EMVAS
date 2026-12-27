@@ -82,7 +82,8 @@ src/lib/
                        creaAppuntamento (Meet e inviti); le letture hanno cache breve e non lanciano mai
   google/contatti.ts   sincronizzaContatti(userId): clienti e referenti nella rubrica, sotto un'etichetta dedicata
   google/drive.ts      archivio dello studio: attivaArchivio, sincronizzaArchivio, cestinaSuDrive, condividiArchivio, statoArchivio
-  google/invio.ts      inviaEmail(userId, nome, {a, cc, oggetto, testo, rispostaA}) dalla casella dell'utente
+  google/invio.ts      inviaEmail(userId, nome, {a, cc, oggetto, testo, rispostaA}) dalla casella dell'utente; inviaAutomatica per la posta della
+                       piattaforma (solo da mailer.ts)
   google/periodico.ts  sincronizzaWorkspace(): calendari, contatti e archivio dopo l'importazione della posta
   gmail-parse.ts       parsing puro dei messaggi Gmail (parseAddress, parseGmailMessage, sanitizeEmailHtml) - testabile
   gmail.ts             (ri-esporta gmail-parse) syncGoogleAccount(accountId), syncAllGoogleAccounts(), fetchGmailAttachment(accountId, gmailId, attachmentId),
@@ -106,16 +107,19 @@ src/lib/
   circolari-testo.ts   (puro) pulisciTesto (elenco chiuso di elementi HTML, senza attributi), introduzione, indirizzo, contenuto
   bozze-circolari.ts   nuovaBozza, mandaSulSito (si ferma se l'articolo è stato cambiato sul sito), eliminaBozza
   contatti-regole.ts   (puro) rubrica unica per email (unisciRubrica), filtri, chi si può scrivere (perCuiNo), testo dell'email
-  contatti.ts          rubrica(), disiscrivi, indirizziDisiscrizione, postaDisponibile (tetto giornaliero comune alle circolari)
+  contatti.ts          rubrica(), iscrivi, disiscrivi, indirizziDisiscrizione, postaDisponibile (tetto giornaliero comune alle circolari)
   comunicazioni.ts     email a gruppi: dividi, mandaComunicazione, lavoraComunicazioni (il job), riprovaComunicazione
-  mailchimp.ts         gli iscritti dal sito: collegaMailchimp, sincronizzaIscritti
-  segreti.ts           cifra/decifra (AES-GCM) e codici firmati di disiscrizione, con chiavi derivate da SESSION_SECRET
+  contatti-importa.ts  (puro, gira nel browser) elenco di contatti da un CSV: leggiElenco, tipoDalNome
+  iscrizioni.ts        chiediIscrizione: il modulo pubblico del sito (limiti, email di conferma)
+  segreti.ts           cifra/decifra (AES-GCM) e codici firmati di disiscrizione e di conferma dell'iscrizione (scade dopo 7
+                       giorni), con chiavi derivate da SESSION_SECRET
   passaggi.ts          passaggi di una pratica, la parte usata anche fuori dal modulo: creaPassaggi (copia il modello nei
                        TaskStep, una volta sola), trovaPassaggio (rif = id oppure "modello:<chiave>"),
                        passaggioRaccoltaAperto, allineaPassaggioDocumenti (chiusura/riapertura automatica), rinfrescaPratica
   notifications.ts     notify({userId,tipo,titolo,corpo?,link?,push?,email?}), notifyMany(ids, …), notifyAdmins(…, excludeUserId?),
                        sendPushToUser, countUnreadNotifications, isPushConfigured, appUrl
-  mailer.ts            sendEmail({to,subject,text,html?}), isMailerConfigured
+  mailer.ts            sendEmail({to,subject,text,html?}): UNICO punto da cui parte la posta automatica. postaInUscita dice da dove
+                       (il Gmail scelto in Collegamenti, Setting `posta.gmail`, altrimenti SMTP), postaConfigurata se funziona
   storage.ts           saveUpload({clientId, originalName, data}) -> storagePath; readUpload, streamUpload, deleteUpload,
                        resolveUploadPath, isAllowedFilename, getMaxUploadBytes
   audit.ts             audit({userId, azione, entita, entitaId, dettagli})
@@ -336,11 +340,15 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     qualcuno l'ha corretto in WordPress, e per scriverci sopra serve una conferma. Pubblica solo un amministratore.
   - *Contatti* (`Contatto`, `Categoria`). La rubrica **non è una copia**: `rubrica()` unisce al volo clienti, referenti, accessi
     al portale e `Contatto`, e la chiave è l'email in minuscolo. `Contatto` esiste solo per chi ha qualcosa di suo: viene dal
-    sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `NESSUNA`, `ISCRITTO`, `IN_ATTESA`,
-    `DISISCRITTO`, `ERRATA`. La volontà più recente vince: chi si cancella da qui viene cancellato anche in Mailchimp
-    (`daComunicare`), chi sparisce da Mailchimp non riceve più nulla.
+    sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `null`, `ISCRITTO`,
+    `DISISCRITTO`, `ERRATA`. Dal sito (`POST /api/iscrizione`, pubblico) non si scrive nulla: parte un'email con un codice firmato, e
+    solo la conferma da lì (`/iscriviti/[codice]`) crea l'iscritto. Un file importato non riporta fra gli iscritti chi si è cancellato;
+    la persona invece può sempre iscriversi di nuovo.
+  - *Posta in uscita*. Un amministratore può scegliere solo il proprio Gmail. Se la casella scelta non è più collegata le comunicazioni
+    restano `IN_INVIO` con la spiegazione: nessun ripiego su SMTP, cambierebbe il mittente. Le email della piattaforma hanno la
+    testata `X-Studio-Emvas`, e l'importazione di Gmail le salta se vengono da un indirizzo dello studio.
   - *Comunicazioni* (`Comunicazione`, `ComunicazioneInvio`). Si salva **il filtro, non l'elenco**: i destinatari si calcolano
-    quando l'email parte, dopo aver riletto gli iscritti. `BOZZA` → `PROGRAMMATA` → `IN_INVIO` → `INVIATA`, oppure
+    quando l'email parte. `BOZZA` → `PROGRAMMATA` → `IN_INVIO` → `INVIATA`, oppure
     `ANNULLATA`. Con `aggiungiDopo` una comunicazione inviata resta aperta e raggiunge chi entra nel gruppo dopo (solo di
     giorno). La riga di `ComunicazioneInvio` (chiave unica comunicazione + email) si crea prima di spedire. `INFORMATIVA`: clienti
     e iscritti che non hanno detto basta, con collegamento di cancellazione e testata `List-Unsubscribe`; `SERVIZIO`: solo
@@ -413,7 +421,7 @@ BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e
 # Avvisi per le circolari contro un sito e un server di posta finti (dentro lo script; come avviare la piattaforma è
 # scritto in testa a scripts/e2e-circolari.ts). Mai con la configurazione vera: scriverebbe ai clienti.
 BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:circolari
-# Contatti, email a gruppi e circolari dal PDF contro WordPress, Mailchimp e posta finti: stesse cautele (l'avvio è scritto
+# Contatti, email a gruppi e circolari dal PDF contro WordPress e Gmail finti: stesse cautele (l'avvio è scritto
 # in testa a scripts/e2e-contatti.ts).
 BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:contatti
 ```

@@ -52,13 +52,13 @@ export function startScheduler() {
     { timezone: tz },
   );
 
-  // Ogni 10 minuti, appena dopo l'ora tonda (quella che si sceglie di solito): email programmate e iscritti al sito
+  // Ogni 10 minuti, appena dopo l'ora tonda (quella che si sceglie di solito): email programmate
   cron.schedule(
     "1-59/10 * * * *",
     async () => {
       try {
         const r = await comunicazioniRegistrate("CRON");
-        if (r.eseguito && (r.risultato.inviate || r.risultato.erroreIscritti)) console.log("[cron] comunicazioni:", r.risultato);
+        if (r.eseguito && r.risultato.inviate) console.log("[cron] comunicazioni:", r.risultato);
       } catch (e) {
         console.error("[cron] errore comunicazioni:", e);
       }

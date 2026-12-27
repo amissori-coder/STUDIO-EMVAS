@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { postaInUscita } from "@/lib/mailer";
 import { appUrl } from "@/lib/notifications";
 import { emailValida, unisciRubrica, type Persona } from "@/lib/contatti-regole";
 import { codiceDisiscrizione } from "@/lib/segreti";
@@ -41,16 +42,36 @@ export function indirizziDisiscrizione(email: string) {
  * riattivarlo dalla sua area. Restano le comunicazioni di servizio ai clienti.
  */
 export async function disiscrivi(email: string) {
-  const dati = { iscrizione: "DISISCRITTO", disiscrittoIl: new Date(), daComunicare: true };
+  const dati = { iscrizione: "DISISCRITTO", disiscrittoIl: new Date() };
   await prisma.$transaction([
     prisma.contatto.upsert({ where: { email }, create: { email, origine: "STUDIO", ...dati }, update: dati }),
     prisma.user.updateMany({ where: { email, ruolo: "CLIENTE" }, data: { avvisoCircolari: false } }),
   ]);
 }
 
-/** Quante email possono ancora partire oggi: i fornitori di posta bloccano la casella di chi supera il loro limite. */
+/**
+ * Ha confermato dall'email di voler ricevere le comunicazioni. Vale anche per chi si era cancellato: è la sua scelta
+ * più recente, e se ha un accesso all'area clienti riaccende anche l'avviso delle circolari.
+ */
+export async function iscrivi(email: string, nome: string | null) {
+  const dati = { iscrizione: "ISCRITTO", iscrittoIl: new Date(), disiscrittoIl: null };
+  const c = await prisma.contatto.findUnique({ where: { email }, select: { nome: true, iscrizione: true } });
+  if (c?.iscrizione === "ISCRITTO") return false; // aveva già confermato: resta la data della prima volta
+  await prisma.$transaction([
+    prisma.contatto.upsert({ where: { email }, create: { email, nome, origine: "SITO", ...dati }, update: { ...dati, nome: c?.nome ?? nome } }),
+    prisma.user.updateMany({ where: { email, ruolo: "CLIENTE" }, data: { avvisoCircolari: true } }),
+  ]);
+  return true;
+}
+
+/**
+ * Quante email possono ancora partire oggi: Google blocca la casella di chi supera il suo limite (2000 al giorno con
+ * Workspace, 500 con @gmail.com). Si resta sotto, perché dalla stessa casella lo studio scrive anche a mano.
+ */
 export async function postaDisponibile(adesso = new Date()) {
-  const massimo = Math.max(1, Number(process.env.EMAIL_AL_GIORNO) || 1500);
+  const posta = await postaInUscita();
+  const gratuita = /@(gmail|googlemail)\.com>?$/i.test((posta?.via === "GMAIL" ? posta.email : posta?.da) ?? "");
+  const massimo = Math.max(1, Number(process.env.EMAIL_AL_GIORNO) || (gratuita ? 400 : 1500));
   const da = new Date(adesso.getTime() - 24 * 3600_000);
   const [a, b] = await Promise.all([
     prisma.comunicazioneInvio.count({ where: { esito: "INVIATA", createdAt: { gt: da } } }),

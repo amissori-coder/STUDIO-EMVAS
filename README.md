@@ -91,7 +91,7 @@ Il server esegue internamente (`node-cron`):
 - ogni giorno alle 07:30: promemoria scadenze agli assegnatari e allerta agli amministratori per i collaboratori assenti con attività in scadenza;
 - ogni 10 minuti: sincronizzazione Gmail;
 - ogni 10 minuti: nuove circolari sul sito e avvisi ai clienti (solo se accesi dalla pagina Circolari);
-- ogni 10 minuti: email programmate ai gruppi di contatti e, una volta l'ora, lettura degli iscritti da Mailchimp.
+- ogni 10 minuti: email programmate ai gruppi di contatti.
 
 In alternativa (`ENABLE_CRON=false`) puoi chiamare `GET /api/cron/daily`, `GET /api/cron/gmail`, `GET /api/cron/circolari` e
 `GET /api/cron/comunicazioni` con header

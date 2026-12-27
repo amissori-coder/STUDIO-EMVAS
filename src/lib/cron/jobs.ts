@@ -176,7 +176,7 @@ export function circolariRegistrate(origine: OrigineJob, soloRicerca = false) {
   return eseguiRegistrato("circolari", origine, () => controllaCircolari({ soloRicerca }), () => "OK");
 }
 
-/** Iscritti al sito ed email programmate ai contatti (con lucchetto). Se è solo Mailchimp a non rispondere, le email partono lo stesso. */
-export function comunicazioniRegistrate(origine: OrigineJob, iscrittiAdesso = false) {
-  return eseguiRegistrato("comunicazioni", origine, () => lavoraComunicazioni({ iscrittiAdesso }), (r) => (r.erroreIscritti ? "PARZIALE" : "OK"));
+/** Email programmate ai gruppi di contatti (con lucchetto). */
+export function comunicazioniRegistrate(origine: OrigineJob) {
+  return eseguiRegistrato("comunicazioni", origine, () => lavoraComunicazioni(), () => "OK");
 }

@@ -102,7 +102,7 @@ fatto "Configurazione salvata"
 
 echo "  Riavvio la piattaforma: resta ferma per circa mezzo minuto…"
 if (cd "$APP_DIR" && docker compose up -d >/dev/null 2>&1); then
-  fatto "Fatto. Per vedere un'email come arriva ai clienti: pagina Circolari, pulsante «Prova su di me»."
+  fatto "Fatto. Per controllare: nella piattaforma, Contatti > Collegamenti, pulsante «Mandami una prova»."
 else
   errore "La configurazione è salvata ma il riavvio non è riuscito: apri Docker Desktop, poi esegui"
   echo "    cd $APP_DIR && docker compose up -d"

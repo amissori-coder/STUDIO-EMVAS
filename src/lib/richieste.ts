@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { STATI_TASK_APERTI } from "@/lib/constants";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { allineaPassaggioDocumenti } from "@/lib/passaggi";
 import { conta, formatDate, truncate } from "@/lib/utils";
@@ -33,7 +33,7 @@ export interface EsitoAvviso {
 
 /**
  * Avvisa le persone del cliente: la richiesta la vedono comunque entrando nell'area clienti; l'email
- * parte solo se lo studio ha configurato la posta in uscita (SMTP) e la persona non l'ha disattivata.
+ * parte solo se lo studio ha configurato la posta in uscita e la persona non l'ha disattivata.
  */
 export async function avvisaCliente(r: { clientId: string; titolo: string; nota: string | null; scadenza: Date | null }, motivo: "nuova" | "sollecito" | "riaperta"): Promise<EsitoAvviso> {
   const persone = await utentiPortale(r.clientId);
@@ -42,7 +42,7 @@ export async function avvisaCliente(r: { clientId: string; titolo: string; nota:
   const corpo = `${motivo === "sollecito" ? "Non abbiamo ancora ricevuto i documenti" : "Ci servono questi documenti"}${entro}.${r.nota ? ` ${truncate(r.nota, 300)}` : ""} Puoi caricarli dall'area clienti.`;
   let recapitati = 0;
   for (const p of persone) if (await notify({ userId: p.id, tipo: "RICHIESTA_DOCUMENTI", titolo, corpo, link: "/portale", email: true })) recapitati++;
-  return { persone: recapitati, email: isMailerConfigured() ? persone.filter((p) => p.notificaEmail).length : 0 };
+  return { persone: recapitati, email: (await postaConfigurata()) ? persone.filter((p) => p.notificaEmail).length : 0 };
 }
 
 /**
@@ -58,7 +58,7 @@ export async function avvisaClienteElenco(clientId: string, titoli: string[], sc
   const corpo = `Ci servono questi documenti${entro}: ${elenco}.${nota ? ` ${truncate(nota, 300)}` : ""} Puoi caricarli dall'area clienti, uno per richiesta.`;
   let recapitati = 0;
   for (const p of persone) if (await notify({ userId: p.id, tipo: "RICHIESTA_DOCUMENTI", titolo, corpo, link: "/portale", email: true })) recapitati++;
-  return { persone: recapitati, email: isMailerConfigured() ? persone.filter((p) => p.notificaEmail).length : 0 };
+  return { persone: recapitati, email: (await postaConfigurata()) ? persone.filter((p) => p.notificaEmail).length : 0 };
 }
 
 /**

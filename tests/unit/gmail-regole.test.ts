@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { clienteUnivoco, giorniDaRecuperare, pianoImportazione } from "../../src/lib/gmail-regole";
+import { clienteUnivoco, giorniDaRecuperare, pianoImportazione, scrittaDallaPiattaforma, TESTATA_AUTOMATICA } from "../../src/lib/gmail-regole";
 
 describe("importazione Gmail: regole", () => {
   it("associa solo quando l'indirizzo porta a un unico cliente", () => {
@@ -61,5 +61,11 @@ describe("importazione Gmail: messaggio per l'utente", () => {
     const { riepilogoSincronizzazione } = await import("../../src/lib/gmail-regole");
     const r = riepilogoSincronizzazione([{ imported: 3, linked: 1, restanti: 0, error: "Token\nscaduto" }]);
     assert.deepEqual(r, { ok: false, testo: "Sincronizzazione con errori: Token scaduto (importate comunque 3 email)" });
+  });
+
+  it("riconosce le email mandate dalla piattaforma, comunque sia scritta la testata", () => {
+    assert.equal(scrittaDallaPiattaforma([{ name: "Subject", value: "x" }, { name: TESTATA_AUTOMATICA.toUpperCase(), value: "automatica" }]), true);
+    assert.equal(scrittaDallaPiattaforma([{ name: "Subject", value: TESTATA_AUTOMATICA }]), false);
+    assert.equal(scrittaDallaPiattaforma(undefined), false);
   });
 });

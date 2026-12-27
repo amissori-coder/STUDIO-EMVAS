@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ContactRound } from "lucide-react";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { filtroDaParametri, GRUPPI_CONTATTI, parametriDaFiltro, type GruppoContatti } from "@/lib/contatti-regole";
-import { statoMailchimp } from "@/lib/mailchimp";
+import { postaConfigurata } from "@/lib/mailer";
 import { conta } from "@/lib/utils";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pillole } from "@/components/ui/Pillole";
 import { ElencoContatti } from "@/modules/contatti/ElencoContatti";
 import { FiltriContatti } from "@/modules/contatti/FiltriContatti";
+import { ImportaContatti } from "@/modules/contatti/ImportaContatti";
 import { NuovoContatto } from "@/modules/contatti/NuovoContatto";
 import { elencoContatti, scelteFiltro } from "@/modules/contatti/queries";
 import { Schede } from "@/modules/contatti/Schede";
@@ -23,7 +24,7 @@ export default async function ContattiPage(props: PageProps<"/contatti">) {
   const sp = await props.searchParams;
   const filtro = filtroDaParametri(sp);
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 200) : "";
-  const [r, scelte, mailchimp] = await Promise.all([elencoContatti(filtro, q, Number(sp.pagina) || 1), scelteFiltro(), statoMailchimp()]);
+  const [r, scelte, posta] = await Promise.all([elencoContatti(filtro, q, Number(sp.pagina) || 1), scelteFiltro(), postaConfigurata()]);
   const indirizzo = (altro: { chi?: GruppoContatti; pagina?: number }) => {
     const p = parametriDaFiltro(altro.chi ? { chi: altro.chi, categorie: filtro.categorie } : filtro);
     if (q) p.set("q", q);
@@ -39,6 +40,7 @@ export default async function ContattiPage(props: PageProps<"/contatti">) {
         description="Clienti, iscritti al sito e altre persone, una volta sola per ogni indirizzo email."
         actions={
           <>
+            {admin && <ImportaContatti categorie={scelte.categorie} />}
             <NuovoContatto categorie={scelte.categorie} />
             {/* la ricerca per parole non diventa un gruppo di destinatari: si scrive a chi rientra nel filtro */}
             {!q && r.totale > 0 && <Button href={`/contatti/comunicazioni/nuova?${parametriDaFiltro(filtro)}`}>Scrivi a questi contatti</Button>}
@@ -47,11 +49,11 @@ export default async function ContattiPage(props: PageProps<"/contatti">) {
       />
       <Schede attiva="rubrica" admin={admin} />
 
-      {!mailchimp && admin && (
-        <Alert className="mb-3">
-          Per vedere qui gli iscritti alla newsletter del sito{" "}
-          <Link href="/contatti/collegamenti" className="font-medium text-brand-700 underline">
-            collega Mailchimp
+      {!posta && admin && (
+        <Alert kind="warning" className="mb-3">
+          Le email non possono partire:{" "}
+          <Link href="/contatti/collegamenti" className="font-medium underline">
+            scegli il Gmail da cui mandarle
           </Link>
           .
         </Alert>

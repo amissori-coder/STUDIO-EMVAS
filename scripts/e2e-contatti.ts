@@ -1,13 +1,11 @@
-// Prova dal vero di contatti, email a gruppi e circolari dal PDF, senza toccare Mailchimp, il sito né la posta
-// dello studio: questo script fa da sito (WordPress finto, porta 4030), da posta (4035) e da Mailchimp (4040).
-// La piattaforma va avviata puntando qui, con i dati demo:
-//   CIRCOLARI_SITO=http://127.0.0.1:4030 MAILCHIMP_API=http://127.0.0.1:4040/3.0 SMTP_HOST=127.0.0.1 SMTP_PORT=4035 \
-//   SMTP_USER= SMTP_FROM='Studio EMVAS <studio@prova.local>' CRON_SECRET=prova ENABLE_CRON=false npm start
+// Prova dal vero di contatti, email a gruppi e circolari dal PDF, senza toccare Gmail, il sito né le persone vere:
+// questo script fa da sito (WordPress finto, porta 4030) e da Google (consenso e invio da Gmail, porta 4035).
+// La piattaforma va avviata puntando qui, con i dati demo e senza SMTP:
+//   CIRCOLARI_SITO=http://127.0.0.1:4030 GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto \
+//   GOOGLE_API_BASE=http://127.0.0.1:4035 SMTP_HOST= CRON_SECRET=prova ENABLE_CRON=false npm start
 // Uso: BASE_URL=http://localhost:3000 CRON_SECRET=prova npx tsx scripts/e2e-contatti.ts
 import http from "node:http";
-import net from "node:net";
 import fs from "node:fs";
-import { createHash } from "node:crypto";
 import { chromium, type Page } from "playwright";
 import { PrismaClient } from "@prisma/client";
 import { accedi } from "./accesso-e2e";
@@ -96,32 +94,6 @@ const sito = http.createServer(async (req, res) => {
   res.writeHead(200, { "Content-Type": "text/html" }).end(`<h1>${u.pathname}</h1>`);
 });
 
-// --- Mailchimp finto ---------------------------------------------------------------------------------
-const CHIAVE = "chiave-finta-per-le-prove"; // non ha il formato di una chiave vera, apposta
-const iscritti = new Map<string, { stato: string; nome?: string; cambiato: Date }>();
-const iscrivi = (email: string, stato = "subscribed", nome = "") => iscritti.set(email, { stato, nome, cambiato: new Date() });
-let mailchimpGuasto = false;
-const mailchimp = http.createServer(async (req, res) => {
-  const u = new URL(req.url ?? "/", "http://x");
-  const json = (stato: number, dati: unknown) => res.writeHead(stato, { "Content-Type": "application/json" }).end(JSON.stringify(dati));
-  const corpo = await corpoDi(req);
-  if (mailchimpGuasto) return json(500, {});
-  if (!Buffer.from((req.headers.authorization ?? "").replace("Basic ", ""), "base64").toString().endsWith(`:${CHIAVE}`)) return json(401, {});
-  if (u.pathname === "/3.0/lists") return json(200, { lists: [{ id: "abc123", name: "Newsletter" }] });
-  if (u.pathname === "/3.0/lists/abc123/members") {
-    const da = Number(u.searchParams.get("offset"));
-    const membri = [...iscritti].map(([email, i]) => ({ email_address: email, status: i.stato, merge_fields: { FNAME: i.nome, LNAME: "" }, timestamp_opt: "2025-03-01T10:00:00+00:00", last_changed: i.cambiato.toISOString() }));
-    return json(200, { members: membri.slice(da, da + Number(u.searchParams.get("count"))) });
-  }
-  const md5 = /\/members\/([0-9a-f]{32})$/.exec(u.pathname)?.[1];
-  const email = [...iscritti.keys()].find((e) => createHash("md5").update(e).digest("hex") === md5);
-  if (req.method === "PATCH" && email) {
-    iscritti.set(email, { ...iscritti.get(email)!, stato: (JSON.parse(corpo.toString()) as { status: string }).status, cambiato: new Date() });
-    return json(200, {});
-  }
-  json(404, {});
-});
-
 // --- posta finta -------------------------------------------------------------------------------------
 interface Lettera {
   a: string;
@@ -143,47 +115,33 @@ function leggiLettera(a: string, grezza: string): Lettera {
   // le testate lunghe vanno a capo con uno spazio: si ricompongono
   return { a, oggetto: parola(oggetto).trim(), testo, grezza: grezza.replace(/\n[ \t]+/g, " ") };
 }
-const posta = net.createServer((s) => {
-  let a = "";
-  let corpo: string | null = null;
-  let resto = "";
-  const di = (t: string) => s.write(`${t}\r\n`);
-  di("220 prova");
-  s.on("error", () => {});
-  s.on("data", (d) => {
-    resto += d.toString("utf8");
-    for (let i; (i = resto.indexOf("\r\n")) >= 0; ) {
-      const riga = resto.slice(0, i);
-      resto = resto.slice(i + 2);
-      if (corpo !== null) {
-        if (riga === ".") {
-          lettere.push(leggiLettera(a, corpo));
-          corpo = null;
-          di("250 presa");
-        } else corpo += `${riga}\n`;
-      } else if (/^(EHLO|HELO)/i.test(riga)) di("250 prova");
-      else if (/^RCPT TO:/i.test(riga)) {
-        a = /<([^>]+)>/.exec(riga)?.[1] ?? "";
-        di(postaGuasta ? "550 rifiutata" : "250 ok");
-      } else if (/^DATA/i.test(riga)) {
-        corpo = "";
-        di("354 avanti");
-      } else if (/^QUIT/i.test(riga)) {
-        di("221 ciao");
-        s.end();
-      } else di("250 ok");
-    }
-  });
+/** Google finto: concede tutto quello che si chiede, e quello che si invia da Gmail finisce in `lettere`. */
+const CASELLA = "studio@prova.local";
+const google = http.createServer(async (req, res) => {
+  const u = new URL(req.url ?? "/", "http://x");
+  const json = (stato: number, dati: unknown) => res.writeHead(stato, { "Content-Type": "application/json" }).end(JSON.stringify(dati));
+  const corpo = (await corpoDi(req)).toString("utf8");
+  if (u.pathname === "/auth") {
+    const ritorno = new URL(u.searchParams.get("redirect_uri") ?? "");
+    ritorno.searchParams.set("code", Buffer.from(u.searchParams.get("scope") ?? "").toString("base64url"));
+    ritorno.searchParams.set("state", u.searchParams.get("state") ?? "");
+    return res.writeHead(302, { Location: ritorno.toString() }).end();
+  }
+  if (u.pathname === "/token") return json(200, { access_token: "accesso", refresh_token: "rinnovo", expires_in: 3600, scope: Buffer.from(new URLSearchParams(corpo).get("code") ?? "", "base64url").toString(), token_type: "Bearer" });
+  if (req.headers.authorization !== "Bearer accesso") return json(401, {});
+  if (u.pathname === "/userinfo") return json(200, { sub: "1", email: CASELLA, email_verified: true, name: "Studio" });
+  if (u.pathname === "/gmail/v1/users/me/messages/send") {
+    if (postaGuasta) return json(500, { error: { message: "guasto" } });
+    const grezza = Buffer.from((JSON.parse(corpo) as { raw: string }).raw, "base64url").toString("utf8").replace(/\r\n/g, "\n");
+    lettere.push(leggiLettera(/^To: (.*)$/m.exec(grezza)?.[1] ?? "", grezza));
+    return json(200, { id: `m${lettere.length}`, threadId: "t" });
+  }
+  json(404, { error: { message: "non previsto" } });
 });
 
 const cron = async (quale: "comunicazioni" | "circolari") => {
   const r = await fetch(`${BASE}/api/cron/${quale}`, { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } });
   return { ...((await r.json().catch(() => ({}))) as { esito?: string }), stato: r.status };
-};
-/** Il giro successivo a un'ora di distanza: rilegge anche gli iscritti. */
-const unOraDopo = async () => {
-  await prisma.setting.updateMany({ where: { key: "mailchimp.ultima" }, data: { value: new Date(Date.now() - 3600_000).toISOString() } });
-  return cron("comunicazioni");
 };
 async function finche(cond: () => Promise<boolean> | boolean, ms = 15_000) {
   for (const fine = Date.now() + ms; Date.now() < fine; await new Promise((r) => setTimeout(r, 200))) if (await cond()) return true;
@@ -196,6 +154,29 @@ const statoDi = async (oggetto: string) => (await prisma.comunicazione.findFirst
 const a = () => lettere.map((l) => l.a).sort();
 const uguali = (x: string[], y: string[]) => JSON.stringify([...x].sort()) === JSON.stringify([...y].sort());
 
+let giro = 0;
+/** Il modulo del sito, mandato come fa il browser di un visitatore ogni volta diverso. */
+const chiedi = (campi: Record<string, string>, ip = `10.0.0.${++giro}`) =>
+  fetch(`${BASE}/api/iscrizione`, { method: "POST", redirect: "manual", headers: { "x-forwarded-for": ip }, body: new URLSearchParams(campi) }).then((r) => r.headers.get("location"));
+const collegamentoPer = (email: string) => /https?:\/\/\S+\/iscriviti\/(\S+)/.exec(lettere.findLast((l) => l.a === email)?.testo ?? "")?.[1] ?? "";
+async function iscrivi(anonimo: Page, email: string, nome = "") {
+  await chiedi({ email, nome });
+  await anonimo.goto(`${BASE}/iscriviti/${collegamentoPer(email)}`);
+  await anonimo.click("text=Sì, iscrivimi");
+  await anonimo.waitForSelector("text=Iscrizione confermata");
+}
+const contatto = (email: string) => prisma.contatto.findUnique({ where: { email } });
+async function importa(page: Page, nome: string, righe: string[], tipo?: string) {
+  await page.goto(`${BASE}/contatti`);
+  await page.getByRole("button", { name: "Importa" }).click();
+  await page.setInputFiles("#ic-file", { name: nome, mimeType: "text/csv", buffer: Buffer.from(righe.join("\r\n")) });
+  if (tipo) await page.locator("dialog[open]").getByText(tipo).click();
+}
+const confermaImporta = async (page: Page, esito: string) => {
+  await page.locator("dialog[open]").getByRole("button", { name: "Importa" }).click();
+  await page.waitForSelector(`text=${esito}`);
+};
+
 /** Un PDF impaginato come le circolari vere: copertina, piè di pagina ripetuto, elenchi e tabella su due pagine. */
 async function pdfDiProva(page: Page) {
   const righe = Array.from({ length: 34 }, (_, i) => `<tr><td>Voce di prova ${i + 1}</td><td>${3900 + i}</td></tr>`).join("");
@@ -207,36 +188,90 @@ async function pdfDiProva(page: Page) {
 
 async function main() {
   if (!/127\.0\.0\.1|localhost/.test(BASE)) throw new Error("questa prova scrive nel database: solo in locale");
-  await Promise.all([[sito, 4030], [posta, 4035], [mailchimp, 4040]].map(([s, porta]) => new Promise<void>((r) => (s as net.Server).listen(porta as number, "127.0.0.1", r))));
+  await Promise.all(([[sito, 4030], [google, 4035]] as const).map(([server, porta]) => new Promise<void>((r) => server.listen(porta, "127.0.0.1", r))));
   const [primo] = await prisma.client.findMany({ where: { attivo: true, email: { not: null } }, orderBy: { id: "asc" }, take: 1 });
   const emailCliente = primo!.email!.toLowerCase();
-  for (const e of ["uno@sito.test", "due@sito.test", "tre@sito.test"]) iscrivi(e, "subscribed", e === "uno@sito.test" ? "Ugo" : "");
-  iscrivi("attesa@sito.test", "pending");
-  iscrivi("basta@sito.test", "unsubscribed");
-  iscrivi(emailCliente); // un cliente che si è anche iscritto dal sito
-
   const browser = await chromium.launch({ executablePath: exePath });
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 900 } })).newPage();
   page.on("dialog", (d) => d.accept());
   await accedi(page, BASE, ADMIN.email, ADMIN.password);
 
-  // --- collegamento a Mailchimp
-  await page.goto(`${BASE}/contatti/collegamenti`);
+  const anonimo = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await prisma.googleAccount.updateMany({ data: { googleEmail: CASELLA } }); // la casella dei dati demo, senza ancora il permesso di inviare
+
+  // --- la casella da cui partono le email
+  verifica((await chiedi({ email: "presto@sito.test" })) === "/iscriviti?esito=ferma", "senza una casella l'iscrizione lo dice, invece di promettere un'email");
+  await page.goto(`${BASE}/contatti`);
+  await page.click("text=scegli il Gmail da cui mandarle");
+  await page.waitForURL(/collegamenti/);
+  await foto(page, "collegamenti-prima");
+  await page.click("text=Collega il mio Gmail");
+  await page.waitForSelector(`text=Manda da ${CASELLA}`);
+  verifica(new URL(page.url()).pathname === "/contatti/collegamenti", "dopo il permesso di Google si torna qui", page.url());
+  await page.click(`text=Manda da ${CASELLA}`);
+  await page.waitForSelector(`text=Da adesso le email partono da ${CASELLA}`);
+  await page.click("text=Mandami una prova");
+  await page.waitForSelector("text=guarda anche da quale indirizzo arriva");
+  verifica(uguali(a(), [ADMIN.email]) && /^From: "?Studio EMVAS"? <studio@prova\.local>$/m.test(lettere[0]!.grezza) && /^X-Studio-Emvas:/im.test(lettere[0]!.grezza), "la posta parte dal Gmail scelto, con il nome dello studio", lettere[0]?.grezza.slice(0, 300));
   await foto(page, "collegamenti");
-  await page.fill("#mc-chiave", "sbagliata-us21");
-  await page.click("text=Collega Mailchimp");
-  await page.waitForSelector("text=Mailchimp non riconosce questa chiave");
-  await page.fill("#mc-chiave", CHIAVE);
-  await page.click("text=Collega Mailchimp");
-  await page.waitForSelector("text=/Collegato: «Newsletter»\\. 4 iscritti sono in rubrica/");
-  const salvata = (await prisma.setting.findUnique({ where: { key: "mailchimp.chiave" } }))!.value;
-  verifica(!salvata.includes("finta"), "la chiave è salvata cifrata");
+  const codiceModulo = await page.locator("pre").innerText();
+  lettere.length = 0;
+
+  verifica(codiceModulo.includes(`action="${process.env.APP_URL ?? BASE}/api/iscrizione"`), "il codice per il sito porta l'indirizzo della piattaforma", codiceModulo);
+
+  // --- iscrizione dal sito: il codice da incollare, su una pagina di un altro indirizzo
+  await anonimo.goto(`${SITO}/qualsiasi`);
+  await anonimo.evaluate((h) => void (document.body.innerHTML = h), codiceModulo);
+  await anonimo.getByLabel("Email").fill("Uno@Sito.test");
+  await anonimo.click('input[type="submit"]');
+  await anonimo.waitForSelector("text=Controlla la posta");
+  verifica(new URL(anonimo.url()).origin === new URL(BASE).origin && uguali(a(), ["uno@sito.test"]) && (await contatto("uno@sito.test")) === null, "il modulo del sito manda l'email di conferma; finché non conferma non è salvato", [anonimo.url(), a()]);
+  await anonimo.goto(`${BASE}/iscriviti`);
+  await foto(anonimo, "tel-iscriviti");
+  await anonimo.fill("#is-email", "uno@sito.test");
+  await anonimo.fill("#is-nome", "Ugo");
+  await anonimo.getByRole("button", { name: "Iscriviti" }).click();
+  await anonimo.waitForSelector("text=Controlla la posta");
+  const codice = collegamentoPer("uno@sito.test");
+  await anonimo.goto(`${BASE}/iscriviti/${codice}`);
+  await foto(anonimo, "tel-conferma");
+  verifica(lettere.length === 2 && (await contatto("uno@sito.test")) === null, "aprire il collegamento non iscrive nessuno");
+  await anonimo.click("text=Sì, iscrivimi");
+  await anonimo.waitForSelector("text=Iscrizione confermata");
+  const ugo = await contatto("uno@sito.test");
+  verifica(ugo?.iscrizione === "ISCRITTO" && ugo.origine === "SITO" && ugo.nome === "Ugo" && ugo.iscrittoIl !== null, "il pulsante iscrive, con il nome e la data", ugo);
+  await anonimo.goto(`${BASE}/iscriviti/${codice.slice(0, -3)}xyz`);
+  verifica((await anonimo.locator("text=Collegamento scaduto").count()) === 1, "un collegamento falsificato non iscrive");
+  lettere.length = 0;
+  const risposte = [await chiedi({ email: "uno@sito.test" }), await chiedi({ email: "robot@sito.test", azienda_web: "x" }), await chiedi({ email: "non è un indirizzo" })];
+  verifica(uguali(risposte as string[], ["/iscriviti?esito=inviata", "/iscriviti?esito=inviata", "/iscriviti?esito=indirizzo"]) && lettere.length === 0, "già iscritto: nessuna email e nessuna indicazione a chi prova; i programmi automatici restano fuori", [risposte, a()]);
+  for (let i = 0; i < 4; i++) await chiedi({ email: "attesa@sito.test" });
+  verifica(lettere.length === 3, "allo stesso indirizzo non più di tre email al giorno", lettere.length);
+  const raffica = [];
+  for (let i = 0; i < 11; i++) raffica.push(await chiedi({ email: "uno@sito.test" }, "10.9.9.9"));
+  verifica(raffica[9] === "/iscriviti?esito=inviata" && raffica[10] === "/iscriviti?esito=troppe", "troppe richieste dalla stessa connessione: si ferma", raffica);
+
+  // --- l'elenco raccolto finora, da un file
+  const TITOLI = '"Email Address","First Name","Last Name",CONFIRM_TIME';
+  await importa(page, "subscribed_members_export.csv", [TITOLI, 'due@sito.test,"","","2021-03-04 10:11:12"', '"tre@sito.test","","",', `${emailCliente.toUpperCase()},,,`, "due@sito.test,,,", "senza chiocciola,,,"]);
+  await page.waitForSelector("text=3 indirizzi trovati");
+  verifica((await page.locator("dialog[open]").innerText()).includes("1 ripetuto, 1 riga senza un'email valida") && (await page.locator('dialog[open] input[type="radio"]').first().isChecked()), "il file scaricato si legge e si riconosce", await page.locator("dialog[open]").innerText());
+  await foto(page, "importa");
+  await confermaImporta(page, "3 contatti aggiunti");
+  const due = await contatto("due@sito.test");
+  verifica(due?.iscrizione === "ISCRITTO" && due.iscrittoIl?.toISOString().startsWith("2021-03-04") === true && due.origine === "MANUALE", "gli iscritti restano iscritti, con la data del loro consenso", due);
+  await importa(page, "unsubscribed_members_export.csv", ["Email Address", "basta@sito.test"]);
+  await confermaImporta(page, "1 contatto aggiunto");
+  await importa(page, "elenco.csv", ["Nome;Email", "Bea Basta;basta@sito.test"], "Iscritti: hanno chiesto");
+  await confermaImporta(page, "1 aveva chiesto di non ricevere più email, e resta così");
+  verifica((await contatto("basta@sito.test"))?.iscrizione === "DISISCRITTO", "chi si era cancellato non torna iscritto con un file");
 
   // --- rubrica unica
   await page.goto(`${BASE}/contatti?chi=iscritti`);
-  verifica((await page.locator("ul >> text=Ugo").count()) === 1 && (await page.locator('a[href^="/contatti/scheda"]').count()) === 4, "gli iscritti al sito sono in rubrica; chi non ha confermato o si è cancellato no");
+  verifica((await page.locator("ul >> text=Ugo").count()) === 1 && (await page.locator('a[href^="/contatti/scheda"]').count()) === 4, "gli iscritti sono in rubrica; chi non ha confermato o si è cancellato no");
   verifica((await prisma.contatto.count({ where: { email: emailCliente } })) === 1 && (await page.locator('a[href^="/contatti/scheda"]', { hasText: emailCliente }).count()) === 1, "cliente e iscritto con la stessa email: una persona sola");
   await foto(page, "rubrica-iscritti");
+  lettere.length = 0;
 
   // categoria nuova a due persone, poi un contatto aggiunto a mano direttamente in categoria
   await page.getByLabel("Scegli Ugo").check();
@@ -267,9 +302,9 @@ async function main() {
   await page.click("text=Nuovo contatto");
   await page.fill("#nc-email", "nuovo@bar.test");
   await page.fill("#nc-nome", "Nadia Nuova");
-  await page.locator("dialog").getByLabel("Ristoratori").check();
+  await page.locator("dialog[open]").getByLabel("Ristoratori").check();
   await page.getByLabel(/Ha chiesto di ricevere le comunicazioni/).check();
-  await page.locator("dialog").getByRole("button", { name: "Aggiungi" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Aggiungi" }).click();
   await page.waitForURL(/contatti\/scheda/);
   await foto(page, "scheda-nuova");
   const prog = await statoDi("Novità per {nome}");
@@ -285,7 +320,6 @@ async function main() {
 
   // --- cancellazione dal collegamento nell'email
   const via = /https?:\/\/\S+\/disiscrizione\/\S+/.exec(perUgo?.testo ?? "")?.[0] ?? "";
-  const anonimo = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   const percorso = new URL(via).pathname;
   await anonimo.goto(BASE + percorso);
   await foto(anonimo, "disiscrizione");
@@ -295,8 +329,6 @@ async function main() {
   verifica((await prisma.contatto.findUnique({ where: { email: "uno@sito.test" } }))?.iscrizione === "DISISCRITTO", "il pulsante cancella");
   await anonimo.goto(`${BASE}${percorso.slice(0, -3)}xyz`);
   verifica((await anonimo.locator("text=Collegamento non valido").count()) === 1, "un collegamento falsificato non vale");
-  await unOraDopo();
-  verifica(iscritti.get("uno@sito.test")?.stato === "unsubscribed" && (await prisma.contatto.findUnique({ where: { email: "uno@sito.test" } }))?.iscrizione === "DISISCRITTO", "la cancellazione arriva anche in Mailchimp e non viene annullata dalla lettura successiva", iscritti.get("uno@sito.test"));
   const unClic = /^List-Unsubscribe:\s*<([^>]+)>/m.exec(perDue?.grezza ?? "")?.[1] ?? "";
   const r1 = await fetch(BASE + new URL(unClic).pathname, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "Content-Type": "application/x-www-form-urlencoded" } });
   verifica(r1.status === 200 && (await prisma.contatto.findUnique({ where: { email: "due@sito.test" } }))?.iscrizione === "DISISCRITTO", "«Annulla iscrizione» di Gmail funziona senza accesso", r1.status);
@@ -341,17 +373,17 @@ async function main() {
 
   const ora = new Date().getHours();
   const diGiorno = ora >= ORA_INIZIO && ora < ORA_FINE;
+  await iscrivi(anonimo, "dopo@sito.test");
   lettere.length = 0;
-  iscrivi("dopo@sito.test");
-  await unOraDopo();
+  await cron("comunicazioni");
   verifica(uguali(a(), diGiorno ? ["dopo@sito.test"] : []), diGiorno ? "chi si iscrive dal sito dopo l'invio la riceve, e solo lui" : "di notte chi si aggiunge aspetta il mattino", a());
   await page.goto(`${BASE}/contatti/comunicazioni/${mandate.id}`);
   await foto(page, "comunicazione-inviata");
   await page.click("text=Chiudi: non mandarla a chi si aggiunge");
   await page.waitForSelector("text=Chi si aggiunge da adesso non la riceve più");
+  await iscrivi(anonimo, "tardi@sito.test");
   lettere.length = 0;
-  iscrivi("tardi@sito.test");
-  await unOraDopo();
+  await cron("comunicazioni");
   verifica(lettere.length === 0, "chiusa: chi arriva dopo non la riceve", a());
 
   // di servizio: ai clienti, anche a chi non vuole le informative
@@ -363,17 +395,26 @@ async function main() {
   verifica((await page.locator("text=Esclusi").count()) === 0, "di servizio: raggiunge tutti i clienti");
   verifica(!(await page.locator("text=Come arriva").locator("xpath=ancestor::div[3]").innerText()).includes("Non voglio più riceverne"), "di servizio: senza collegamento di cancellazione");
 
-  // Mailchimp che non risponde non ferma gli invii; chi sparisce dall'elenco non riceve più nulla
-  mailchimpGuasto = true;
-  const guasto = await unOraDopo();
-  verifica(guasto.stato === 200 && guasto.esito === "PARZIALE", "Mailchimp guasto: il giro prosegue e lo segnala", guasto);
-  mailchimpGuasto = false;
-  iscritti.delete("tre@sito.test");
-  await unOraDopo();
-  verifica((await prisma.contatto.findUnique({ where: { email: "tre@sito.test" } }))?.iscrizione === "DISISCRITTO", "tolto da Mailchimp: non è più iscritto nemmeno qui");
-  iscrivi("tre@sito.test");
-  await unOraDopo();
-  verifica((await prisma.contatto.findUnique({ where: { email: "tre@sito.test" } }))?.iscrizione === "ISCRITTO", "rimesso in Mailchimp: torna iscritto");
+  // chi si era cancellato può iscriversi di nuovo, da solo
+  await prisma.contatto.update({ where: { email: "tre@sito.test" }, data: { iscrizione: "DISISCRITTO", disiscrittoIl: new Date() } });
+  await iscrivi(anonimo, "tre@sito.test");
+  const tornato = await contatto("tre@sito.test");
+  verifica(tornato?.iscrizione === "ISCRITTO" && tornato.disiscrittoIl === null, "chi si era cancellato può iscriversi di nuovo", tornato);
+
+  // il Gmail scelto non è più collegato: non parte nulla e lo studio lo sa; ricollegato, riparte da solo
+  lettere.length = 0;
+  const conto = await prisma.googleAccount.findFirstOrThrow({ where: { googleEmail: CASELLA } });
+  await prisma.googleAccount.update({ where: { id: conto.id }, data: { scope: conto.scope.replace(/\S*gmail\.send/, "") } });
+  await prisma.comunicazione.create({ data: { oggetto: "Senza casella", testo: "x", tipo: "INFORMATIVA", filtro: JSON.stringify({ chi: "iscritti", categorie: [categoria] }), stato: "PROGRAMMATA", quando: new Date(Date.now() - 1000) } });
+  await cron("comunicazioni");
+  const senza = await statoDi("Senza casella");
+  verifica(lettere.length === 0 && senza.stato === "IN_INVIO" && (senza.problema ?? "").includes("Collegamenti"), "Gmail scollegato: l'invio aspetta e dice dove andare", senza);
+  await page.goto(`${BASE}/contatti/collegamenti`);
+  verifica((await page.locator("text=La casella scelta non è più collegata").count()) === 1 && (await page.locator("text=Collega il mio Gmail").count()) === 1, "Collegamenti lo segnala e propone di ricollegarla");
+  await foto(page, "collegamenti-scollegata");
+  await prisma.googleAccount.update({ where: { id: conto.id }, data: { scope: conto.scope } });
+  await cron("comunicazioni");
+  verifica((await statoDi("Senza casella")).stato === "INVIATA" && uguali(a(), ["nuovo@bar.test"]), "ricollegato: l'email parte", a());
 
   // --- circolare dal PDF
   await page.goto(`${BASE}/contatti/collegamenti`);
@@ -462,7 +503,7 @@ async function main() {
   verifica((await col.locator("text=Manda adesso").count()) === 0 && (await col.locator("text=Salva la bozza").count()) === 1, "un collaboratore prepara la bozza ma non la manda");
   await col.goto(`${BASE}/contatti/collegamenti`);
   await col.waitForURL(/\/dashboard/).catch(() => null);
-  verifica(new URL(col.url()).pathname === "/dashboard" && (await col.locator("#mc-chiave").count()) === 0, "i collegamenti li vede solo un amministratore", col.url());
+  verifica(new URL(col.url()).pathname === "/dashboard" && (await col.locator("#ws-utente").count()) === 0, "i collegamenti li vede solo un amministratore", col.url());
   await col.goto(`${BASE}/circolari/bozze/${(await prisma.bozzaCircolare.findFirstOrThrow()).id}`);
   verifica((await col.locator("text=/Pubblica sul sito|Aggiorna l'articolo/").count()) === 0, "un collaboratore controlla il testo ma non pubblica");
   const cli = await (await browser.newContext()).newPage();
@@ -480,7 +521,7 @@ async function main() {
     await page.goto(`${BASE}/contatti/categorie`);
     await foto(page, "categorie");
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const [p, n] of [["/contatti", "rubrica"], ["/contatti/comunicazioni/nuova?chi=clienti", "scrivi"], ["/contatti/collegamenti", "collegamenti"], [`/circolari/bozze/${(await prisma.bozzaCircolare.findFirstOrThrow()).id}`, "editor"], ["/circolari", "circolari"]]) {
+    for (const [p, n] of [["/contatti", "rubrica"], ["/contatti/comunicazioni/nuova?chi=clienti", "scrivi"], ["/contatti/collegamenti", "collegamenti"], ["/iscriviti", "iscriviti-pagina"], [`/circolari/bozze/${(await prisma.bozzaCircolare.findFirstOrThrow()).id}`, "editor"], ["/circolari", "circolari"]]) {
       await page.goto(BASE + p);
       await foto(page, `tel-${n}`);
       const largo = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -498,8 +539,7 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
     sito.close();
-    posta.close();
-    mailchimp.close();
+    google.close();
     console.log(errori ? `\n${errori} controlli falliti` : "\nTutto a posto");
     process.exit(errori ? 1 : 0);
   });

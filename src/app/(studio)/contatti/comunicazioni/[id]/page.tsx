@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { contaInvii, fraseInvio } from "@/lib/comunicazioni";
 import { emailComunicazione, leggiFiltro, STATI_COMUNICAZIONE, TIPI_COMUNICAZIONE, type StatoComunicazione, type TipoComunicazione } from "@/lib/contatti-regole";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { formatDateTime } from "@/lib/utils";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -42,7 +42,7 @@ export default async function ComunicazionePage(props: PageProps<"/contatti/comu
           conto={conto}
           scelte={scelte}
           admin={admin}
-          posta={isMailerConfigured()}
+          posta={await postaConfigurata()}
           puoEliminare={invii.length === 0 && (admin || c.creataDaId === user.id)}
         />
       </>

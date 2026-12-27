@@ -11,6 +11,7 @@ import { creaAppuntamento, sincronizzaCalendario, type EsitoSincronizzazione } f
 import { sincronizzaContatti } from "@/lib/google/contatti";
 import { attivaArchivio, condividiArchivio, disattivaArchivio, sincronizzaArchivio, statoArchivio } from "@/lib/google/drive";
 import { inviaEmail } from "@/lib/google/invio";
+import { postaInUscita } from "@/lib/mailer";
 import { emailVisibile } from "@/modules/email/visibilita";
 
 export interface GoogleState {
@@ -50,6 +51,7 @@ function riepilogo(cosa: [string, string], femminile: boolean, r: EsitoSincroniz
 export async function disattivaServizioAction(servizio: string): Promise<GoogleState> {
   try {
     const user = await requireStaffAction();
+    const posta = await postaInUscita();
     const parsed = z.enum(SERVIZI_GOOGLE).safeParse(servizio);
     if (!parsed.success) return { error: "Servizio non valido." };
     const s: ServizioGoogle = parsed.data;
@@ -101,7 +103,8 @@ export async function disattivaServizioAction(servizio: string): Promise<GoogleS
             : s === "gmail"
               ? ` Rimosse ${conta(emailRimosse, "email importata", "email importate")}.`
               : "";
-    return { ok: true, message: `${nome} disattivato.${nota}`, nonce: Date.now() };
+    const eraMittente = daSpegnere.includes("invio") && posta?.via === "GMAIL" && posta.userId === user.id;
+    return { ok: true, message: `${nome} disattivato.${nota}${eraMittente ? " Le email della piattaforma partivano da qui: finché un amministratore non sceglie un'altra casella in Contatti → Collegamenti, non partono." : ""}`, nonce: Date.now() };
   } catch (e) {
     return errore(e, "Errore durante la disattivazione del servizio.");
   }

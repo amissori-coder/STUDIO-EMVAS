@@ -10,7 +10,7 @@ import { attivaCircolari, leggiImpostazioni, provaCircolare, riprovaEmail, salva
 import { circolariRegistrate } from "@/lib/cron/jobs";
 import { conLucchetto } from "@/lib/cron/registro";
 import { pulisciTesto } from "@/lib/circolari-testo";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { sitoCollegato, spiegaErroreSito } from "@/lib/sito";
 import { conta } from "@/lib/utils";
 
@@ -140,7 +140,7 @@ export async function nonAvvisareAction(id: string): Promise<CircolariState> {
 export async function riprovaEmailAction(id: string): Promise<CircolariState> {
   try {
     const user = await requireAdminAction();
-    if (!isMailerConfigured()) return { error: "La posta in uscita non è configurata." };
+    if (!(await postaConfigurata())) return { error: "La posta in uscita non è configurata." };
     const c = await prisma.circolare.findUnique({ where: { id: idValido.parse(id) }, select: { id: true, titolo: true } });
     if (!c) return { error: "Circolare non trovata." };
     await audit({ userId: user.id, azione: "CIRCOLARE_EMAIL_RIPROVATE", entita: "Circolare", entitaId: c.id, dettagli: { titolo: c.titolo } });

@@ -238,6 +238,15 @@ async function main() {
     check(/^In-Reply-To: <originale@finto.test>/im.test(risposta?.mime ?? ""), "Risposta: intestazione In-Reply-To");
   }
 
+  // le email automatiche mandate da questa casella non tornano in Posta; da fuori la testata non nasconde nulla
+  const casella = (await prisma.googleAccount.findUniqueOrThrow({ where: { userId: admin.id } })).googleEmail;
+  const consegna = (da: string, oggetto: string, etichette: string[]) => fetch(`${FINTO}/__posta`, { method: "POST", body: JSON.stringify({ da, oggetto, etichette, testate: { "X-Studio-Emvas": "automatica" } }) });
+  await consegna(casella, "Circolare di prova", ["SENT"]);
+  await consegna("furbo@fuori.test", "Finta automatica", ["INBOX"]);
+  await page.request.post(`${BASE}/api/cron/gmail`);
+  check((await prisma.emailMessage.count({ where: { subject: "Circolare di prova" } })) === 0, "Posta: le circolari mandate dalla piattaforma non si importano");
+  check((await prisma.emailMessage.count({ where: { subject: "Finta automatica" } })) === 1, "Posta: un'email da fuori con la stessa testata si importa");
+
   // 7. Eliminare un documento porta la copia nel cestino di Drive
   const daEliminare = await prisma.document.findFirstOrThrow({ where: { driveFileId: { not: null } } });
   await page.goto(`${BASE}/clienti/${daEliminare.clientId}?tab=documenti`);

@@ -65,7 +65,7 @@ const server = http.createServer(async (req, res) => {
       return rispondi(200, { nega: stato.nega });
     }
     if (p === "/__posta") {
-      // consegna un'email nella casella finta: { da, a?, cc?, oggetto, testo?, etichette?, allegati?: [{ nome, tipo, base64?, testo?, inline? }] }
+      // consegna un'email nella casella finta: { da, a?, cc?, oggetto, testo?, etichette?, testate?: { nome: valore }, allegati?: [{ nome, tipo, base64?, testo?, inline? }] }
       const b = json();
       const idMsg = id("msg");
       const allegati = ((b.allegati as Json[] | undefined) ?? []).map((a, i) => {
@@ -97,6 +97,7 @@ const server = http.createServer(async (req, res) => {
               ...(b.cc ? [{ name: "Cc", value: String(b.cc) }] : []),
               { name: "Subject", value: String(b.oggetto ?? "(senza oggetto)") },
               { name: "Message-ID", value: `<${idMsg}@finto.test>` },
+              ...Object.entries((b.testate as Record<string, string> | undefined) ?? {}).map(([name, value]) => ({ name, value })),
             ],
             parts: [{ partId: "0", mimeType: "text/plain", body: { data: Buffer.from(String(b.testo ?? ""), "utf8").toString("base64url") } }, ...allegati],
           },

@@ -294,9 +294,9 @@ modificato in WordPress, la piattaforma lo dice prima di scriverci sopra. La pri
   sera parte il mattino dopo.
 - **Chi viene avvisato**: ogni persona con un accesso all'area clienti, una volta sola anche se segue più aziende. Con la
   casella *Scrivi anche ai clienti che non hanno un accesso* l'email arriva pure a chi è soltanto in anagrafica, se c'è il
-  suo indirizzo. Con *Scrivi anche agli iscritti che non sono clienti* arriva anche a chi si è iscritto dal sito: prima controlla che
-  Mailchimp non mandi già le circolari per conto suo, altrimenti ne riceverebbero due. Per escludere un cliente togli *Avvisa delle nuove circolari dello studio* dalla sua anagrafica.
-- **Come**: per email (se la posta in uscita è configurata), con una notifica sul telefono a chi l'ha attivata, e nella
+  suo indirizzo. Con *Scrivi anche agli iscritti che non sono clienti* arriva anche a chi si è iscritto dal
+  sito. Per escludere un cliente togli *Avvisa delle nuove circolari dello studio* dalla sua anagrafica.
+- **Come**: per email dal Gmail scelto in **Contatti → Collegamenti**, con una notifica sul telefono a chi l'ha attivata, e nella
   sezione *Circolari* dell'area clienti. Ogni email è indirizzata a una persona sola e dice come non riceverne più.
 - **Decidere volta per volta**: scegli *Chiedi prima conferma agli amministratori*. Ti arriva una notifica e nell'elenco
   trovi *Avvisa adesso* e *Non avvisare*. *Avvisa adesso* parte subito, a qualunque ora, e va bene anche per una vecchia
@@ -309,7 +309,7 @@ modificato in WordPress, la piattaforma lo dice prima di scriverci sopra. La pri
 **Contatti** raccoglie in un elenco solo i clienti, i loro referenti, chi si è iscritto dal sito e le persone che aggiungi a
 mano. Chi compare in più posti con la stessa email è una persona sola.
 
-- **Filtrare**: clienti, iscritti al sito o altri; per i clienti anche tipo, regime, IVA, referente e dipendenti; per tutti la
+- **Filtrare**: clienti, iscritti o altri; per i clienti anche tipo, regime, IVA, referente e dipendenti; per tutti la
   ricerca e le categorie.
 - **Categorie**: gruppi tuoi («Ristoratori», «Medici»). Scegli le persone nell'elenco e *Aggiungi a una categoria*, oppure
   fallo dalla scheda.
@@ -324,11 +324,26 @@ mano. Chi compare in più posti con la stessa email è una persona sola.
   vuole le informative: usale solo per il rapporto con lo studio.
 - **Chi può fare che cosa**: tutti vedono la rubrica e preparano bozze; mandare e programmare spetta a un amministratore.
 - Un contatto aggiunto a mano riceve le informative solo se confermi che le ha chieste.
-- Se la posta si blocca a metà, l'invio si ferma, ti avvisa e riprende da chi manca. Oltre 1.500 email in un giorno le altre
-  aspettano il giorno dopo.
+- Se la posta si blocca a metà, l'invio si ferma, ti avvisa e riprende da chi manca. Google accetta 2.000 email al giorno da
+  una casella dello studio e 500 da una @gmail.com: la piattaforma si ferma prima (1.500 e 400) e manda le altre il giorno dopo.
 
-**Collegamenti** (solo amministratori): Mailchimp, da cui arrivano gli iscritti, e il sito, per pubblicare le circolari. La
-pagina spiega dove prendere le due chiavi; restano sul tuo server, cifrate. Gli iscritti si aggiornano ogni ora.
+### Collegamenti (solo amministratori)
+
+- **Da dove partono le email.** Tutto quello che la piattaforma manda (circolari, email ai gruppi, inviti, avvisi) parte dal
+  Gmail che scegli qui: chi riceve vede il tuo indirizzo e risponde a te. Le email restano nella Posta inviata di Gmail, ma non
+  nella sezione *Posta* della piattaforma: la loro storia è nella pagina della comunicazione e nella scheda del contatto. Con
+  *Mandami una prova* controlli che funzioni. Puoi mettere a disposizione soltanto il tuo Gmail, non quello di un collega.
+- **Iscrizioni dal sito.** Chi compila il modulo del sito riceve un'email e diventa iscritto quando conferma da lì; chi non
+  conferma non viene salvato. Il tema nuovo del sito ha già il modulo; con quello di prima si incolla il codice che trovi in
+  questa pagina. Puoi anche mandare a qualcuno l'indirizzo della pagina di iscrizione.
+- **Il sito**, per pubblicare le circolari: la pagina spiega dove prendere la password. Resta sul tuo server, cifrata.
+
+### Portare qui gli iscritti raccolti finora
+
+**Contatti → Importa** (solo amministratori) legge un file CSV: quello scaricato da Mailchimp o un foglio di Excel. In
+Mailchimp: *Audience → All contacts → Export Audience*; arriva un file .zip con dentro un elenco per tipo. Importa quello che inizia
+con *subscribed* come iscritti, e quelli che iniziano con *unsubscribed* e *cleaned* come cancellati: così chi aveva detto basta non riceve
+nulla. Importare due volte non crea doppioni, e chi si è cancellato non torna mai iscritto con un file.
 
 ## 10. Portale clienti
 

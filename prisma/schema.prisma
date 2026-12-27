@@ -588,10 +588,9 @@ model Contatto {
   telefono      String?
   note          String?
   origine       String // SITO | MANUALE | STUDIO
-  iscrizione    String? // ISCRITTO | IN_ATTESA (non ha confermato) | DISISCRITTO | ERRATA (indirizzo che non riceve); null = mai iscritto
+  iscrizione    String? // ISCRITTO | DISISCRITTO | ERRATA (indirizzo che non riceve); null = mai iscritto
   iscrittoIl    DateTime?
   disiscrittoIl DateTime?
-  daComunicare  Boolean   @default(false) // cancellazione ancora da riportare in Mailchimp
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

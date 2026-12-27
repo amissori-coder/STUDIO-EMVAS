@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { isMailerConfigured, sendEmail } from "@/lib/mailer";
+import { postaConfigurata, postaInUscita, sendEmail } from "@/lib/mailer";
 import { appUrl, notifyAdmins, sendPushToUser } from "@/lib/notifications";
 import { conta } from "@/lib/utils";
 import { emailValida, perCuiNo } from "@/lib/contatti-regole";
@@ -188,10 +188,12 @@ const ERRORI_DI_FILA = 5;
 async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]): Promise<boolean> {
   let falliti = 0;
   let disponibili = await postaDisponibile();
+  // anche se il Gmail scelto non risponde: le email risultano non partite, e si possono riprovare
+  const posta = (await postaInUscita()) !== null;
   const gia = new Set((await prisma.circolareInvio.findMany({ where: { circolareId: c.id }, select: { destinatario: true } })).map((r) => r.destinatario));
   for (const d of destinatari) {
     if (gia.has(d.chiave)) continue;
-    if (disponibili <= 0 && d.email && isMailerConfigured()) return false;
+    if (disponibili <= 0 && d.email && posta) return false;
     let riga;
     try {
       riga = await prisma.circolareInvio.create({ data: { circolareId: c.id, destinatario: d.chiave } });
@@ -207,7 +209,7 @@ async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]): Pr
       if (d.push) telefoni = await mandaPush(c, d.userId, n.id);
     }
     let email = "NO";
-    if (d.email && isMailerConfigured()) {
+    if (d.email && posta) {
       const partita = falliti < ERRORI_DI_FILA && (await mandaEmail(c, { ...d, email: d.email }));
       falliti = partita ? 0 : falliti + 1;
       if (partita) disponibili--;
@@ -219,8 +221,8 @@ async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]): Pr
 }
 
 /** A chi va davvero, con le scelte dello studio. A chi non ha un accesso si può solo scrivere: senza posta in uscita non è un destinatario. */
-export function scegliDestinatari(d: DestinatariCircolari, s: { senzaAccesso: boolean; iscritti: boolean }): Destinatario[] {
-  if (!isMailerConfigured()) return d.conAccesso;
+export function scegliDestinatari(d: DestinatariCircolari, s: { senzaAccesso: boolean; iscritti: boolean; posta: boolean }): Destinatario[] {
+  if (!s.posta) return d.conAccesso;
   return [...d.conAccesso, ...(s.senzaAccesso ? d.senzaAccesso : []), ...(s.iscritti ? d.iscritti : [])];
 }
 
@@ -235,7 +237,7 @@ async function invia(c: { id: string; wpId: number }, scelte: { senzaAccesso: bo
   if (!attuale || presa.count === 0) return false;
 
   const circolare = { ...attuale, id: c.id };
-  if (!(await avvisaTutti(circolare, scegliDestinatari(await destinatariCircolari(), scelte)))) return false;
+  if (!(await avvisaTutti(circolare, scegliDestinatari(await destinatariCircolari(), { ...scelte, posta: (await postaInUscita()) !== null })))) return false;
   await prisma.circolare.update({ where: { id: c.id }, data: { stato: "INVIATA", subito: false, inviataIl: new Date() } });
 
   const esito = (await esitiInvio([c.id])).get(c.id)!;
@@ -298,7 +300,7 @@ export async function provaCircolare(utente: { id: string; nome: string; email: 
   if (!ultima) throw new Error("sul sito non c'è nessuna circolare");
   const nota = await prisma.circolare.findUnique({ where: { wpId: ultima.wpId }, select: { id: true } });
   const telefoni = await sendPushToUser(utente.id, { title: nomeCircolare(ultima), body: ultima.titolo, url: nota ? `/circolare/${nota.id}` : ultima.link, tag: "prova-circolare" }).catch(() => 0);
-  const email = isMailerConfigured() ? await mandaEmail(ultima, { email: utente.email, nome: utente.nome, userId: utente.id, cliente: true }) : null;
+  const email = (await postaConfigurata()) ? await mandaEmail(ultima, { email: utente.email, nome: utente.nome, userId: utente.id, cliente: true }) : null;
   return { titolo: ultima.titolo, telefoni, email };
 }
 

@@ -15,14 +15,14 @@ export default async function DisiscrizionePage(props: PageProps<"/disiscrizione
   const email = emailDaCodice(codice);
   if (!email) {
     return (
-      <AuthShell titolo="Collegamento non valido">
+      <AuthShell titolo="Collegamento non valido" pubblica>
         <p className="text-sm text-slate-700">Può essere stato copiato a metà. Riapri l&apos;email e premi di nuovo «Non voglio più riceverne», oppure rispondi a quel messaggio e ti togliamo noi.</p>
       </AuthShell>
     );
   }
   const c = await prisma.contatto.findUnique({ where: { email }, select: { iscrizione: true } });
   return (
-    <AuthShell titolo="Non ricevere più email">
+    <AuthShell titolo="Non ricevere più email" pubblica>
       <FormDisiscrizione codice={codice} email={email} fatto={c?.iscrizione === "DISISCRITTO"} />
     </AuthShell>
   );

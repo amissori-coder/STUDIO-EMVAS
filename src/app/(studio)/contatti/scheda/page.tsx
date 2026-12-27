@@ -22,21 +22,19 @@ export default async function SchedaContattoPage(props: PageProps<"/contatti/sch
   const [riga, categorie, storia] = await Promise.all([p.contattoId ? prisma.contatto.findUnique({ where: { id: p.contattoId } }) : null, elencoCategorie(), storiaContatto(p, user.id)]);
   const inAnagrafica = p.clienti.length > 0 || p.accesso;
   const no = perCuiNo(p, "INFORMATIVA");
-  const daMailchimp = riga?.origine === "SITO";
+  const dalSito = riga?.origine === "SITO";
   const iscrizione =
     no === "DISISCRITTO"
       ? p.disiscrittoIl
         ? `Dal ${formatDate(p.disiscrittoIl)} non vuole più email informative.${p.clienteAttivo ? " Le comunicazioni di servizio gli arrivano comunque." : ""}`
-        : "Non è più nell'elenco degli iscritti di Mailchimp: non riceve email informative."
+        : "Non vuole più email informative: non gliene mandiamo."
       : no === "ERRATA"
         ? "Le email a questo indirizzo tornano indietro: non riceve nulla."
         : p.iscrizione === "ISCRITTO"
-          ? `Iscritto alle comunicazioni${p.iscrittoIl ? ` dal ${formatDate(p.iscrittoIl)}` : ""}${daMailchimp ? ", dal sito" : ""}.`
+          ? `Iscritto alle comunicazioni${p.iscrittoIl ? ` dal ${formatDate(p.iscrittoIl)}` : ""}${dalSito ? ", dal sito" : ""}.`
           : p.clienteAttivo
             ? "Riceve le comunicazioni perché è cliente dello studio."
-            : p.iscrizione === "IN_ATTESA"
-              ? "Si è iscritto dal sito ma non ha ancora confermato dall'email ricevuta: non riceve nulla."
-              : "Non ha chiesto di ricevere le comunicazioni: le email a gruppi non gli arrivano.";
+            : "Non ha chiesto di ricevere le comunicazioni: le email a gruppi non gli arrivano.";
 
   return (
     <>
@@ -94,7 +92,7 @@ export default async function SchedaContattoPage(props: PageProps<"/contatti/sch
             <CardHeader title="Email dallo studio" />
             <CardBody className="space-y-3 text-[13px] text-slate-700">
               <p>{iscrizione}</p>
-              <IscrizioneContatto email={p.email} vuole={!no} eliminabile={isAdmin(user) && !inAnagrafica && !(daMailchimp && (p.iscrizione === "ISCRITTO" || p.iscrizione === "IN_ATTESA"))} />
+              <IscrizioneContatto email={p.email} vuole={!no} eliminabile={isAdmin(user) && !inAnagrafica} />
             </CardBody>
           </Card>
           {p.clienti.length > 0 && (

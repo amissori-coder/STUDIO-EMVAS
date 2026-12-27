@@ -3,7 +3,7 @@ import { Bell, Blocks, ExternalLink, KeyRound, Mail, Server, ShieldCheck, Smartp
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/guards";
 import { isGoogleConfigured } from "@/lib/auth/google";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { isPushConfigured } from "@/lib/notifications";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/utils";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -137,7 +137,7 @@ export default async function ImpostazioniPage(props: PageProps<"/impostazioni">
         <Card>
           <CardHeader title={<SectionTitle icon={Bell}>Notifiche</SectionTitle>} description="Scegli come ricevere gli avvisi su scadenze, chat, email e assenze." />
           <CardBody>
-            <NotificationPrefsForm notificaEmail={user.notificaEmail} notificaPush={user.notificaPush} pushConfigured={isPushConfigured()} mailerConfigured={isMailerConfigured()} />
+            <NotificationPrefsForm notificaEmail={user.notificaEmail} notificaPush={user.notificaPush} pushConfigured={isPushConfigured()} mailerConfigured={await postaConfigurata()} />
           </CardBody>
         </Card>
 
@@ -221,7 +221,7 @@ export default async function ImpostazioniPage(props: PageProps<"/impostazioni">
                 status={{
                   googleConfigured,
                   pushConfigured: isPushConfigured(),
-                  mailerConfigured: isMailerConfigured(),
+                  mailerConfigured: await postaConfigurata(),
                   cronEnabled: pianificatoreInternoAttivo(),
                   elaborazioni: elaborazioni.map((e) => ({
                     nome: e.nome,

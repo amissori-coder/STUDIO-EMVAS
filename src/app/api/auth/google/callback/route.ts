@@ -145,9 +145,7 @@ export async function GET(request: NextRequest) {
     const soloGmail = (state.s ?? []).length === 1 && state.s?.[0] === "gmail";
     const dest =
       state.mode === "connect"
-        ? soloGmail
-          ? "/impostazioni?messaggio=gmail-collegato"
-          : `/impostazioni?messaggio=google-attivato&servizi=${(state.s ?? []).join(",")}#google`
+        ? (next ?? (soloGmail ? "/impostazioni?messaggio=gmail-collegato" : `/impostazioni?messaggio=google-attivato&servizi=${(state.s ?? []).join(",")}#google`))
         : (next ?? "/dashboard");
     const res = NextResponse.redirect(new URL(dest, request.url));
     res.cookies.delete(STATE_COOKIE);

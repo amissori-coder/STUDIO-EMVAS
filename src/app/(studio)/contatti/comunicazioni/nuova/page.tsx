@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
 import { filtroDaParametri } from "@/lib/contatti-regole";
-import { isMailerConfigured } from "@/lib/mailer";
+import { postaConfigurata } from "@/lib/mailer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EditorComunicazione } from "@/modules/contatti/EditorComunicazione";
 import { contaDestinatari, scelteFiltro } from "@/modules/contatti/queries";
@@ -23,7 +23,7 @@ export default async function NuovaComunicazionePage(props: PageProps<"/contatti
         conto={conto}
         scelte={scelte}
         admin={admin}
-        posta={isMailerConfigured()}
+        posta={await postaConfigurata()}
         puoEliminare={false}
       />
     </>

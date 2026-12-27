@@ -49,7 +49,7 @@ export function NotificationPrefsForm({
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
                   Notifiche via email
-                  {mailerConfigured ? <Badge color="green">SMTP configurato</Badge> : <Badge color="slate">SMTP non configurato</Badge>}
+                  {mailerConfigured ? <Badge color="green">Posta configurata</Badge> : <Badge color="slate">Posta non configurata</Badge>}
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">Riepiloghi e avvisi importanti (scadenze oggi/scadute, esito assenze) alla tua email.</span>
               </span>

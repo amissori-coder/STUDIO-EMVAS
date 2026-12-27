@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +16,6 @@ export function AvvisiCard({
   conferma,
   senzaAccesso,
   iscritti,
-  mailchimp,
   destinatari,
   posta,
   push,
@@ -26,8 +26,6 @@ export function AvvisiCard({
   conferma: boolean;
   senzaAccesso: boolean;
   iscritti: boolean;
-  /** gli iscritti arrivano da Mailchimp, che potrebbe già scrivere loro per conto suo */
-  mailchimp: boolean;
   destinatari: RiepilogoDestinatari;
   posta: boolean;
   push: boolean;
@@ -92,8 +90,11 @@ export function AvvisiCard({
 
         {!posta && (
           <Alert kind="warning" title="Le email non partono">
-            La posta in uscita non è configurata: la circolare arriva solo nell&apos;area clienti e sui telefoni dove le notifiche sono attive. Si configura sul Mac con questo comando:
-            <code className="mt-1 block break-words">bash ~/StudioEMVAS/deploy/mac/configura-posta.sh</code>
+            Non c&apos;è una casella da cui mandarle: la circolare arriva solo nell&apos;area clienti e sui telefoni dove le notifiche sono attive.{" "}
+            <Link href="/contatti/collegamenti" className="font-medium underline">
+              Scegli il tuo Gmail
+            </Link>
+            .
           </Alert>
         )}
         {!push && <Alert kind="warning">Le notifiche sul telefono non sono configurate sul server (chiavi VAPID).</Alert>}
@@ -114,10 +115,7 @@ export function AvvisiCard({
             </label>
             <label className="flex min-h-10 cursor-pointer items-start gap-2.5 py-2">
               <input type="checkbox" name="iscritti" defaultChecked={iscritti} className="mt-0.5 h-4 w-4 shrink-0 rounded" />
-              <span>
-                Scrivi anche agli iscritti che non sono clienti
-                {mailchimp && <span className="block text-xs text-slate-500">Prima controlla in Mailchimp che non ci sia già una campagna automatica sulle circolari: arriverebbero due email.</span>}
-              </span>
+              Scrivi anche agli iscritti che non sono clienti
             </label>
             <div className="flex flex-wrap gap-2">
               <SubmitButton variant="outline" pendingText="Salvataggio…">

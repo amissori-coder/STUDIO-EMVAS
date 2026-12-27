@@ -1,11 +1,13 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { aggiornaIscrittiAction, collegaMailchimpAction, collegaSitoAction, scollegaMailchimpAction, scollegaSitoAction, type EsitoAzione } from "./actions";
+import { avvisa } from "@/components/ui/avvisi";
+import type { PostaInUscita } from "@/lib/mailer";
+import { collegaSitoAction, lasciaGmailAction, provaPostaAction, scegliGmailAction, scollegaSitoAction, type EsitoAzione } from "./actions";
 
 /** L'esito più recente fra quello del modulo e quello dei pulsanti. */
 function useEsiti(modulo: EsitoAzione) {
@@ -19,54 +21,131 @@ function useEsiti(modulo: EsitoAzione) {
 
 const FUORI = "font-medium text-brand-700 underline";
 
-export function CollegaMailchimp({ stato }: { stato: { ultima: string | null } | null }) {
-  const [modulo, invia] = useActionState<EsitoAzione, FormData>(collegaMailchimpAction, {});
+const DAL_MAC = "bash ~/StudioEMVAS/deploy/mac/configura-posta.sh";
+
+/** Da quale casella partono tutte le email della piattaforma. */
+export function PostaCard({
+  posta,
+  mia,
+  mio,
+  googleAttivo,
+}: {
+  posta: PostaInUscita | null;
+  /** il Gmail di chi guarda, se ha già dato il permesso di inviare */
+  mia: string | null;
+  /** la casella scelta è di chi guarda */
+  mio: boolean;
+  /** sul server ci sono le credenziali per collegarsi a Google */
+  googleAttivo: boolean;
+}) {
+  const [modulo, invia] = useActionState<EsitoAzione, FormData>(scegliGmailAction, {});
   const { pending, esegui, avviso } = useEsiti(modulo);
+  const gmail = posta?.via === "GMAIL" ? posta : null;
+  const attivo = posta?.funziona ?? false;
   return (
     <Card>
-      <CardHeader title="Iscritti dal sito (Mailchimp)" description={stato ? `Collegato${stato.ultima ? `, letto l'ultima volta ${stato.ultima}` : ""}` : "Non collegato"} />
+      <CardHeader title="Da dove partono le email" description={!posta ? "Nessuna casella scelta" : !attivo ? "La casella scelta non è più collegata" : gmail ? `Dal Gmail ${gmail.email}, come «${gmail.nome}»` : `Da ${(posta as { da: string }).da}`} />
       <CardBody className="space-y-3 text-[13px] text-slate-700">
         {avviso}
-        {stato ? (
-          <>
-            <p>Gli iscritti si aggiornano da soli ogni ora e prima di ogni email programmata. Chi si cancella dalle email dello studio viene cancellato anche in Mailchimp.</p>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={pending} onClick={() => esegui(aggiornaIscrittiAction)}>
-                {pending ? "Aggiorno…" : "Aggiorna adesso"}
-              </Button>
+        {attivo ? (
+          <p>
+            Circolari, email ai gruppi, inviti e avvisi partono da qui, e chi risponde scrive a questa casella.
+            {gmail && " Ogni email mandata si ritrova nella Posta inviata di Gmail."}
+          </p>
+        ) : (
+          <p>
+            Circolari, email ai gruppi, inviti e avvisi partono dal tuo Gmail: chi li riceve vede il tuo indirizzo e può risponderti. {gmail ? "Per ora non parte nulla: la casella va collegata di nuovo, oppure scegline un'altra." : "Finché non scegli una casella non parte nulla."}
+          </p>
+        )}
+        {attivo && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={pending} onClick={() => esegui(provaPostaAction)}>
+              {pending ? "Mando…" : "Mandami una prova"}
+            </Button>
+            {gmail && (
               <Button
                 variant="ghost"
                 disabled={pending}
                 onClick={() => {
-                  if (window.confirm("Scollegare Mailchimp? Gli iscritti già letti restano, ma non si aggiornano più.")) esegui(scollegaMailchimpAction);
+                  if (window.confirm(`Non usare più ${gmail.email} per le email della piattaforma?`)) esegui(lasciaGmailAction);
                 }}
               >
-                Scollega
+                Non usare più questa casella
               </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>Il modulo «Iscriviti» del sito manda gli indirizzi a Mailchimp. Con una chiave la piattaforma li legge e li mette in rubrica.</p>
-            <ol className="list-decimal space-y-1 pl-5">
-              <li>
-                Entra in Mailchimp e apri{" "}
-                <a href="https://admin.mailchimp.com/account/api/" target="_blank" rel="noopener noreferrer" className={FUORI}>
-                  la pagina delle chiavi API
-                </a>
-                .
-              </li>
-              <li>Premi «Create A Key», chiamala «Studio EMVAS» e copiala.</li>
-              <li>Incollala qui sotto.</li>
-            </ol>
-            <form action={invia} className="space-y-3">
-              <Field label="Chiave API" htmlFor="mc-chiave" hint="Finisce con un trattino e una sigla, per esempio -us21. Resta sul tuo server, cifrata.">
-                <Input id="mc-chiave" name="chiave" type="password" autoComplete="off" required maxLength={200} />
-              </Field>
-              <SubmitButton pendingText="Collego e leggo gli iscritti…">Collega Mailchimp</SubmitButton>
-            </form>
-          </>
+            )}
+          </div>
         )}
+        {mia ? (
+          <form action={invia} className={`space-y-3 ${attivo ? "border-t border-slate-200/80 pt-3" : ""}`}>
+            <Field label="Nome che vede chi riceve" htmlFor="po-nome">
+              <Input id="po-nome" name="nome" defaultValue={gmail?.nome ?? "Studio EMVAS"} required maxLength={80} />
+            </Field>
+            <SubmitButton variant={attivo ? "outline" : "primary"} pendingText="Salvo…">
+              {attivo && mio ? "Cambia il nome" : `Manda da ${mia}`}
+            </SubmitButton>
+          </form>
+        ) : googleAttivo ? (
+          !(attivo && gmail) && (
+            <>
+              <p>Google ti chiede il permesso di leggere la posta (serve per la sezione Posta, dove si risponde ai clienti) e di inviarla. Poi torni qui e confermi.</p>
+              <a href="/api/auth/google?mode=connect&servizi=invio&next=/contatti/collegamenti" className={buttonClasses({ variant: attivo ? "outline" : "primary" })}>
+                Collega il mio Gmail
+              </a>
+            </>
+          )
+        ) : (
+          !attivo && (
+            <>
+              <p>Si fa una volta sola dal Mac dello studio, con una «password per le app» di Google. Apri il Terminale ed esegui:</p>
+              <code className="block break-words bg-slate-50 px-3 py-2">{DAL_MAC}</code>
+              <p>Ti chiede l&apos;indirizzo e ti dice dove creare la password. Alla fine torna qui e mandati una prova.</p>
+            </>
+          )
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Il modulo «Iscriviti» del sito: l'indirizzo della pagina e il codice da incollare. */
+export function ModuloSito({ indirizzo, sito }: { indirizzo: string; sito: string }) {
+  const codice = `<form action="${indirizzo}" method="post">
+  <label for="emvas-email">Email</label>
+  <input id="emvas-email" type="email" name="email" required autocomplete="email">
+  <input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+  <input type="submit" value="Iscriviti">
+</form>`;
+  return (
+    <Card>
+      <CardHeader title="Iscrizioni dal sito" description="Chi si iscrive arriva direttamente in rubrica" />
+      <CardBody className="space-y-3 text-[13px] text-slate-700">
+        <p>Chi scrive il suo indirizzo riceve un&apos;email e diventa iscritto quando conferma da lì. Fino ad allora non viene salvato nulla.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Con il tema nuovo del sito il modulo è già al suo posto, in fondo a ogni pagina.</li>
+          <li>
+            Con il sito di adesso, metti questo codice al posto del modulo attuale: in WordPress, un blocco «HTML personalizzato».
+          </li>
+        </ul>
+        <pre tabIndex={0} aria-label="Codice del modulo" className="max-h-44 overflow-auto bg-slate-50 px-3 py-2 text-xs text-slate-800">
+          {codice}
+        </pre>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              void navigator.clipboard.writeText(codice).then(
+                () => avvisa("Codice copiato."),
+                () => avvisa("Non riesco a copiarlo: selezionalo a mano."),
+              )
+            }
+          >
+            Copia il codice
+          </Button>
+          <a href="/iscriviti" target="_blank" className={FUORI}>
+            Apri la pagina di iscrizione
+          </a>
+        </div>
+        <p className="text-slate-500">Per portare qui chi si è già iscritto a {sito}, scarica l&apos;elenco e usa «Importa» nella Rubrica.</p>
       </CardBody>
     </Card>
   );

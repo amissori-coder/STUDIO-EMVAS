@@ -407,7 +407,7 @@ Ogni servizio si attiva da solo e chiede a Google soltanto il proprio permesso:
 | Servizio | Che cosa fa | Permesso chiesto a Google |
 |---|---|---|
 | Gmail · lettura | Importa la posta nella sezione Email e la associa ai clienti | Lettura della posta |
-| Gmail · invio | Scrivere e rispondere ai clienti dalla piattaforma, dalla propria casella | Invio di email |
+| Gmail · invio | Scrivere e rispondere ai clienti dalla piattaforma, dalla propria casella; se un amministratore la sceglie in Contatti → Collegamenti, da lì partono anche circolari e avvisi | Invio di email |
 | Calendar e Meet | Scadenze in un calendario dedicato, agenda nella Home, appuntamenti con Meet | Gestione dei calendari |
 | Contatti | Clienti e referenti nella rubrica Google, sotto l'etichetta «Clienti Studio EMVAS» | Gestione dei contatti |
 | Drive · archivio | Copia dei documenti dei clienti in Drive, una cartella per cliente (solo amministratori) | Solo i file creati dalla piattaforma |
@@ -431,16 +431,24 @@ Da sapere:
 
 ---
 
-## 9. Notifiche via email (facoltativo)
+## 9. La posta in uscita
 
-Per ricevere anche per email gli avvisi più importanti, compila nel `.env` le voci `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `SMTP_FROM` con i dati del provider di posta dello studio,
-poi applica con `docker compose up -d` (un semplice `restart` non rilegge il file). Con la posta in uscita
-le email arrivano anche ai clienti: richieste di documenti, circolari e comunicazioni ai gruppi di contatti. Senza questi valori restano attive le notifiche
-nell'applicazione e quelle push sul telefono.
+Circolari, email ai gruppi, inviti, richieste di documenti e avvisi partono da una casella sola. Ci sono due modi:
 
-Le chiavi di Mailchimp e del sito, salvate dalla pagina **Contatti → Collegamenti**, sono cifrate con `SESSION_SECRET`: se lo
-cambi vanno inserite di nuovo, e i collegamenti «non voglio più email» delle email già mandate smettono di funzionare.
+- **Dal proprio Gmail, con il collegamento a Google** (punto 8): un amministratore apre **Contatti → Collegamenti**, preme
+  *Collega il mio Gmail* e poi *Manda da…*. Non serve nessuna password.
+- **Con i dati della casella nel file `.env`**, qui sotto. Vale anche per Gmail, con una «password per le app»: le email partono
+  dalla stessa casella e si ritrovano nella Posta inviata. Si usa quando il collegamento a Google non è configurato.
+
+Se è stato scelto un Gmail in Collegamenti vale quello, anche quando smette di funzionare: la piattaforma avvisa e aspetta,
+non cambia mittente da sola.
+
+Per il secondo modo compila nel `.env` le voci `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `SMTP_FROM` con i dati del
+provider di posta dello studio, poi applica con `docker compose up -d` (un semplice `restart` non rilegge il file). Senza posta
+in uscita restano attive le notifiche nell'applicazione e quelle push sul telefono.
+
+La password del sito, salvata dalla pagina **Contatti → Collegamenti**, è cifrata con `SESSION_SECRET`: se lo
+cambi va inserita di nuovo, e i collegamenti «non voglio più email» delle email già mandate smettono di funzionare.
 
 ---
 

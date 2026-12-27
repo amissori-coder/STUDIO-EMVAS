@@ -60,7 +60,7 @@ export function SystemCard({ status }: { status: SystemStatus }) {
       <ul className="divide-y divide-slate-100">
         <StatoRow label="Accesso Google / Gmail" ok={status.googleConfigured} hint="GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET" />
         <StatoRow label="Notifiche push" ok={status.pushConfigured} hint="Chiavi VAPID (npm run vapid)" />
-        <StatoRow label="Email SMTP" ok={status.mailerConfigured} hint="SMTP_HOST e SMTP_FROM" />
+        <StatoRow label="Posta in uscita" ok={status.mailerConfigured} hint="Si sceglie in Contatti → Collegamenti" />
         <StatoRow
           label="Pianificatore interno"
           ok={status.cronEnabled}

@@ -9,7 +9,6 @@ import { PERIODICITA_IVA, REGIMI_FISCALI, TIPI_SOGGETTO } from "@/lib/constants"
 
 export const ISCRIZIONI = {
   ISCRITTO: "Iscritto",
-  IN_ATTESA: "Iscrizione da confermare",
   DISISCRITTO: "Non vuole email",
   ERRATA: "Indirizzo che non riceve",
 } as const;
@@ -150,7 +149,7 @@ export function unisciRubrica(d: DatiRubrica): Persona[] {
 export const GRUPPI_CONTATTI = {
   tutti: "Tutti",
   clienti: "Clienti",
-  iscritti: "Iscritti al sito",
+  iscritti: "Iscritti",
   altri: "Altri",
 } as const;
 export type GruppoContatti = keyof typeof GRUPPI_CONTATTI;
@@ -295,5 +294,18 @@ export function emailComunicazione(c: { oggetto: string; testo: string }, d: { n
     html: `<div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222">\n${testoInHtml(testo)}\n<p style="margin-top:28px;border-top:1px solid #dddddd;padding-top:12px;font-size:12px;color:#666666">${perche}${
       d.disiscrizione ? ` <a href="${h(d.disiscrizione)}" style="color:#666666">Non voglio più riceverne</a>.` : ""
     }</p>\n</div>`,
+  };
+}
+
+/** A chi compila «Iscriviti»: finché non apre il collegamento e conferma, non è iscritto. */
+export function emailIscrizione(collegamento: string) {
+  return {
+    oggetto: "Conferma l'iscrizione alle circolari di Studio EMVAS",
+    testo: `Hai chiesto di ricevere le circolari e le comunicazioni dello studio a questo indirizzo.\n\nPer confermare apri questo collegamento, che vale sette giorni:\n${collegamento}\n\nSe non sei stato tu, ignora questa email: non te ne manderemo altre.`,
+    html: `<div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222">
+<p>Hai chiesto di ricevere le circolari e le comunicazioni dello studio a questo indirizzo.</p>
+<p style="margin:22px 0"><a href="${h(collegamento)}" style="display:inline-block;padding:12px 22px;background:#0355a3;color:#ffffff;text-decoration:none">Conferma l'iscrizione</a></p>
+<p style="font-size:12px;color:#666666">Il collegamento vale sette giorni. Se non sei stato tu, ignora questa email: non te ne manderemo altre.</p>
+</div>`,
   };
 }
