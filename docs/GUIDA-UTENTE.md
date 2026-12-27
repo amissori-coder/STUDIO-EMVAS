@@ -265,8 +265,26 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 
 ## 9 bis. Circolari
 
-Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. Non devi fare nulla di diverso dal solito:
-basta che l'articolo sia nella categoria **Circolari di studio**.
+Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. Puoi pubblicarla da qui, partendo dal PDF, o
+da WordPress come sempre: in questo caso basta che l'articolo sia nella categoria **Circolari di studio**.
+
+### Pubblicare una circolare dal PDF
+
+1. **Circolari** → *Nuova circolare dal PDF*, e scegli il file. In pochi secondi la piattaforma ne ricava titolo, numero e
+   testo, con titoli, elenchi e tabelle.
+2. **Controlla** il testo: su uno schermo grande il PDF è lì accanto. Se qualche parola del PDF non si ritrova nel testo,
+   un avviso dice quali. I PDF fatti con lo scanner non si possono leggere: contengono solo immagini.
+3. **Riscrivi l'introduzione** con parole tue: a chi serve, che cosa cambia, entro quando. È la descrizione che si legge su
+   Google e il riassunto nell'email. Se il testo della circolare è uguale a quello di altri studi, è questa parte (con il
+   titolo) a distinguerti.
+4. *Pubblica sul sito* (solo un amministratore). Nascono l'articolo, nella categoria giusta, e il PDF da scaricare in fondo.
+   Per rivederlo prima in WordPress usa *Mandala in bozza sul sito*.
+
+Dopo la pubblicazione puoi correggere il testo e premere *Aggiorna l'articolo sul sito*. Se nel frattempo qualcuno l'ha
+modificato in WordPress, la piattaforma lo dice prima di scriverci sopra. La prima volta serve il collegamento con il sito:
+**Contatti → Collegamenti**.
+
+### Gli avvisi
 
 - **Accendere gli avvisi**: pagina **Circolari** → *Accendi gli avvisi* (solo un amministratore). Le circolari già
   pubblicate entrano nell'elenco ma non avvisano nessuno: vale da quel momento in poi. Prima di accendere puoi usare
@@ -276,7 +294,8 @@ basta che l'articolo sia nella categoria **Circolari di studio**.
   sera parte il mattino dopo.
 - **Chi viene avvisato**: ogni persona con un accesso all'area clienti, una volta sola anche se segue più aziende. Con la
   casella *Scrivi anche ai clienti che non hanno un accesso* l'email arriva pure a chi è soltanto in anagrafica, se c'è il
-  suo indirizzo. Per escludere un cliente togli *Avvisa delle nuove circolari dello studio* dalla sua anagrafica.
+  suo indirizzo. Con *Scrivi anche agli iscritti che non sono clienti* arriva anche a chi si è iscritto dal sito: prima controlla che
+  Mailchimp non mandi già le circolari per conto suo, altrimenti ne riceverebbero due. Per escludere un cliente togli *Avvisa delle nuove circolari dello studio* dalla sua anagrafica.
 - **Come**: per email (se la posta in uscita è configurata), con una notifica sul telefono a chi l'ha attivata, e nella
   sezione *Circolari* dell'area clienti. Ogni email è indirizzata a una persona sola e dice come non riceverne più.
 - **Decidere volta per volta**: scegli *Chiedi prima conferma agli amministratori*. Ti arriva una notifica e nell'elenco
@@ -284,6 +303,32 @@ basta che l'articolo sia nella categoria **Circolari di studio**.
   circolare; un avviso partito non si può richiamare.
 - Accanto a ogni circolare c'è **com'è andata**: quanti l'hanno ricevuta e come. Se qualche email non è partita compare
   *Riprova le email non partite*, che non riscrive a chi l'ha già avuta.
+
+## 9 ter. Contatti ed email a gruppi
+
+**Contatti** raccoglie in un elenco solo i clienti, i loro referenti, chi si è iscritto dal sito e le persone che aggiungi a
+mano. Chi compare in più posti con la stessa email è una persona sola.
+
+- **Filtrare**: clienti, iscritti al sito o altri; per i clienti anche tipo, regime, IVA, referente e dipendenti; per tutti la
+  ricerca e le categorie.
+- **Categorie**: gruppi tuoi («Ristoratori», «Medici»). Scegli le persone nell'elenco e *Aggiungi a una categoria*, oppure
+  fallo dalla scheda.
+- **La scheda** di un contatto mostra tutto quello che vi siete scritti: comunicazioni, circolari e posta collegata.
+- **Scrivere a un gruppo**: filtra e premi *Scrivi a questi contatti*. Vedi subito quante persone la ricevono, chi è escluso
+  e perché, e come arriva l'email. *Prova su di me* la manda solo a te. `{nome}` diventa il nome di chi riceve.
+- **Programmare**: scegli *In un giorno preciso*. Si salva il gruppo, non l'elenco: chi ci entra prima di quel giorno la
+  riceve. Con *Mandala anche a chi entra nel gruppo dopo l'invio* la riceve pure chi si aggiunge più tardi, finché non la
+  chiudi (utile, per esempio, come benvenuto).
+- **Informativa o di servizio**: le informative (novità, inviti) hanno in fondo il collegamento per non riceverne più, e chi
+  lo usa non ne riceve altre. Quelle di servizio (chiusure, documenti da portare) vanno solo ai clienti, anche a chi non
+  vuole le informative: usale solo per il rapporto con lo studio.
+- **Chi può fare che cosa**: tutti vedono la rubrica e preparano bozze; mandare e programmare spetta a un amministratore.
+- Un contatto aggiunto a mano riceve le informative solo se confermi che le ha chieste.
+- Se la posta si blocca a metà, l'invio si ferma, ti avvisa e riprende da chi manca. Oltre 1.500 email in un giorno le altre
+  aspettano il giorno dopo.
+
+**Collegamenti** (solo amministratori): Mailchimp, da cui arrivano gli iscritti, e il sito, per pubblicare le circolari. La
+pagina spiega dove prendere le due chiavi; restano sul tuo server, cifrate. Gli iscritti si aggiornano ogni ora.
 
 ## 10. Portale clienti
 

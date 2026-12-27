@@ -12,15 +12,18 @@ export interface TabItem {
   badge?: ReactNode;
 }
 
-/** Barra di tab basata su link. Se `param` è indicato, la tab attiva è quella con key == searchParams[param]. */
-export function Tabs({ items, param, defaultKey, className }: { items: TabItem[]; param?: string; defaultKey?: string; className?: string }) {
+/**
+ * Barra di tab basata su link. Se `param` è indicato, la tab attiva è quella con key == searchParams[param];
+ * con `attiva` la decide la pagina (serve quando l'indirizzo di una tab è l'inizio di quello delle altre).
+ */
+export function Tabs({ items, param, defaultKey, attiva, className }: { items: TabItem[]; param?: string; defaultKey?: string; attiva?: string; className?: string }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  const current = param ? (sp.get(param) ?? defaultKey ?? items[0]?.key) : null;
+  const current = attiva !== undefined ? attiva : param ? (sp.get(param) ?? defaultKey ?? items[0]?.key) : null;
   return (
     <nav className={cn("-mx-1 flex gap-0.5 overflow-x-auto border-b border-slate-200 px-1 sm:gap-1", className)} aria-label="Sezioni">
       {items.map((it) => {
-        const active = param ? it.key === current : pathname === it.href || pathname.startsWith(it.href + "/");
+        const active = param || attiva !== undefined ? it.key === current : pathname === it.href || pathname.startsWith(it.href + "/");
         return (
           <Link
             key={it.href}

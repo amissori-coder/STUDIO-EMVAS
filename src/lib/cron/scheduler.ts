@@ -1,6 +1,6 @@
 import "server-only";
 import cron from "node-cron";
-import { circolariRegistrate, giornalieriRegistrati, postaRegistrata } from "@/lib/cron/jobs";
+import { circolariRegistrate, comunicazioniRegistrate, giornalieriRegistrati, postaRegistrata } from "@/lib/cron/jobs";
 
 const g = globalThis as unknown as { __emvasSchedulerStarted?: boolean };
 
@@ -47,6 +47,20 @@ export function startScheduler() {
         if (r.eseguito && (r.risultato.nuove || r.risultato.inviate)) console.log("[cron] circolari:", r.risultato);
       } catch (e) {
         console.error("[cron] errore circolari:", e);
+      }
+    },
+    { timezone: tz },
+  );
+
+  // Ogni 10 minuti, appena dopo l'ora tonda (quella che si sceglie di solito): email programmate e iscritti al sito
+  cron.schedule(
+    "1-59/10 * * * *",
+    async () => {
+      try {
+        const r = await comunicazioniRegistrate("CRON");
+        if (r.eseguito && (r.risultato.inviate || r.risultato.erroreIscritti)) console.log("[cron] comunicazioni:", r.risultato);
+      } catch (e) {
+        console.error("[cron] errore comunicazioni:", e);
       }
     },
     { timezone: tz },

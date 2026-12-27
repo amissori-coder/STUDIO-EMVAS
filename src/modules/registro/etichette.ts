@@ -144,6 +144,36 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   CIRCOLARE_SENZA_AVVISO: { label: "Circolare: scelto di non avvisare i clienti", gruppo: "clienti", colore: "slate" },
   CIRCOLARE_INVIATA: { label: "Circolare inviata ai clienti", gruppo: "clienti", colore: "green" },
   CIRCOLARE_EMAIL_RIPROVATE: { label: "Circolare: riprovate le email non partite", gruppo: "clienti", colore: "blue" },
+  BOZZA_CIRCOLARE_CREATA: { label: "Circolare preparata da un PDF", gruppo: "clienti", colore: "blue" },
+  BOZZA_CIRCOLARE_ELIMINATA: { label: "Bozza di circolare eliminata", gruppo: "clienti", colore: "orange" },
+  CIRCOLARE_PUBBLICATA: { label: "Circolare pubblicata sul sito", gruppo: "clienti", colore: "green" },
+  CIRCOLARE_IN_BOZZA_SUL_SITO: { label: "Circolare mandata in bozza sul sito", gruppo: "clienti", colore: "blue" },
+
+  // Contatti
+  RUBRICA_AGGIUNTO: { label: "Contatto aggiunto alla rubrica", gruppo: "clienti", colore: "green" },
+  RUBRICA_MODIFICATO: { label: "Contatto della rubrica modificato", gruppo: "clienti", colore: "blue" },
+  RUBRICA_ELIMINATO: { label: "Contatto tolto dalla rubrica", gruppo: "clienti", colore: "red" },
+  CONTATTO_ISCRITTO: { label: "Contatto: registrato il consenso alle email", gruppo: "clienti", colore: "green" },
+  CONTATTO_DISISCRITTO: { label: "Contatto: non vuole più email", gruppo: "clienti", colore: "orange" },
+  DISISCRIZIONE: { label: "Cancellazione dalle email dal collegamento nel messaggio", gruppo: "clienti", colore: "orange" },
+  CATEGORIA_CREATA: { label: "Categoria di contatti creata", gruppo: "clienti", colore: "green" },
+  CATEGORIA_RINOMINATA: { label: "Categoria di contatti rinominata", gruppo: "clienti", colore: "blue" },
+  CATEGORIA_ELIMINATA: { label: "Categoria di contatti eliminata", gruppo: "clienti", colore: "red" },
+  CATEGORIA_ASSEGNATA: { label: "Contatti messi in una categoria", gruppo: "clienti", colore: "blue" },
+  CATEGORIA_TOLTA: { label: "Contatti tolti da una categoria", gruppo: "clienti", colore: "slate" },
+  COMUNICAZIONE_BOZZA: { label: "Email ai contatti: bozza preparata", gruppo: "clienti", colore: "slate" },
+  COMUNICAZIONE_PROGRAMMATA: { label: "Email ai contatti: chiesto l'invio", gruppo: "clienti", colore: "blue" },
+  COMUNICAZIONE_SOSPESA: { label: "Email ai contatti: rimessa in bozza", gruppo: "clienti", colore: "orange" },
+  COMUNICAZIONE_INTERROTTA: { label: "Email ai contatti: invio interrotto", gruppo: "clienti", colore: "red" },
+  COMUNICAZIONE_RIPRESA: { label: "Email ai contatti: invio ripreso", gruppo: "clienti", colore: "blue" },
+  COMUNICAZIONE_CHIUSA: { label: "Email ai contatti: chiusa a chi si aggiunge", gruppo: "clienti", colore: "slate" },
+  COMUNICAZIONE_RIPROVATA: { label: "Email ai contatti: riprovate le non partite", gruppo: "clienti", colore: "blue" },
+  COMUNICAZIONE_ELIMINATA: { label: "Email ai contatti: bozza eliminata", gruppo: "clienti", colore: "orange" },
+  COMUNICAZIONE_INVIATA: { label: "Email ai contatti inviata", gruppo: "clienti", colore: "green" },
+  MAILCHIMP_COLLEGATO: { label: "Mailchimp collegato", gruppo: "sistema", colore: "green" },
+  MAILCHIMP_SCOLLEGATO: { label: "Mailchimp scollegato", gruppo: "sistema", colore: "orange" },
+  SITO_COLLEGATO: { label: "Sito dello studio collegato", gruppo: "sistema", colore: "green" },
+  SITO_SCOLLEGATO: { label: "Sito dello studio scollegato", gruppo: "sistema", colore: "orange" },
 
   // Sistema
   CRON_MANUALE: { label: "Elaborazione automatica avviata a mano", gruppo: "sistema", colore: "purple" },
@@ -200,7 +230,7 @@ export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
  * chiude quando arrivano tutti, gli avvisi di una circolare partono da soli): senza autore vuol dire «in automatico».
  * Con un autore, è la persona che le ha provocate.
  */
-export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA"]);
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA", "COMUNICAZIONE_INVIATA", "DISISCRIZIONE"]);
 
 export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";

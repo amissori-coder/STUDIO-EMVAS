@@ -6,7 +6,7 @@ const maxUploadMb = Number(process.env.MAX_UPLOAD_MB ?? 25) || 25;
 const proxyBodyMb = Math.ceil(10 * maxUploadMb * 1.05) + 5;
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@prisma/client", "bcryptjs", "web-push", "nodemailer", "node-cron"],
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "web-push", "nodemailer", "node-cron", "unpdf"],
   experimental: {
     serverActions: {
       bodySizeLimit: "30mb",

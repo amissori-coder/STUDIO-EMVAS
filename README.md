@@ -62,7 +62,8 @@ utente portale `cliente@rossi-impianti.it` / `Cliente123!`.
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | chiavi per le notifiche push (`npm run vapid`) |
 | `SMTP_*` | server SMTP per le notifiche via email (facoltativo) |
 | `CIRCOLARI_SITO` | sito WordPress da cui leggere le circolari (facoltativo, predefinito `https://www.emvas.it`) |
-| `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`, `/api/cron/circolari`), solo via header `Authorization` |
+| `EMAIL_AL_GIORNO` | quante email a gruppi e circolari al massimo in 24 ore (facoltativo, predefinito 1500; con una casella @gmail.com metti 400) |
+| `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`, `/api/cron/circolari`, `/api/cron/comunicazioni`), solo via header `Authorization` |
 
 ### Google / Gmail
 1. Su [Google Cloud Console](https://console.cloud.google.com) crea un progetto e abilita la **Gmail API** (e, per i servizi di Google Workspace, **Google Calendar API**, **Google Drive API** e **People API**).
@@ -89,9 +90,11 @@ così la chiave pubblica entra anche nel bundle client). Ogni utente attiva le n
 Il server esegue internamente (`node-cron`):
 - ogni giorno alle 07:30: promemoria scadenze agli assegnatari e allerta agli amministratori per i collaboratori assenti con attività in scadenza;
 - ogni 10 minuti: sincronizzazione Gmail;
-- ogni 10 minuti: nuove circolari sul sito e avvisi ai clienti (solo se accesi dalla pagina Circolari).
+- ogni 10 minuti: nuove circolari sul sito e avvisi ai clienti (solo se accesi dalla pagina Circolari);
+- ogni 10 minuti: email programmate ai gruppi di contatti e, una volta l'ora, lettura degli iscritti da Mailchimp.
 
-In alternativa (`ENABLE_CRON=false`) puoi chiamare `GET /api/cron/daily`, `GET /api/cron/gmail` e `GET /api/cron/circolari` con header
+In alternativa (`ENABLE_CRON=false`) puoi chiamare `GET /api/cron/daily`, `GET /api/cron/gmail`, `GET /api/cron/circolari` e
+`GET /api/cron/comunicazioni` con header
 `Authorization: Bearer CRON_SECRET` da un cron esterno (il segreto non è accettato nella query string).
 Un amministratore autenticato può eseguirli manualmente solo con `POST` (l'esecuzione viene registrata in audit).
 

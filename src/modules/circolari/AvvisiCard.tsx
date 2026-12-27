@@ -14,6 +14,8 @@ export function AvvisiCard({
   attiviDal,
   conferma,
   senzaAccesso,
+  iscritti,
+  mailchimp,
   destinatari,
   posta,
   push,
@@ -23,6 +25,9 @@ export function AvvisiCard({
   attiviDal: string | null;
   conferma: boolean;
   senzaAccesso: boolean;
+  iscritti: boolean;
+  /** gli iscritti arrivano da Mailchimp, che potrebbe già scrivere loro per conto suo */
+  mailchimp: boolean;
   destinatari: RiepilogoDestinatari;
   posta: boolean;
   push: boolean;
@@ -76,6 +81,12 @@ export function AvvisiCard({
                 {senzaAccesso && posta ? "ricevono l'email" : "non ricevono nulla"}.
               </li>
             )}
+            {destinatari.iscritti > 0 && (
+              <li>
+                {conta(destinatari.iscritti, "iscritto alle comunicazioni che non è cliente", "iscritti alle comunicazioni che non sono clienti")}:{" "}
+                {iscritti && posta ? (destinatari.iscritti === 1 ? "riceve l'email" : "ricevono l'email") : destinatari.iscritti === 1 ? "non riceve nulla" : "non ricevono nulla"}.
+              </li>
+            )}
           </ul>
         </div>
 
@@ -101,8 +112,17 @@ export function AvvisiCard({
             <label className="flex min-h-10 cursor-pointer items-center gap-2.5">
               <input type="checkbox" name="senzaAccesso" defaultChecked={senzaAccesso} className="h-4 w-4 shrink-0 rounded" /> Scrivi anche ai clienti che non hanno un accesso all&apos;area clienti
             </label>
+            <label className="flex min-h-10 cursor-pointer items-start gap-2.5 py-2">
+              <input type="checkbox" name="iscritti" defaultChecked={iscritti} className="mt-0.5 h-4 w-4 shrink-0 rounded" />
+              <span>
+                Scrivi anche agli iscritti che non sono clienti
+                {mailchimp && <span className="block text-xs text-slate-500">Prima controlla in Mailchimp che non ci sia già una campagna automatica sulle circolari: arriverebbero due email.</span>}
+              </span>
+            </label>
             <div className="flex flex-wrap gap-2">
-              <SubmitButton pendingText="Salvataggio…">Salva</SubmitButton>
+              <SubmitButton variant="outline" pendingText="Salvataggio…">
+                Salva
+              </SubmitButton>
               <Button variant="outline" onClick={() => esegui(provaCircolareAction)} disabled={pending}>
                 Prova su di me
               </Button>
@@ -113,7 +133,7 @@ export function AvvisiCard({
           </form>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => esegui(attivaCircolariAction)} disabled={pending}>
+            <Button variant="secondary" onClick={() => esegui(attivaCircolariAction)} disabled={pending}>
               Accendi gli avvisi
             </Button>
             <Button variant="outline" onClick={() => esegui(provaCircolareAction)} disabled={pending}>

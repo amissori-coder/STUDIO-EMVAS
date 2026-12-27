@@ -16,7 +16,8 @@ export const SESSION_DAYS = 30;
 const SEGRETI_SEGNAPOSTO = new Set(["cambia-questo-segreto-lungo-e-casuale", "dev-only-insecure-secret-0123456789", "changeme", "secret"]);
 const LUNGHEZZA_MINIMA = 32;
 
-function getSecret() {
+/** Il segreto del server (SESSION_SECRET), controllato: da qui si ricavano anche le altre chiavi, vedi lib/segreti.ts. */
+export function segretoDelServer() {
   const secret = process.env.SESSION_SECRET?.trim();
   const valido = !!secret && secret.length >= LUNGHEZZA_MINIMA && !SEGRETI_SEGNAPOSTO.has(secret.toLowerCase());
   if (!valido) {
@@ -34,13 +35,13 @@ export async function signSession(payload: SessionPayload) {
     .setSubject(payload.sub)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DAYS}d`)
-    .sign(getSecret());
+    .sign(segretoDelServer());
 }
 
 export async function verifySessionToken(token: string | undefined | null): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const { payload } = await jwtVerify(token, segretoDelServer());
     if (!payload.sub) return null;
     return {
       sub: payload.sub,
@@ -69,7 +70,7 @@ export interface SecondoPasso {
 }
 
 function chiaveSecondoPasso() {
-  const base = getSecret();
+  const base = segretoDelServer();
   const suffisso = new TextEncoder().encode("|secondo-passo");
   const k = new Uint8Array(base.length + suffisso.length);
   k.set(base);

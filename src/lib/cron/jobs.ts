@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { notify, notifyAdmins, notifyMany } from "@/lib/notifications";
 import { syncAllGoogleAccounts } from "@/lib/gmail";
 import { controllaCircolari } from "@/lib/circolari";
+import { lavoraComunicazioni } from "@/lib/comunicazioni";
 import { sollecitaRichiesteScadute } from "@/lib/richieste";
 import { sincronizzaWorkspace } from "@/lib/google/periodico";
 import { RUOLI_STAFF, STATI_TASK_APERTI } from "@/lib/constants";
@@ -173,4 +174,9 @@ export function postaRegistrata(origine: OrigineJob) {
 /** Nuove circolari sul sito e avvisi ai clienti (con lucchetto): se il sito non risponde l'esecuzione risulta non riuscita. */
 export function circolariRegistrate(origine: OrigineJob, soloRicerca = false) {
   return eseguiRegistrato("circolari", origine, () => controllaCircolari({ soloRicerca }), () => "OK");
+}
+
+/** Iscritti al sito ed email programmate ai contatti (con lucchetto). Se è solo Mailchimp a non rispondere, le email partono lo stesso. */
+export function comunicazioniRegistrate(origine: OrigineJob, iscrittiAdesso = false) {
+  return eseguiRegistrato("comunicazioni", origine, () => lavoraComunicazioni({ iscrittiAdesso }), (r) => (r.erroreIscritti ? "PARZIALE" : "OK"));
 }

@@ -7,6 +7,8 @@ const PUBLIC_PREFIXES = [
   "/login",
   "/invito",
   "/circolare", // rimando a una circolare del sito, che è pubblica: chi tocca l'avviso non deve rientrare per leggerla
+  "/disiscrizione", // dal collegamento in fondo alle email: chi si cancella può non avere un accesso
+  "/api/disiscrizione",
   "/api/auth",
   "/api/cron",
   "/api/health",

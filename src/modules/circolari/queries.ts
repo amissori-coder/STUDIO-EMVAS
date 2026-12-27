@@ -7,13 +7,14 @@ export const CIRCOLARI_PAGE_SIZE = 20;
 
 /** Chi verrebbe avvisato oggi e per quale via: serve a decidere prima di accendere gli avvisi. */
 export async function riepilogoDestinatari() {
-  const { conAccesso, senzaAccesso } = await destinatariCircolari();
+  const { conAccesso, senzaAccesso, iscritti } = await destinatariCircolari();
   const conTelefono = await prisma.pushSubscription.groupBy({ by: ["userId"], where: { userId: { in: conAccesso.filter((d) => d.push).map((d) => d.userId!) } } });
   return {
     conAccesso: conAccesso.length,
     conEmail: conAccesso.filter((d) => d.email).length,
     conTelefono: conTelefono.length,
     senzaAccesso: senzaAccesso.length,
+    iscritti: iscritti.length,
   };
 }
 export type RiepilogoDestinatari = Awaited<ReturnType<typeof riepilogoDestinatari>>;
@@ -53,6 +54,17 @@ export async function elencoCircolari(pagina: number, adesso = new Date()) {
     };
   });
   return { elenco, totale, pagine, pagina: corrente };
+}
+
+/** Le circolari preparate qui e non ancora pubblicate, più quelle appena pubblicate (per correggerle al volo). */
+export function bozzeCircolari() {
+  const recenti = new Date(Date.now() - 30 * 86_400_000);
+  return prisma.bozzaCircolare.findMany({
+    where: { OR: [{ pubblicataIl: null }, { pubblicataIl: { gt: recenti } }] },
+    select: { id: true, titolo: true, numero: true, wpId: true, pubblicataIl: true, updatedAt: true, creataDa: { select: { nome: true } } },
+    orderBy: { updatedAt: "desc" },
+    take: 30,
+  });
 }
 
 export { leggiImpostazioni };

@@ -4,8 +4,10 @@ import { audit } from "@/lib/audit";
 import { isMailerConfigured, sendEmail } from "@/lib/mailer";
 import { appUrl, notifyAdmins, sendPushToUser } from "@/lib/notifications";
 import { conta } from "@/lib/utils";
+import { emailValida, perCuiNo } from "@/lib/contatti-regole";
+import { indirizziDisiscrizione, postaDisponibile, rubrica } from "@/lib/contatti";
+import { chiediAlSito, idCategoriaCircolari, RispostaSito, sitoCircolari } from "@/lib/sito";
 import {
-  CATEGORIA_CIRCOLARI,
   emailCircolare,
   leggiArticolo,
   nomeCircolare,
@@ -24,6 +26,7 @@ const CHIAVI = {
   attiviDal: "circolari.dal", // presente = avvisi accesi, da quel momento
   conferma: "circolari.conferma",
   senzaAccesso: "circolari.senzaAccesso",
+  iscritti: "circolari.iscritti",
 } as const;
 
 export interface ImpostazioniCircolari {
@@ -33,18 +36,15 @@ export interface ImpostazioniCircolari {
   conferma: boolean;
   /** scrivere anche ai clienti in anagrafica che non hanno un accesso all'area clienti */
   senzaAccesso: boolean;
-}
-
-/** L'indirizzo del sito: si cambia solo dalla configurazione del server, mai dall'interfaccia. */
-export function sitoCircolari() {
-  return (process.env.CIRCOLARI_SITO || "https://www.emvas.it").replace(/\/+$/, "");
+  /** scrivere anche a chi si è iscritto alle comunicazioni (dal sito o aggiunto a mano) e non è cliente */
+  iscritti: boolean;
 }
 
 export async function leggiImpostazioni(): Promise<ImpostazioniCircolari> {
   const righe = await prisma.setting.findMany({ where: { key: { in: Object.values(CHIAVI) } } });
   const v = new Map(righe.map((r) => [r.key, r.value]));
   const dal = v.get(CHIAVI.attiviDal);
-  return { attiviDal: dal ? new Date(dal) : null, conferma: v.get(CHIAVI.conferma) === "1", senzaAccesso: v.get(CHIAVI.senzaAccesso) === "1" };
+  return { attiviDal: dal ? new Date(dal) : null, conferma: v.get(CHIAVI.conferma) === "1", senzaAccesso: v.get(CHIAVI.senzaAccesso) === "1", iscritti: v.get(CHIAVI.iscritti) === "1" };
 }
 
 async function scrivi(key: string, value: string | null) {
@@ -52,48 +52,19 @@ async function scrivi(key: string, value: string | null) {
   else await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
 }
 
-export async function salvaScelte(s: { conferma: boolean; senzaAccesso: boolean }) {
+export async function salvaScelte(s: { conferma: boolean; senzaAccesso: boolean; iscritti: boolean }) {
   await scrivi(CHIAVI.conferma, s.conferma ? "1" : null);
   await scrivi(CHIAVI.senzaAccesso, s.senzaAccesso ? "1" : null);
+  await scrivi(CHIAVI.iscritti, s.iscritti ? "1" : null);
 }
 
 // ---------------------------------------------------------------------------
 // Lettura dal sito
 // ---------------------------------------------------------------------------
-class RispostaSito extends Error {
-  constructor(readonly stato: number) {
-    super(`il sito ha risposto ${stato}`);
-  }
-}
-
-async function chiedi(percorso: string): Promise<unknown> {
-  const r = await fetch(`${sitoCircolari()}/wp-json/wp/v2/${percorso}`, {
-    cache: "no-store",
-    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; lettore-circolari)" },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!r.ok) throw new RispostaSito(r.status);
-  return r.json();
-}
-
-/** Il numero della categoria non cambia: si chiede una volta sola, così ogni controllo è una sola richiesta al sito. */
-const categoria = new Map<string, number>();
-
-async function idCategoria() {
-  const sito = sitoCircolari();
-  const nota = categoria.get(sito);
-  if (nota) return nota;
-  const elenco = await chiedi(`categories?slug=${CATEGORIA_CIRCOLARI}&_fields=id`);
-  const id = Array.isArray(elenco) ? (elenco[0] as { id?: unknown } | undefined)?.id : undefined;
-  if (typeof id !== "number") throw new Error("sul sito non c'è la categoria «Circolari di studio»");
-  categoria.set(sito, id);
-  return id;
-}
-
 /** Le ultime circolari pubblicate, dalla più recente; senza testo quando serve solo sapere se ce n'è una nuova. */
 async function elencoDalSito(quante: number, conTesto: boolean): Promise<Pubblicazione[]> {
   const campi = `id,date_gmt,link,title${conTesto ? ",content" : ""}`;
-  const elenco = await chiedi(`posts?categories=${await idCategoria()}&per_page=${quante}&orderby=date&order=desc&_fields=${campi}`);
+  const elenco = await chiediAlSito(`posts?categories=${await idCategoriaCircolari()}&per_page=${quante}&orderby=date&order=desc&_fields=${campi}`);
   if (!Array.isArray(elenco)) throw new Error("il sito ha dato una risposta inattesa");
   return elenco.map((a) => leggiArticolo(a, sitoCircolari())).filter((p): p is Pubblicazione => p !== null);
 }
@@ -101,7 +72,7 @@ async function elencoDalSito(quante: number, conTesto: boolean): Promise<Pubblic
 /** La circolare com'è adesso sul sito; null se è stata ritirata (o rimessa in bozza). */
 async function rileggi(wpId: number): Promise<Pubblicazione | null> {
   try {
-    return leggiArticolo(await chiedi(`posts/${wpId}?_fields=id,date_gmt,link,title,content`), sitoCircolari());
+    return leggiArticolo(await chiediAlSito(`posts/${wpId}?_fields=id,date_gmt,link,title,content`), sitoCircolari());
   } catch (e) {
     if (e instanceof RispostaSito && [401, 403, 404, 410].includes(e.stato)) return null;
     throw e;
@@ -139,15 +110,23 @@ export interface Destinatario {
   /** null = niente email (la persona l'ha disattivata) */
   email: string | null;
   push: boolean;
+  cliente: boolean;
+}
+
+export interface DestinatariCircolari {
+  conAccesso: Destinatario[];
+  senzaAccesso: Destinatario[];
+  iscritti: Destinatario[];
 }
 
 /**
  * Chi va avvisato: ogni persona con accesso all'area clienti di almeno un cliente attivo che riceve le
  * circolari (una volta sola, anche se segue più aziende) e che non le abbia disattivate per sé. A parte,
- * i clienti con un indirizzo email ma senza nessun accesso: a loro si scrive solo se lo studio lo ha scelto.
+ * i clienti con un indirizzo email ma senza nessun accesso, e gli iscritti che non sono clienti: a loro si
+ * scrive solo se lo studio lo ha scelto, e mai a chi ha chiesto di non ricevere più email.
  */
-export async function destinatariCircolari(): Promise<{ conAccesso: Destinatario[]; senzaAccesso: Destinatario[] }> {
-  const [persone, clienti, conAccount] = await Promise.all([
+export async function destinatariCircolari(): Promise<DestinatariCircolari> {
+  const [persone, clienti, conAccount, tutti] = await Promise.all([
     prisma.user.findMany({
       where: { ruolo: "CLIENTE", attivo: true, avvisoCircolari: true, accessiClienti: { some: { client: { attivo: true, circolari: true } } } },
       select: { id: true, nome: true, email: true, notificaEmail: true, notificaPush: true },
@@ -159,18 +138,26 @@ export async function destinatariCircolari(): Promise<{ conAccesso: Destinatario
       orderBy: [{ denominazione: "asc" }, { id: "asc" }],
     }),
     prisma.user.findMany({ where: { ruolo: "CLIENTE" }, select: { email: true } }),
+    rubrica(),
   ]);
-  const conAccesso = persone.map((p) => ({ chiave: `utente:${p.id}`, nome: p.nome, userId: p.id, email: p.notificaEmail ? p.email : null, push: p.notificaPush }));
+  const conAccesso = persone.map((p) => ({ chiave: `utente:${p.id}`, nome: p.nome, userId: p.id, email: p.notificaEmail ? p.email : null, push: p.notificaPush, cliente: true }));
   // lo stesso indirizzo su più anagrafiche riceve un'email sola; chi ha un accesso decide dalle sue preferenze
   const usati = new Set(conAccount.map((u) => u.email.toLowerCase()));
+  const noti = new Map(tutti.map((p) => [p.email, p]));
   const senzaAccesso: Destinatario[] = [];
   for (const c of clienti) {
-    const email = c.email!.trim().toLowerCase();
-    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || usati.has(email)) continue;
+    const email = emailValida(c.email);
+    if (!email || usati.has(email)) continue;
     usati.add(email);
-    senzaAccesso.push({ chiave: `cliente:${c.id}`, nome: c.denominazione, userId: null, email, push: false });
+    const p = noti.get(email);
+    if (p && perCuiNo(p, "INFORMATIVA")) continue;
+    senzaAccesso.push({ chiave: `cliente:${c.id}`, nome: c.denominazione, userId: null, email, push: false, cliente: true });
   }
-  return { conAccesso, senzaAccesso };
+  const iscritti = tutti
+    // un cliente per cui lo studio ha tolto le circolari non le riceve nemmeno come iscritto
+    .filter((p) => p.iscrizione === "ISCRITTO" && !p.clienteAttivo && !usati.has(p.email))
+    .map((p) => ({ chiave: `contatto:${p.contattoId}`, nome: p.nomeVero ? p.nome : "", userId: null, email: p.email, push: false, cliente: false }));
+  return { conAccesso, senzaAccesso, iscritti };
 }
 
 // ---------------------------------------------------------------------------
@@ -179,9 +166,10 @@ export async function destinatariCircolari(): Promise<{ conAccesso: Destinatario
 type CircolareSalvata = Pubblicazione & { id: string };
 const PREFERENZE = "/portale/avvisi";
 
-function mandaEmail(c: Pubblicazione, a: string, nome: string, conPreferenze: boolean) {
-  const m = emailCircolare(c, { nome, preferenze: conPreferenze ? appUrl(PREFERENZE) : null });
-  return sendEmail({ to: a, subject: m.oggetto, text: m.testo, html: m.html });
+function mandaEmail(c: Pubblicazione, d: { email: string; nome: string; userId: string | null; cliente: boolean }) {
+  const via = indirizziDisiscrizione(d.email);
+  const m = emailCircolare(c, { nome: d.nome || null, cliente: d.cliente, preferenze: d.userId ? appUrl(PREFERENZE) : null, disiscrizione: via.pagina });
+  return sendEmail({ to: d.email, subject: m.oggetto, text: m.testo, html: m.html, disiscrizione: via.unClic });
 }
 
 function mandaPush(c: CircolareSalvata, userId: string, tag: string) {
@@ -195,10 +183,15 @@ const ERRORI_DI_FILA = 5;
  * Avvisa ognuno al massimo una volta: la riga di CircolareInvio si crea prima di spedire, e se esiste già
  * si passa oltre. Meglio un avviso perso per un guasto a metà che lo stesso avviso due volte.
  * Uno alla volta: i server di posta accettano poche consegne insieme, e un errore resta di uno solo.
+ * Restituisce false se ci si è fermati al numero massimo di email al giorno: si riprende da chi manca.
  */
-async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]) {
+async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]): Promise<boolean> {
   let falliti = 0;
+  let disponibili = await postaDisponibile();
+  const gia = new Set((await prisma.circolareInvio.findMany({ where: { circolareId: c.id }, select: { destinatario: true } })).map((r) => r.destinatario));
   for (const d of destinatari) {
+    if (gia.has(d.chiave)) continue;
+    if (disponibili <= 0 && d.email && isMailerConfigured()) return false;
     let riga;
     try {
       riga = await prisma.circolareInvio.create({ data: { circolareId: c.id, destinatario: d.chiave } });
@@ -215,15 +208,23 @@ async function avvisaTutti(c: CircolareSalvata, destinatari: Destinatario[]) {
     }
     let email = "NO";
     if (d.email && isMailerConfigured()) {
-      const partita = falliti < ERRORI_DI_FILA && (await mandaEmail(c, d.email, d.nome, d.userId !== null));
+      const partita = falliti < ERRORI_DI_FILA && (await mandaEmail(c, { ...d, email: d.email }));
       falliti = partita ? 0 : falliti + 1;
+      if (partita) disponibili--;
       email = partita ? "INVIATA" : "ERRORE";
     }
     await prisma.circolareInvio.update({ where: { id: riga.id }, data: { telefoni, email } });
   }
+  return true;
 }
 
-async function invia(c: { id: string; wpId: number }, scriviSenzaAccesso: boolean): Promise<boolean> {
+/** A chi va davvero, con le scelte dello studio. A chi non ha un accesso si può solo scrivere: senza posta in uscita non è un destinatario. */
+export function scegliDestinatari(d: DestinatariCircolari, s: { senzaAccesso: boolean; iscritti: boolean }): Destinatario[] {
+  if (!isMailerConfigured()) return d.conAccesso;
+  return [...d.conAccesso, ...(s.senzaAccesso ? d.senzaAccesso : []), ...(s.iscritti ? d.iscritti : [])];
+}
+
+async function invia(c: { id: string; wpId: number }, scelte: { senzaAccesso: boolean; iscritti: boolean }): Promise<boolean> {
   // si rilegge dal sito: nel frattempo può essere stata corretta, oppure ritirata
   const attuale = await rileggi(c.wpId);
   // lo stato cambia solo se è ancora in attesa: nel frattempo qualcuno può aver scelto di non avvisare
@@ -234,9 +235,7 @@ async function invia(c: { id: string; wpId: number }, scriviSenzaAccesso: boolea
   if (!attuale || presa.count === 0) return false;
 
   const circolare = { ...attuale, id: c.id };
-  const { conAccesso, senzaAccesso } = await destinatariCircolari();
-  // a chi non ha un accesso si può solo scrivere: senza posta in uscita non è un destinatario
-  await avvisaTutti(circolare, scriviSenzaAccesso && isMailerConfigured() ? [...conAccesso, ...senzaAccesso] : conAccesso);
+  if (!(await avvisaTutti(circolare, scegliDestinatari(await destinatariCircolari(), scelte)))) return false;
   await prisma.circolare.update({ where: { id: c.id }, data: { stato: "INVIATA", subito: false, inviataIl: new Date() } });
 
   const esito = (await esitiInvio([c.id])).get(c.id)!;
@@ -268,7 +267,7 @@ export async function esitiInvio(circolari: string[]): Promise<Map<string, Esito
 
 /** «34 destinatari: 30 per email, 12 sul telefono»: senza promettere avvisi che non sono partiti. */
 export function fraseEsito(e: EsitoInvio) {
-  if (e.destinatari === 0 && e.errori === 0) return "Nessun cliente da avvisare";
+  if (e.destinatari === 0 && e.errori === 0) return "Nessuno da avvisare";
   const modi = [e.email > 0 && `${e.email} per email`, e.telefoni > 0 && `${e.telefoni} sul telefono`].filter(Boolean).join(", ");
   const base = `${conta(e.destinatari, "destinatario", "destinatari")}: ${modi || "la vedono solo entrando nell'area clienti"}`;
   return e.errori > 0 ? `${base}; ${conta(e.errori, "email non è partita", "email non sono partite")}` : base;
@@ -277,8 +276,8 @@ export function fraseEsito(e: EsitoInvio) {
 /** Riprova soltanto le email non partite (di solito: la posta in uscita era configurata male). */
 export async function riprovaEmail(circolareId: string) {
   const c = await prisma.circolare.findUniqueOrThrow({ where: { id: circolareId } });
-  const { conAccesso, senzaAccesso } = await destinatariCircolari();
-  const perChiave = new Map([...conAccesso, ...senzaAccesso].map((d) => [d.chiave, d]));
+  const { conAccesso, senzaAccesso, iscritti } = await destinatariCircolari();
+  const perChiave = new Map([...conAccesso, ...senzaAccesso, ...iscritti].map((d) => [d.chiave, d]));
   const righe = await prisma.circolareInvio.findMany({ where: { circolareId, email: "ERRORE" }, orderBy: { id: "asc" } });
   let falliti = 0;
   for (const r of righe) {
@@ -287,7 +286,7 @@ export async function riprovaEmail(circolareId: string) {
     // come all'invio, prima si segna e poi si spedisce: due clic insieme non mandano due email
     const presa = await prisma.circolareInvio.updateMany({ where: { id: r.id, email: "ERRORE" }, data: { email: "NO" } });
     if (presa.count === 0 || !d?.email) continue; // già ripresa, oppure nel frattempo non vuole più riceverle
-    const partita = await mandaEmail(c, d.email, d.nome, d.userId !== null);
+    const partita = await mandaEmail(c, { ...d, email: d.email });
     falliti = partita ? 0 : falliti + 1;
     await prisma.circolareInvio.update({ where: { id: r.id }, data: { email: partita ? "INVIATA" : "ERRORE" } });
   }
@@ -299,7 +298,7 @@ export async function provaCircolare(utente: { id: string; nome: string; email: 
   if (!ultima) throw new Error("sul sito non c'è nessuna circolare");
   const nota = await prisma.circolare.findUnique({ where: { wpId: ultima.wpId }, select: { id: true } });
   const telefoni = await sendPushToUser(utente.id, { title: nomeCircolare(ultima), body: ultima.titolo, url: nota ? `/circolare/${nota.id}` : ultima.link, tag: "prova-circolare" }).catch(() => 0);
-  const email = isMailerConfigured() ? await mandaEmail(ultima, utente.email, utente.nome, true) : null;
+  const email = isMailerConfigured() ? await mandaEmail(ultima, { email: utente.email, nome: utente.nome, userId: utente.id, cliente: true }) : null;
   return { titolo: ultima.titolo, telefoni, email };
 }
 
@@ -352,7 +351,7 @@ export async function controllaCircolari({ soloRicerca = false, adesso = new Dat
     select: { id: true, wpId: true, vistaIl: true, subito: true },
     orderBy: [{ pubblicataIl: "asc" }, { id: "asc" }],
   });
-  for (const c of pronte) if (oraDiAvvisare(c, adesso) && (await invia(c, impostazioni.senzaAccesso))) inviate++;
+  for (const c of pronte) if (oraDiAvvisare(c, adesso) && (await invia(c, impostazioni))) inviate++;
   return { attive: true, nuove, inviate };
 }
 

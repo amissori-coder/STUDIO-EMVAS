@@ -49,7 +49,7 @@ describe("circolari: lettura di un articolo del sito", () => {
 
   it("non lascia passare HTML dal sito alle email", () => {
     assert.equal(testoPulito('<b>Prova</b><script>alert(1)</script> &lt;img src=x&gt;&nbsp;fine'), "Prova <img src=x> fine");
-    const m = emailCircolare({ titolo: 'A <img src=x onerror="1">', numero: null, sommario: "<b>x</b>", link: SITO, pdf: null }, { nome: "Rossi & <i>C.</i>", preferenze: null });
+    const m = emailCircolare({ titolo: 'A <img src=x onerror="1">', numero: null, sommario: "<b>x</b>", link: SITO, pdf: null }, { nome: "Rossi & <i>C.</i>", cliente: true, preferenze: null, disiscrizione: "https://app.example/d/1" });
     assert.ok(!/<img|<i>|<b>/.test(m.html));
     assert.ok(m.html.includes("Rossi &amp; &lt;i&gt;C.&lt;/i&gt;"));
   });
@@ -109,10 +109,13 @@ describe("circolari: quando si avvisa", () => {
 describe("circolari: l'email", () => {
   it("porta all'articolo pubblico e dice sempre come non riceverne più", () => {
     const c = { titolo: "IMU", numero: 48, sommario: null, link: `${SITO}/imu/`, pdf: null };
-    const conAccesso = emailCircolare(c, { nome: "Anna", preferenze: "https://app.example/portale/avvisi" });
+    const conAccesso = emailCircolare(c, { nome: "Anna", cliente: true, preferenze: "https://app.example/portale/avvisi", disiscrizione: "https://app.example/d/1" });
     assert.equal(conAccesso.oggetto, "Circolare n. 48: IMU");
     assert.ok(conAccesso.testo.includes(`${SITO}/imu/`) && conAccesso.testo.includes("https://app.example/portale/avvisi"));
     assert.ok(!conAccesso.testo.includes("null") && !conAccesso.html.includes("null") && !conAccesso.html.includes("PDF"));
-    assert.ok(emailCircolare(c, { nome: "Rossi srl", preferenze: null }).testo.includes("rispondi a questo messaggio"));
+    const senza = emailCircolare(c, { nome: "Rossi srl", cliente: true, preferenze: null, disiscrizione: "https://app.example/d/1" });
+    assert.ok(senza.testo.includes("sei cliente dello studio. Non voglio più riceverne: https://app.example/d/1"));
+    const iscritto = emailCircolare(c, { nome: null, cliente: false, preferenze: null, disiscrizione: "https://app.example/d/1" });
+    assert.ok(iscritto.testo.startsWith("Buongiorno,") && iscritto.testo.includes("ti sei iscritto") && iscritto.html.includes('href="https://app.example/d/1"'));
   });
 });

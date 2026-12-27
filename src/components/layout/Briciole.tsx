@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { voceDelPercorso } from "@/components/layout/nav";
 
 /** Parole fisse che possono seguire la sezione nel percorso. */
-const PASSI: Record<string, string> = { nuovo: "Nuovo", nuova: "Nuova", modifica: "Modifica", assenze: "Assenze", cliente: "Per cliente", avanzamento: "Tabella dei clienti" };
+const PASSI: Record<string, string> = { nuovo: "Nuovo", nuova: "Nuova", modifica: "Modifica", assenze: "Assenze", cliente: "Per cliente", avanzamento: "Tabella dei clienti", comunicazioni: "Comunicazioni", categorie: "Categorie", collegamenti: "Collegamenti" };
 
 /**
  * Il percorso in alto a sinistra: «STUDIO EMVAS / Clienti / Scheda». Dice dove ci si trova e riporta
@@ -19,7 +19,7 @@ export function Briciole() {
   const inSezione = passi.length === 0;
   return (
     <nav aria-label="Percorso" className="etichetta flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-      <span className="text-slate-400">Studio EMVAS</span>
+      <span className="text-slate-500">Studio EMVAS</span>
       <span className="text-slate-300" aria-hidden="true">
         /
       </span>

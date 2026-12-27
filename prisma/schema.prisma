@@ -50,6 +50,8 @@ model User {
   assenze            Absence[]          @relation("AbsenceUser")
   assenzeApprovate   Absence[]          @relation("AbsenceApprover")
   documentiCaricati  Document[]
+  bozzeCircolari     BozzaCircolare[]
+  comunicazioni      Comunicazione[]
   emailCollegate     EmailMessage[]     @relation("EmailLinkedBy")
   richiesteDocumenti DocumentRequest[]
   passaggiFatti      TaskStep[]         @relation("StepFattoDa")
@@ -548,6 +550,98 @@ model CircolareInvio {
   createdAt    DateTime  @default(now())
 
   @@unique([circolareId, destinatario])
+}
+
+// Una circolare preparata dalla piattaforma a partire dal PDF, prima e dopo la pubblicazione sul sito
+model BozzaCircolare {
+  id           String    @id @default(cuid())
+  titolo       String
+  numero       Int?
+  introduzione String // le due righe in cima all'articolo: anche nei motori di ricerca e nelle email
+  html         String // il testo, già ripulito (vedi circolari-testo.ts)
+  pdfNome      String
+  pdfPercorso  String // dentro la cartella dei file caricati
+  mancanti     String? // JSON: parole del PDF non ritrovate nel testo al momento della lettura
+  wpId         Int? // l'articolo sul sito, dalla prima volta che ci arriva (anche in bozza)
+  wpPdf        String? // indirizzo del PDF caricato sul sito
+  wpModificata String? // «modified_gmt» dopo il nostro ultimo salvataggio: se cambia, qualcuno l'ha corretta sul sito
+  link         String?
+  pubblicataIl DateTime?
+  creataDaId   String?
+  creataDa     User?     @relation(fields: [creataDaId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([updatedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Contatti (CRM): iscritti al sito, persone aggiunte a mano, e le annotazioni su chi è già in anagrafica
+// ---------------------------------------------------------------------------
+// Clienti, referenti e accessi al portale NON vengono copiati qui: la rubrica li unisce per indirizzo email al
+// momento (lib/contatti.ts). Una riga con origine STUDIO porta solo categorie, note o la cancellazione di uno di loro.
+model Contatto {
+  id            String    @id @default(cuid())
+  email         String    @unique // sempre minuscola
+  nome          String?
+  azienda       String?
+  telefono      String?
+  note          String?
+  origine       String // SITO | MANUALE | STUDIO
+  iscrizione    String? // ISCRITTO | IN_ATTESA (non ha confermato) | DISISCRITTO | ERRATA (indirizzo che non riceve); null = mai iscritto
+  iscrittoIl    DateTime?
+  disiscrittoIl DateTime?
+  daComunicare  Boolean   @default(false) // cancellazione ancora da riportare in Mailchimp
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  categorie Categoria[]
+
+  @@index([iscrizione])
+}
+
+model Categoria {
+  id        String     @id @default(cuid())
+  nome      String     @unique
+  createdAt DateTime   @default(now())
+  contatti  Contatto[]
+}
+
+// Un'email dello studio a un gruppo di contatti. Si salva il filtro, non l'elenco: i destinatari si calcolano all'invio
+model Comunicazione {
+  id           String    @id @default(cuid())
+  oggetto      String
+  testo        String
+  tipo         String // INFORMATIVA (rispetta le cancellazioni) | SERVIZIO (solo clienti, riguarda il rapporto con lo studio)
+  filtro       String // JSON, vedi FiltroContatti in contatti-regole.ts
+  stato        String // BOZZA | PROGRAMMATA | IN_INVIO | INVIATA | ANNULLATA
+  quando       DateTime? // null = appena possibile
+  aggiungiDopo Boolean   @default(false) // dopo l'invio, anche a chi entra più tardi nel gruppo
+  problema     String? // perché l'invio è fermo (posta che non risponde, limite del giorno)
+  inviataIl    DateTime?
+  creataDaId   String?
+  creataDa     User?     @relation(fields: [creataDaId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  invii ComunicazioneInvio[]
+
+  @@index([stato])
+}
+
+// Come per le circolari, la riga si scrive PRIMA dell'invio: nessuno riceve due volte la stessa email
+model ComunicazioneInvio {
+  id              String        @id @default(cuid())
+  comunicazioneId String
+  comunicazione   Comunicazione @relation(fields: [comunicazioneId], references: [id], onDelete: Cascade)
+  email           String
+  nome            String
+  esito           String        @default("IN_CORSO") // IN_CORSO | INVIATA | ERRORE
+  createdAt       DateTime      @default(now())
+
+  @@unique([comunicazioneId, email])
+  @@index([email])
+  @@index([createdAt])
 }
 
 // ---------------------------------------------------------------------------

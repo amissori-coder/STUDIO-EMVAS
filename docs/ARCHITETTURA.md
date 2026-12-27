@@ -99,6 +99,17 @@ src/lib/
                        circolari-parole.json, le stesse del tema in sito/), stati, statoIniziale, partenza/oraDiAvvisare, emailCircolare
   circolari.ts         lettura dal sito e avvisi ai clienti: leggiImpostazioni, attivaCircolari, destinatariCircolari,
                        controllaCircolari (il job), esitiInvio/fraseEsito, riprovaEmail, provaCircolare, circolariPerPortale
+  sito.ts              WordPress: lettura pubblica (chiediAlSito) e scrittura con «password per le applicazioni» (collegaSito,
+                       caricaPdfSulSito, articoloSulSito, salvaArticolo); spiegaErroreSito traduce i rifiuti
+  leggi-pdf.ts, trascrizione.ts (pura)   PDF → pezzi di testo e linee (unpdf) → HTML con titoli, elenchi e tabelle, più le
+                       parole del PDF che nel testo non si ritrovano (`mancanti`)
+  circolari-testo.ts   (puro) pulisciTesto (elenco chiuso di elementi HTML, senza attributi), introduzione, indirizzo, contenuto
+  bozze-circolari.ts   nuovaBozza, mandaSulSito (si ferma se l'articolo è stato cambiato sul sito), eliminaBozza
+  contatti-regole.ts   (puro) rubrica unica per email (unisciRubrica), filtri, chi si può scrivere (perCuiNo), testo dell'email
+  contatti.ts          rubrica(), disiscrivi, indirizziDisiscrizione, postaDisponibile (tetto giornaliero comune alle circolari)
+  comunicazioni.ts     email a gruppi: dividi, mandaComunicazione, lavoraComunicazioni (il job), riprovaComunicazione
+  mailchimp.ts         gli iscritti dal sito: collegaMailchimp, sincronizzaIscritti
+  segreti.ts           cifra/decifra (AES-GCM) e codici firmati di disiscrizione, con chiavi derivate da SESSION_SECRET
   passaggi.ts          passaggi di una pratica, la parte usata anche fuori dal modulo: creaPassaggi (copia il modello nei
                        TaskStep, una volta sola), trovaPassaggio (rif = id oppure "modello:<chiave>"),
                        passaggioRaccoltaAperto, allineaPassaggioDocumenti (chiusura/riapertura automatica), rinfrescaPratica
@@ -121,7 +132,7 @@ src/lib/
   adempimenti/engine.ts     (ri-esporta regole) anteprimaPianificazione(clientId, anno),
                             pianificaAnno({clientId, anno, createdById, templateIds?, assigneeId?, saltaPassate?})
   cron/jobs.ts         jobPromemoriaScadenze, jobAllertaAssenze (deduplicata: stessa allerta non ripetuta), jobSincronizzaGmail,
-                       eseguiJobGiornalieri (anche i solleciti delle richieste di documenti scadute), circolariRegistrate
+                       eseguiJobGiornalieri (anche i solleciti delle richieste di documenti scadute), circolariRegistrate, comunicazioniRegistrate
   cron/auth.ts         authorizeCron(request, job): Bearer CRON_SECRET (solo header) oppure sessione admin solo su POST
 src/components/ui/     kit UI: Button (variant primary|secondary|outline|ghost|danger, size sm|md|lg|icon, prop href → Link),
                        SubmitButton (pending), Input/Textarea/Select/Label/Field/Checkbox, Card/CardHeader/CardBody,
@@ -175,7 +186,10 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
                  portale), actions (crea, sollecita, chiudi, «manca ancora…», annulla, ripristina), RichiesteCliente
                  (card nella sezione Documenti della scheda), ChiediDocumento (modulo), ElencoRichieste (righe e azioni)
   circolari/     pagina /circolari dello studio: queries (elenco, chi verrebbe avvisato), actions (accendi, scelte, prova su di
-                 me, avvisa adesso, non avvisare, riprova le email), AvvisiCard, AzioniCircolare
+                 me, avvisa adesso, non avvisare, riprova le email; bozze dal PDF), AvvisiCard, AzioniCircolare,
+                 CaricaCircolare, EditorCircolare
+  contatti/      rubrica, categorie, comunicazioni e collegamenti (/contatti…): queries, actions, componenti; disiscrizione.ts è
+                 la sola azione pubblica
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti; PortalRichieste
                  («Lo studio ti chiede», con il caricamento dentro ogni richiesta), PortalDocumentList (con anteprima),
                  PortalNav (sezioni), PortalCircolari, PortalAvvisiForm (che cosa vuole ricevere il cliente)
@@ -183,9 +197,10 @@ src/app/(auth)/login   login (password + Google)
 src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
 src/app/circolare/[id]  pubblico: segna letto l'avviso (se c'è una sessione) e rimanda all'articolo sul sito
+src/app/disiscrizione/[codice]  pubblico: «non voglio più email» (con conferma); api/disiscrizione/[codice] è il POST con un clic
 src/app/api/...        route handler:
   auth/google, auth/google/callback, auth/logout [solo POST]     accesso Google e uscita
-  cron/daily, cron/gmail, cron/circolari                        job (Bearer CRON_SECRET o admin via POST)
+  cron/daily, cron/gmail, cron/circolari, cron/comunicazioni    job (Bearer CRON_SECRET o admin via POST)
   push/subscribe, push/config                                   sottoscrizioni push e chiave VAPID
   notifiche, notifiche/unread, notifiche/[id]/apri              elenco/contatore/apertura notifiche (solo proprie)
   chat/[clientId]/messages                                      polling e invio messaggi (staff)
@@ -211,7 +226,8 @@ Link canonici: `/clienti/[id]`, `/clienti/[id]?tab=attivita|email|chat|documenti
 `/documenti?vista=&q=&tipo=&periodo=&cliente=`, `/documenti?apri=<id>` (apre subito l'anteprima del file),
 `/documenti?vista=da-smistare`, `/documenti/richieste` (tutte le richieste di documenti aperte), `/chat/[clientId]`, `/team`, `/team/assenze`, `/adempimenti`, `/adempimenti/[id]` (solo admin; `#passaggi` porta all'editor),
 `/adempimenti/[id]/avanzamento?p=<anno>.<periodo-in-minuscolo>&fase=<id passaggio>|altro|finite&chi=me` (tabella dei clienti, tutto lo staff),
-`/adempimenti#percorsi`, `/adempimenti/nuovo?percorso`, `/attivita/nuova?template=<id>&cliente=<id>` (avvia un percorso su misura), `/circolari`, `/notifiche`, `/impostazioni`,
+`/adempimenti#percorsi`, `/adempimenti/nuovo?percorso`, `/attivita/nuova?template=<id>&cliente=<id>` (avvia un percorso su misura), `/circolari`, `/circolari/nuova`, `/circolari/bozze/[id]`, `/contatti` (`?chi&q&categoria…`, gli stessi parametri del filtro),
+`/contatti/scheda?email=`, `/contatti/comunicazioni[/nuova|/[id]]`, `/contatti/categorie`, `/contatti/collegamenti`, `/notifiche`, `/impostazioni`,
 `/invito/[token]` (pubblico), `/portale`, `/portale/cartelle/[id]`, `/portale/circolari`, `/portale/avvisi`, `/circolare/[id]` (pubblico).
 Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, `/attivita?assegnatario=…&stato=aperte`).
 
@@ -313,7 +329,22 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     dell'invio, quindi un invio interrotto riprende da chi manca. Le email partono una alla volta sulla stessa
     connessione; dopo 5 errori di fila le altre si segnano `ERRORE` senza provarci e si riprovano a mano.
     Le scelte sono tre: `Client.circolari` (lo studio), `User.avvisoCircolari` ed email/telefono (il cliente, da
-    `/portale/avvisi`).
+    `/portale/avvisi`). Con `circolari.iscritti` si scrive anche agli iscritti che non sono clienti. Il tetto giornaliero
+    lascia la circolare in `IN_INVIO`: riprende al giro dopo.
+  - *Circolari dal PDF* (`BozzaCircolare`). Il testo dell'editor passa sempre da `pulisciTesto` sul server. L'articolo si crea
+    una volta sola (`wpId`) e il PDF si carica una volta sola (`pdfUrl`); se `modified_gmt` non è quello dell'ultimo invio
+    qualcuno l'ha corretto in WordPress, e per scriverci sopra serve una conferma. Pubblica solo un amministratore.
+  - *Contatti* (`Contatto`, `Categoria`). La rubrica **non è una copia**: `rubrica()` unisce al volo clienti, referenti, accessi
+    al portale e `Contatto`, e la chiave è l'email in minuscolo. `Contatto` esiste solo per chi ha qualcosa di suo: viene dal
+    sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `NESSUNA`, `ISCRITTO`, `IN_ATTESA`,
+    `DISISCRITTO`, `ERRATA`. La volontà più recente vince: chi si cancella da qui viene cancellato anche in Mailchimp
+    (`daComunicare`), chi sparisce da Mailchimp non riceve più nulla.
+  - *Comunicazioni* (`Comunicazione`, `ComunicazioneInvio`). Si salva **il filtro, non l'elenco**: i destinatari si calcolano
+    quando l'email parte, dopo aver riletto gli iscritti. `BOZZA` → `PROGRAMMATA` → `IN_INVIO` → `INVIATA`, oppure
+    `ANNULLATA`. Con `aggiungiDopo` una comunicazione inviata resta aperta e raggiunge chi entra nel gruppo dopo (solo di
+    giorno). La riga di `ComunicazioneInvio` (chiave unica comunicazione + email) si crea prima di spedire. `INFORMATIVA`: clienti
+    e iscritti che non hanno detto basta, con collegamento di cancellazione e testata `List-Unsubscribe`; `SERVIZIO`: solo
+    clienti, anche a chi non vuole le informative. Dopo 5 rifiuti di fila si ferma, avvisa una volta e riprova da sola.
 - Testi con numeri: concordare singolare e plurale (`conta(n, "documento", "documenti")` in utils).
 - Ricerche testuali (`contains`): su SQLite ignorano maiuscole e minuscole; con PostgreSQL servirà
   `mode: "insensitive"` (vedi i commenti in clienti/queries.ts ed email/queries.ts).
@@ -382,6 +413,9 @@ BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e
 # Avvisi per le circolari contro un sito e un server di posta finti (dentro lo script; come avviare la piattaforma è
 # scritto in testa a scripts/e2e-circolari.ts). Mai con la configurazione vera: scriverebbe ai clienti.
 BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:circolari
+# Contatti, email a gruppi e circolari dal PDF contro WordPress, Mailchimp e posta finti: stesse cautele (l'avvio è scritto
+# in testa a scripts/e2e-contatti.ts).
+BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:contatti
 ```
 
 ## Regole ESLint da rispettare (eslint-config-next 16 + React Compiler rules)

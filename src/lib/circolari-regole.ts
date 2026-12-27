@@ -201,34 +201,30 @@ function html(t: string) {
  */
 export function emailCircolare(
   c: Pick<Pubblicazione, "titolo" | "numero" | "sommario" | "link" | "pdf">,
-  destinatario: { nome: string; preferenze: string | null },
+  destinatario: { nome: string | null; cliente: boolean; preferenze: string | null; disiscrizione: string },
 ) {
-  const smettere = destinatario.preferenze
-    ? `Ricevi questa email perché sei cliente dello studio. Puoi scegliere quali avvisi ricevere nella tua area clienti: ${destinatario.preferenze}`
-    : "Ricevi questa email perché sei cliente dello studio. Se non vuoi più ricevere le circolari, rispondi a questo messaggio e te le togliamo.";
+  const saluto = destinatario.nome ? `Gentile ${destinatario.nome},` : "Buongiorno,";
+  const perche = destinatario.cliente ? "Ricevi questa email perché sei cliente dello studio." : "Ricevi questa email perché ti sei iscritto alle comunicazioni dello studio.";
+  const [comeSmettere, dove] = destinatario.preferenze ? ["Scegli quali avvisi ricevere", destinatario.preferenze] : ["Non voglio più riceverne", destinatario.disiscrizione];
   const testo = [
-    `Gentile ${destinatario.nome},`,
+    saluto,
     `lo studio ha pubblicato una nuova circolare: ${c.titolo}.`,
     c.sommario,
     `Leggi la circolare: ${c.link}`,
     c.pdf && `Scarica il PDF: ${c.pdf}`,
     "Per dubbi sul tuo caso scrivici o chiamaci.",
     "Studio EMVAS",
-    `--\n${smettere}`,
+    `--\n${perche} ${comeSmettere}: ${dove}`,
   ].filter(Boolean).join("\n\n");
   const righe = [
-    `<p>Gentile ${html(destinatario.nome)},</p>`,
+    `<p>${html(saluto)}</p>`,
     `<p>lo studio ha pubblicato una nuova circolare.</p>`,
     `<p style="margin:24px 0 6px;font-size:13px;color:#666666">${html(nomeCircolare(c))}</p>`,
     `<p style="margin:0 0 10px;font-size:20px;line-height:1.3;font-weight:bold;color:#05203d">${html(c.titolo)}</p>`,
     c.sommario && `<p>${html(c.sommario)}</p>`,
     `<p style="margin:22px 0"><a href="${html(c.link)}" style="display:inline-block;background:#0355a3;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px">Leggi la circolare</a>${c.pdf ? ` &nbsp; <a href="${html(c.pdf)}" style="color:#0355a3">Scarica il PDF</a>` : ""}</p>`,
     `<p>Per dubbi sul tuo caso scrivici o chiamaci.<br>Studio EMVAS</p>`,
-    `<p style="margin-top:28px;border-top:1px solid #dddddd;padding-top:12px;font-size:12px;color:#666666">${
-      destinatario.preferenze
-        ? `Ricevi questa email perché sei cliente dello studio. <a href="${html(destinatario.preferenze)}" style="color:#666666">Scegli quali avvisi ricevere</a>.`
-        : html(smettere)
-    }</p>`,
+    `<p style="margin-top:28px;border-top:1px solid #dddddd;padding-top:12px;font-size:12px;color:#666666">${perche} <a href="${html(dove)}" style="color:#666666">${comeSmettere}</a>.</p>`,
   ].filter(Boolean).join("\n");
   return {
     oggetto: `${nomeCircolare(c)}: ${c.titolo}`,

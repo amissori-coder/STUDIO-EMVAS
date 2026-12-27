@@ -29,7 +29,7 @@ export function PageHeader({
         <h1 className="titolo-pagina break-words" title={typeof title === "string" ? title : undefined}>
           {title}
         </h1>
-        {description && <p className="mt-0.5 text-[13px] text-slate-500">{description}</p>}
+        {description && <p className="mt-0.5 text-[13px] text-slate-500 [overflow-wrap:anywhere]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

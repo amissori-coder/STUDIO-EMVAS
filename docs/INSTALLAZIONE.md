@@ -436,8 +436,11 @@ Da sapere:
 Per ricevere anche per email gli avvisi più importanti, compila nel `.env` le voci `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `SMTP_FROM` con i dati del provider di posta dello studio,
 poi applica con `docker compose up -d` (un semplice `restart` non rilegge il file). Con la posta in uscita
-le email arrivano anche ai clienti: richieste di documenti e circolari. Senza questi valori restano attive le notifiche
+le email arrivano anche ai clienti: richieste di documenti, circolari e comunicazioni ai gruppi di contatti. Senza questi valori restano attive le notifiche
 nell'applicazione e quelle push sul telefono.
+
+Le chiavi di Mailchimp e del sito, salvate dalla pagina **Contatti → Collegamenti**, sono cifrate con `SESSION_SECRET`: se lo
+cambi vanno inserite di nuovo, e i collegamenti «non voglio più email» delle email già mandate smettono di funzionare.
 
 ---
 

@@ -213,3 +213,59 @@ time {
 .bottom-nav-safe {
   bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
 }
+
+/* Testo di una circolare mentre lo si controlla: gerarchia vicina a quella che avrà sul sito */
+.testo-circolare {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-slate-800);
+  overflow-wrap: break-word;
+}
+.testo-circolare h2,
+.testo-circolare h3,
+.testo-circolare h4 {
+  margin: 1.4em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-slate-900);
+}
+.testo-circolare h2 {
+  font-size: 20px;
+}
+.testo-circolare h3 {
+  font-size: 17px;
+}
+.testo-circolare > :first-child {
+  margin-top: 0;
+}
+.testo-circolare p {
+  margin: 0 0 0.8em;
+}
+.testo-circolare ul,
+.testo-circolare ol {
+  margin: 0 0 0.8em;
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.testo-circolare ol {
+  list-style: decimal;
+}
+.testo-circolare table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.testo-circolare th,
+.testo-circolare td {
+  border: 1px solid var(--color-slate-300);
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+.testo-circolare th {
+  background: var(--color-slate-100);
+  font-weight: 600;
+}

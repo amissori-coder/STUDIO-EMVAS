@@ -23,7 +23,8 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendEmail(opts: { to: string; subject: string; text: string; html?: string }) {
+/** `disiscrizione`: indirizzo che cancella chi riceve, per il pulsante che Gmail e gli altri mostrano accanto al mittente. */
+export async function sendEmail(opts: { to: string; subject: string; text: string; html?: string; disiscrizione?: string | null }) {
   if (!isMailerConfigured()) return false;
   try {
     await getTransporter().sendMail({
@@ -32,6 +33,7 @@ export async function sendEmail(opts: { to: string; subject: string; text: strin
       subject: opts.subject,
       text: opts.text,
       html: opts.html,
+      headers: opts.disiscrizione ? { "List-Unsubscribe": `<${opts.disiscrizione}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
     });
     return true;
   } catch (e) {

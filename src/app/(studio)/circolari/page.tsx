@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
-import { Megaphone } from "lucide-react";
+import Link from "next/link";
+import { FileUp, Megaphone } from "lucide-react";
 import { isAdmin, requireStaff } from "@/lib/auth/guards";
-import { sitoCircolari } from "@/lib/circolari";
+import { statoMailchimp } from "@/lib/mailchimp";
+import { sitoCircolari } from "@/lib/sito";
 import { STATI_CIRCOLARE, type StatoCircolare } from "@/lib/circolari-regole";
 import { isMailerConfigured } from "@/lib/mailer";
 import { isPushConfigured } from "@/lib/notifications";
 import { conta, formatDate, formatDateTime } from "@/lib/utils";
 import { Badge, type BadgeColor } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AvvisiCard } from "@/modules/circolari/AvvisiCard";
 import { AzioniCircolare } from "@/modules/circolari/AzioniCircolare";
-import { elencoCircolari, leggiImpostazioni, riepilogoDestinatari } from "@/modules/circolari/queries";
+import { bozzeCircolari, elencoCircolari, leggiImpostazioni, riepilogoDestinatari } from "@/modules/circolari/queries";
 
 export const metadata: Metadata = { title: "Circolari" };
 
@@ -30,19 +32,50 @@ export default async function CircolariPage(props: PageProps<"/circolari">) {
   const user = await requireStaff();
   const admin = isAdmin(user);
   const { pagina: richiesta } = await props.searchParams;
-  const [impostazioni, { elenco, totale, pagine, pagina }, destinatari] = await Promise.all([
+  const [impostazioni, { elenco, totale, pagine, pagina }, destinatari, bozze, mailchimp] = await Promise.all([
     leggiImpostazioni(),
     elencoCircolari(Number(richiesta) || 1),
     riepilogoDestinatari(),
+    bozzeCircolari(),
+    statoMailchimp(),
   ]);
   const accesi = impostazioni.attiviDal !== null;
   const posta = isMailerConfigured();
   const sito = new URL(sitoCircolari()).host.replace(/^www\./, "");
-  const quanti = conta(destinatari.conAccesso + (impostazioni.senzaAccesso && posta ? destinatari.senzaAccesso : 0), "destinatario", "destinatari");
+  const quanti = conta(destinatari.conAccesso + (impostazioni.senzaAccesso && posta ? destinatari.senzaAccesso : 0) + (impostazioni.iscritti && posta ? destinatari.iscritti : 0), "destinatario", "destinatari");
 
   return (
     <>
-      <PageHeader title="Circolari" description={`Le circolari pubblicate su ${sito} e gli avvisi mandati ai clienti.`} />
+      <PageHeader
+        title="Circolari"
+        description={`Le circolari pubblicate su ${sito} e gli avvisi mandati a clienti e iscritti.`}
+        actions={
+          <Button href="/circolari/nuova">
+            <FileUp className="h-4 w-4" /> Nuova circolare dal PDF
+          </Button>
+        }
+      />
+
+      {bozze.length > 0 && (
+        <Card className="mb-5">
+          <CardHeader title="Preparate da un PDF" />
+          <ul className="divide-y divide-slate-100">
+            {bozze.map((b) => (
+              <li key={b.id} className="px-4 py-2.5">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <Badge color={b.pubblicataIl ? "green" : b.wpId ? "blue" : "yellow"}>{b.pubblicataIl ? "Pubblicata" : b.wpId ? "In bozza sul sito" : "Da controllare"}</Badge>
+                  {b.numero !== null && <span>n. {b.numero}</span>}
+                  <span className="tabular">{formatDateTime(b.pubblicataIl ?? b.updatedAt)}</span>
+                  {b.creataDa && <span>{b.creataDa.nome}</span>}
+                </p>
+                <Link href={`/circolari/bozze/${b.id}`} className="block py-0.5 text-sm font-medium text-slate-900 hover:underline">
+                  {b.titolo || "Senza titolo"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {admin && (
         <div className="mb-5">
@@ -50,6 +83,8 @@ export default async function CircolariPage(props: PageProps<"/circolari">) {
             attiviDal={impostazioni.attiviDal ? formatDateTime(impostazioni.attiviDal) : null}
             conferma={impostazioni.conferma}
             senzaAccesso={impostazioni.senzaAccesso}
+            iscritti={impostazioni.iscritti}
+            mailchimp={mailchimp !== null}
             destinatari={destinatari}
             posta={posta}
             push={isPushConfigured()}

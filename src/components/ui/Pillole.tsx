@@ -30,7 +30,7 @@ export function Pillole({ voci, etichetta, className }: { voci: Pillola[]; etich
         >
           {v.label}
           {v.n !== undefined && (
-            <span className={cn("tabular text-xs", v.attiva ? "text-white/70" : v.allarme && v.n > 0 ? "font-semibold text-red-600" : "text-slate-400")}>{v.n}</span>
+            <span className={cn("tabular text-xs", v.attiva ? "text-white/70" : v.allarme && v.n > 0 ? "font-semibold text-red-600" : "text-slate-500")}>{v.n}</span>
           )}
         </Link>
       ))}
