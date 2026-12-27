@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* il sito pubblico (tema WordPress) ha il suo stile: qui non si cercano classi */
+@source not "../../sito";
 
 :root {
   --background: #f4f5f6;
