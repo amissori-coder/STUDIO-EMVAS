@@ -13,8 +13,9 @@ compreso. Finché non si fa il passaggio 4, www.emvas.it resta quello di adesso.
 
 ## 1. Creare lo spazio su GitHub
 
-Su GitHub, *New repository*: nome **emvas-sito**, **Public**, senza aggiungere altro (né README né licenza). Dev'essere pubblico
-perché con il piano gratuito le pagine si pubblicano solo da lì; contiene soltanto quello che si vede già sul sito.
+Su GitHub, *New repository*: nome **emvas-sito**, senza aggiungere altro (né README né licenza). Può restare **privato**, come
+`revilaw-sito`: il piano dell'account pubblica le pagine anche da lì. Se in *Settings → Pages* GitHub chiede di passare a un altro
+piano, basta renderlo pubblico: contiene soltanto quello che si vede già sul sito.
 
 Poi si caricano i file del sito (cartella `sito/` di questo progetto, più i PDF in `file/`).
 
