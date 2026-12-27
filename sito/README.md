@@ -1,64 +1,69 @@
 # Sito emvas.it
 
-Il nuovo aspetto del sito pubblico dello studio: un tema WordPress fatto su misura, nella cartella `tema-emvas/`.
-L'impostazione è quella del sito Revilaw (testata sottile scura, apertura blu notte con i ritratti in bianco e nero,
-cifre a cavallo del fondo, griglia dei servizi), con i colori e la «V» del logo Emvas e le circolari al centro.
+Il sito pubblico dello studio: pagine semplici, senza WordPress, senza database e senza niente da aggiornare. I testi sono
+file nella cartella `contenuti/`; a ogni modifica un programma (`genera.mjs`) ne ricava le pagine, un altro (`prova.mjs`)
+controlla che tutti i collegamenti funzionino e il sito si pubblica da solo su GitHub Pages in un paio di minuti. Se un
+controllo fallisce, resta in linea la versione di prima.
 
-**I contenuti non si spostano.** Articoli, pagine, PDF, indirizzi e utenti restano nel WordPress attuale: il tema li legge
-e li mostra in modo nuovo. Le circolari si continuano a pubblicare come prima. Per tornare all'aspetto di prima basta
-riattivare il vecchio tema («Broker»).
-
-## Installare
-
-1. WordPress, **Aspetto → Temi → Aggiungi nuovo → Carica tema**: scegliere `emvas.zip` e premere *Installa ora*.
-2. **Non attivarlo subito**: premere *Anteprima dal vivo*. Si vede il sito nuovo con i contenuti veri, mentre i visitatori
-   vedono ancora quello di prima.
-3. In quella schermata, voce **Studio Emvas**: controllare telefono, orari e cifre; aggiungere email, PEC e partita IVA
-   (compaiono solo se compilate) e, quando la piattaforma è in uso, l'indirizzo dell'area clienti.
-4. Premere **Attiva e pubblica**. Se il sito usa una cache, svuotarla.
-
-Dopo l'attivazione provare i due moduli (pagina iniziale e Contatti), che sono quelli già impostati in Contact Form 7, e
-l'iscrizione alla newsletter in fondo alla pagina, che resta quella usata finora (plugin «Mailchimp for WordPress»).
-
-**Far arrivare le iscrizioni alla piattaforma**: solo quando la piattaforma è aggiornata e ha una casella da cui scrivere.
-In *Personalizza → Studio Emvas → Iscrizione alle circolari* si incolla l'indirizzo mostrato in *Contatti → Collegamenti*
-(`https://app.emvas.cloud/api/iscrizione`). Da quel momento chi si iscrive riceve dalla piattaforma un'email per confermare e il
-plugin di Mailchimp si può disattivare. Svuotando il campo torna il modulo di prima.
-
-**Aggiornare il tema**: si ricarica il nuovo `emvas.zip` dallo stesso punto e si conferma la sostituzione.
+Gli indirizzi sono quelli del sito precedente, pagine, circolari e PDF compresi: i collegamenti salvati dai clienti e i risultati
+di Google continuano a funzionare.
 
 ## Pubblicare una circolare
 
-Come adesso: articolo con titolo, categoria «Circolari di studio», riassunto come citazione all'inizio, testo e il riquadro
-del PDF (3D FlipBook). Il tema da solo:
+Dalla piattaforma dello studio: **Circolari → Nuova circolare dal PDF**. Trascrive il testo, lo fa controllare e scrive qui
+l'articolo e il PDF.
 
-- scrive in modo normale i titoli tutti maiuscoli (le sigle si aggiungono in `inc/parole.php`);
-- prende il PDF dal riquadro e lo mostra come pulsante, con il numero letto da «CIRCOLARE N 55» o dal nome del file;
-- mette in fondo gli hashtag, crea l'indice dai titoli, trasforma in elenchi le righe che iniziano con un trattino;
-- toglie i resti di impaginazione incollati nel testo e i moduli della newsletter ripetuti a metà articolo;
-- avvisa il lettore quando la pubblicazione ha più di diciotto mesi.
+A mano, da GitHub: il PDF in `file/documenti/2027/`, poi un file `contenuti/articoli/2027/2027-01-15-titolo-breve.html`:
 
-Queste trasformazioni avvengono solo quando la pagina si mostra: in WordPress il testo resta com'è stato scritto.
+```
+---
+titolo: Titolo della circolare
+data: 2027-01-15 10:30
+numero: 3
+categorie: circolari-di-studio
+pdf: /documenti/2027/3_titolo_breve.pdf | Circolare n. 3
+---
+<!-- sommario -->
+<p>Due o tre righe: a chi serve, che cosa cambia, entro quando.</p>
+<!-- testo -->
+<h2>Premessa</h2>
+<p>…</p>
+```
 
-## Com'è fatto
+L'indirizzo è la parte del nome dopo la data (`/titolo-breve/`). Facoltativi: `numero`, `modificato`, `riassunto` (altrimenti
+si usa il sommario) ed `etichette`. Le categorie sono in `contenuti/categorie.json`.
 
-| File | Che cosa contiene |
+## Cambiare un testo o un dato
+
+| Che cosa | Dove |
 | --- | --- |
-| `functions.php` | impostazioni; quali file dei vecchi plugin non caricare nelle pagine pubbliche; lingua e date |
-| `inc/contenuti.php` | lettura e pulizia dei testi, ricerca dei PDF, titoli, riassunti, indice |
-| `inc/dati.php` | dati dello studio (modificabili da *Personalizza*), ordine dei servizi e dei professionisti, testi della pagina iniziale |
-| `inc/elenchi.php` | filtri per anno, ricerca, categorie, numeri di pagina |
-| `front-page.php`, `page-*.php`, `single.php`, `archive.php`, `search.php` | le pagine |
-| `parti/` | pezzi comuni: riga di una circolare, elenco, fascia del titolo, servizio, persona |
-| `assets/` | stile, script, caratteri (Montserrat e Inter, serviti dal sito), logo e fotografie |
+| Telefono, orari, indirizzo, email, PEC, partita IVA, cifre e testi della pagina iniziale | `contenuti/studio.json` |
+| Servizi | `contenuti/pagine/servizi/` |
+| Professionisti | `contenuti/pagine/i-professionisti/`; i ritratti in `risorse/img/persone/`, con lo stesso nome della pagina |
+| La società, privacy e termini, cookie | `contenuti/pagine/` |
+| Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
 
-Le pagine si riconoscono dall'indirizzo: `servizi` e le sue sottopagine, `i-professionisti` e le sue sottopagine,
-`la-societa`, `contattaci`, `schede-emvas-info` (tutte le pubblicazioni). Una nuova pagina creata sotto «Servizi» o sotto
-«I professionisti» compare da sola nel menu e negli elenchi. I profili prendono la qualifica dalla prima riga in grassetto.
+In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
+appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede; lo accende la piattaforma).
 
-**Cambiare un ritratto**: in WordPress si apre la pagina del professionista e si imposta l'*immagine in evidenza*; vale più di
-ogni altra. Senza, il tema usa il file `assets/img/persone/<indirizzo della pagina>.jpg` (quello di Andrea Missori è
-la fotografia del sito Revilaw; gli altri tre sono le fotografie del vecchio sito, scontornate su fondo chiaro) e, se manca anche quello, l'immagine messa nel testo della pagina.
-I ritratti del tema sono in formato 4:5, in bianco e nero, con fondo chiaro: conviene mantenere lo stesso taglio.
+**`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
+indicizzate: si aggiunge quando `www.emvas.it` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
 
-Il pacchetto si crea con `bash sito/crea-pacchetto.sh`.
+## Provarlo sul proprio computer
+
+Serve solo Node 22, senza installare altro:
+
+```bash
+node genera.mjs && node prova.mjs          # le pagine finiscono in pubblico/
+node genera.mjs --anteprima                # versione che si apre con un doppio clic, senza PDF
+```
+
+## Come è fatto
+
+- `genera.mjs` legge i contenuti e scrive le pagine, gli elenchi per anno e per categoria, l'indice della ricerca,
+  `sitemap.xml`, `feed.xml` e `circolari.json` (le ultime circolari, da cui la piattaforma sa che cosa avvisare ai clienti).
+  Si ferma se due pagine hanno lo stesso indirizzo o se manca un PDF.
+- `file/` si copia così com'è: `file/wp-content/uploads/` sono i PDF e le immagini del sito precedente, `file/documenti/`
+  quelli nuovi.
+- Caratteri, immagini e script stanno tutti qui: aprendo il sito non si chiama nessun altro, quindi non ci sono cookie da
+  accettare.

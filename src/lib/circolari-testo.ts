@@ -117,7 +117,7 @@ export function pulisciTesto(html: string): string {
       .replace(/<(p|h2|h3|h4|li|td|th)((?: [^>]*)?)>(?:\s|<br>)+/g, "<$1$2>")
       .replace(/(?:\s|<br>)+<\/(p|h2|h3|h4|li|td|th)>/g, "</$1>");
   }
-  // un paragrafo o un elenco per riga: chi apre l'articolo in WordPress trova un testo leggibile
+  // un paragrafo o un elenco per riga: chi apre il file dell'articolo trova un testo leggibile
   return r.replace(/(<\/(?:h2|h3|h4|p|table)>|<\/(?:ul|ol)>(?=<(?:h2|h3|h4|p|ul|ol|table)>))/g, "$1\n").trim();
 }
 
@@ -143,16 +143,29 @@ export function indirizzoArticolo(titolo: string) {
 }
 
 export function nomeFilePdf(numero: number | null, titolo: string) {
-  // il numero davanti è quello che il tema del sito e gli avvisi leggono come «Circolare n. …»
   return `${numero ? `${numero}_` : ""}${indirizzoArticolo(titolo).replace(/-/g, "_")}.pdf`;
 }
 
-/** L'articolo come lo vuole il sito: introduzione, testo, PDF in fondo. Vale sia per il tema nuovo sia per quello di prima. */
-export function contenutoArticolo(b: { numero: number | null; introduzione: string; html: string }, pdf: string) {
-  return [
-    `<blockquote><p>${h(b.introduzione.replace(/\s+/g, " ").trim())}</p></blockquote>`,
-    "<!--more-->",
-    pulisciTesto(b.html),
-    `<p><a href="${h(pdf)}" target="_blank" rel="noopener">${b.numero ? `Circolare n. ${b.numero}: scarica il PDF` : "Scarica la circolare in PDF"}</a></p>`,
-  ].join("\n");
+/**
+ * Il file di un articolo nell'archivio del sito (il formato è spiegato in sito/README.md): qualche riga di dati,
+ * l'introduzione e il testo. Il PDF è uno dei dati: il riquadro per scaricarlo lo mette il sito.
+ */
+export function fileArticolo(b: { titolo: string; numero: number | null; introduzione: string; html: string }, a: { id: number; data: Date; modificato: Date | null; pdf: string; riassunto: string }) {
+  const riga = (t: string) => t.replace(/\s+/g, " ").trim();
+  const dati = [
+    ["titolo", riga(b.titolo)],
+    ["data", oraDiRoma(a.data)],
+    ["modificato", a.modificato ? oraDiRoma(a.modificato) : ""],
+    ["numero", b.numero?.toString() ?? ""],
+    ["categorie", "circolari-di-studio"],
+    ["pdf", `${a.pdf} | ${b.numero ? `Circolare n. ${b.numero}` : "La circolare in PDF"}`],
+    ["riassunto", riga(a.riassunto)],
+    ["id", String(a.id)],
+  ].filter(([, v]) => v);
+  return `---\n${dati.map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n<!-- sommario -->\n<p>${h(riga(b.introduzione))}</p>\n<!-- testo -->\n${pulisciTesto(b.html)}\n`;
+}
+
+/** «2026-12-27 18:04», come le date degli articoli del sito. */
+export function oraDiRoma(d: Date) {
+  return d.toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).slice(0, 16);
 }

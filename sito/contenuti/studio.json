@@ -1,0 +1,40 @@
+{
+	"nome": "Emvas STP S.r.l.",
+	"indirizzoSito": "https://www.emvas.it",
+	"telefono": "06 69411430",
+	"orari": "Dal lunedì al venerdì, 9:00 – 18:00",
+	"via": "Piazza dell’Emporio 11A",
+	"cap": "00153",
+	"citta": "Roma",
+	"email": "",
+	"pec": "",
+	"datiSocietari": "",
+	"linkedin": "https://www.linkedin.com/company/emvas-stp",
+	"areaClienti": "",
+	"moduloAppuntamento": "https://app.emvas.cloud/api/contatto",
+	"moduloIscrizione": "",
+	"creditoFoto": "Foto del team: D’Appollonio Photography",
+	"descrizione": "Emvas, società tra professionisti a Roma: commercialisti, consulenti del lavoro e avvocati. Un unico referente per fisco, lavoro e legale, con le circolari di studio ogni settimana.",
+	"apertura": {
+		"titolo": "Per reagire al meglio ai cambiamenti legislativi, cogliendo le nuove opportunità",
+		"risalto": "nuove opportunità",
+		"motto": "Un unico interlocutore, per progettare l’azienda del futuro.",
+		"testo": "In uno scenario economico sempre più complesso, garantiamo l’assistenza più innovativa, puntuale ed efficiente."
+	},
+	"cifre": [["4", "Soci fondatori"], ["8", "Collaboratori"], ["100+", "Aziende clienti"]],
+	"perche": [
+		["Esperti", "Al fianco di oltre 100 aziende, Emvas è molto più che una società tra professionisti."],
+		["Entusiasti", "Un team giovane ed entusiasta è sempre pronto per aiutarti."],
+		["Professionali", "Con i nostri esperti otterrai sempre il miglior risultato."]
+	],
+	"domande": [
+		["Devo costituire un’azienda, posso rivolgermi a voi?", "Emvas assiste imprenditori e professionisti in ogni fase, dall’idea alla costituzione, fino alla liquidazione."],
+		["La vostra sede è a Roma, la nostra azienda è di Milano: possiamo rivolgerci a voi?", "Emvas lavora con aziende dislocate in tutta Italia e anche all’estero. Oltre a garantire la nostra presenza presso la vostra sede, i nostri strumenti ci consentono uno scambio documentale immediato, anche cartaceo oltre che virtuale."],
+		["Abbiamo bisogno di un parere su una questione delicata, per poi decidere se affidarvi l’incarico. Il primo colloquio sarà a pagamento?", "No, saremo lieti di ascoltarvi, offrirvi un parere e consigliarvi in via preliminare."]
+	],
+	"stp": [
+		"La costituzione di società tra professionisti per l’esercizio di professioni regolamentate in ordini professionali è espressamente disciplinata dall’art. 10 della legge 12 novembre 2011, n. 183 (legge di stabilità per il 2012), e dal successivo decreto attuativo del Ministero della Giustizia 8 febbraio 2013, n. 34.",
+		"L’unica forma associativa consentita ai professionisti prima della legge anzidetta era quella dello “studio associato”, costituito solo tra soggetti regolarmente iscritti ad un albo professionale, e comprendente nella denominazione il nome e il cognome di tutti gli associati.",
+		"Nell’ambito di applicazione della società tra professionisti può esserci solo l’esercizio delle professioni “protette”: non possono avere per oggetto l’esercizio di attività professionali non organizzate in ordini e collegi. L’incarico professionale conferito alla società può essere eseguito solo dai soci in possesso dei requisiti per l’esercizio della prestazione professionale richiesta."
+	]
+}

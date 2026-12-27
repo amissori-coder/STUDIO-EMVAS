@@ -1,0 +1,42 @@
+[
+	{
+		"slug": "circolari-di-studio",
+		"nome": "Circolari di studio"
+	},
+	{
+		"slug": "covid-19",
+		"nome": "COVID-19"
+	},
+	{
+		"slug": "approfondimenti",
+		"nome": "Approfondimenti"
+	},
+	{
+		"slug": "finanzaagevolata",
+		"nome": "Finanza Agevolata"
+	},
+	{
+		"slug": "caso-del-giorno",
+		"nome": "Caso del giorno"
+	},
+	{
+		"slug": "ristrutturazioni",
+		"nome": "Ristrutturazioni"
+	},
+	{
+		"slug": "webinar",
+		"nome": "Webinar"
+	},
+	{
+		"slug": "blockchain",
+		"nome": "Blockchain"
+	},
+	{
+		"slug": "qa",
+		"nome": "Q&A"
+	},
+	{
+		"slug": "offerte-di-lavoro",
+		"nome": "Offerte di lavoro"
+	}
+]

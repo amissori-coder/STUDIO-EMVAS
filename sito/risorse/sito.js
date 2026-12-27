@@ -1,0 +1,55 @@
+/* Menu sui telefoni, tendine da tastiera, filtri chiusi sugli schermi piccoli. Senza script il sito resta leggibile. */
+(function () {
+	var menu = document.getElementById('menu');
+	var apri = document.querySelector('.apri-menu');
+	function chiudiTendine(tranne) {
+		document.querySelectorAll('.con-tendina.aperta').forEach(function (li) {
+			if (li !== tranne) { li.classList.remove('aperta'); li.querySelector('button').setAttribute('aria-expanded', 'false'); }
+		});
+	}
+	function menuAperto(si) {
+		menu.classList.toggle('aperto', si);
+		apri.setAttribute('aria-expanded', String(si));
+	}
+	if (menu && apri) {
+		apri.addEventListener('click', function () { menuAperto(!menu.classList.contains('aperto')); });
+		menu.addEventListener('click', function (e) { if (e.target.closest('a')) { menuAperto(false); } });
+	}
+	document.querySelectorAll('.con-tendina > button').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var li = b.parentNode, si = !li.classList.contains('aperta');
+			chiudiTendine(li);
+			li.classList.toggle('aperta', si);
+			b.setAttribute('aria-expanded', String(si));
+		});
+	});
+	document.addEventListener('click', function (e) { if (!e.target.closest('.con-tendina')) { chiudiTendine(null); } });
+	document.addEventListener('keydown', function (e) {
+		if (e.key !== 'Escape') { return; }
+		var aperta = document.querySelector('.con-tendina.aperta > button');
+		chiudiTendine(null);
+		if (aperta) { aperta.focus(); } else if (menu && menu.classList.contains('aperto')) { menuAperto(false); apri.focus(); }
+	});
+	// il modulo si manda senza lasciare la pagina; se la piattaforma non risponde si dice come fare
+	document.querySelectorAll('form.appuntamento').forEach(function (f) {
+		var esito = f.querySelector('.modulo-esito'), invia = f.querySelector('[type=submit]');
+		function dice(testo, male) { esito.textContent = testo; esito.classList.toggle('modulo-esito--male', !!male); }
+		f.addEventListener('submit', function (e) {
+			e.preventDefault();
+			if (f.hasAttribute('data-anteprima')) { dice('Questa è un’anteprima: il modulo si attiva quando il sito viene pubblicato.'); return; }
+			invia.disabled = true; dice('Invio in corso…');
+			fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { Accept: 'application/json' } }).then(function (r) {
+				return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.messaggio || ''); } });
+			}).then(function () { f.reset(); dice('Richiesta inviata. Ti ricontatteremo al più presto.'); }).catch(function (x) {
+				var nostro = x instanceof TypeError || x instanceof SyntaxError ? '' : x.message;
+				dice(nostro || 'Non siamo riusciti a inviare la richiesta. Chiamaci allo ' + esito.getAttribute('data-telefono') + '.', true);
+			}).then(function () { invia.disabled = false; });
+		});
+	});
+	// gli indirizzi di ricerca del vecchio sito
+	var vecchia = new URLSearchParams(location.search).get('s'), cerca = document.querySelector('form.cerca');
+	if (vecchia && cerca) { location.replace(cerca.action + '?q=' + encodeURIComponent(vecchia)); }
+	if (window.matchMedia('(max-width: 999px)').matches) {
+		document.querySelectorAll('.filtri .filtro[open]').forEach(function (d) { d.removeAttribute('open'); });
+	}
+}());

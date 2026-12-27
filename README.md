@@ -61,7 +61,8 @@ utente portale `cliente@rossi-impianti.it` / `Cliente123!`.
 | `GOOGLE_ALLOWED_DOMAIN` | se impostato, solo account Google di quel dominio possono accedere |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | chiavi per le notifiche push (`npm run vapid`) |
 | `SMTP_*` | server SMTP per le notifiche via email (facoltativo) |
-| `CIRCOLARI_SITO` | sito WordPress da cui leggere le circolari (facoltativo, predefinito `https://www.emvas.it`) |
+| `CIRCOLARI_SITO` | sito da cui leggere le circolari (facoltativo, predefinito `https://www.emvas.it`) |
+| `SITO_ARCHIVIO` | archivio GitHub del sito, dove si pubblicano le circolari (facoltativo, predefinito `amissori-coder/emvas-sito`) |
 | `EMAIL_AL_GIORNO` | quante email a gruppi e circolari al massimo in 24 ore (facoltativo, predefinito 1500; con una casella @gmail.com metti 400) |
 | `CRON_SECRET` | per invocare i job da un cron esterno (`/api/cron/daily`, `/api/cron/gmail`, `/api/cron/circolari`, `/api/cron/comunicazioni`), solo via header `Authorization` |
 

@@ -18,7 +18,6 @@ interface Bozza {
   introduzione: string;
   html: string;
   link: string | null;
-  sulSito: boolean;
   pubblicata: boolean;
   mancanti: string[];
 }
@@ -46,14 +45,14 @@ export function EditorCircolare({ bozza, admin, collegato, puoEliminare }: { boz
   // il testo iniziale entra una volta sola: da lì in poi lo cambia chi scrive, e React non deve toccarlo
   const [iniziale] = useState(() => ({ __html: bozza.html }));
 
-  const salva = (invio: null | "bozza" | "pubblica", sovrascrivi = false) =>
+  const salva = (pubblica: boolean, sovrascrivi = false) =>
     avvia(async () => {
       setErrore(null);
       const n = numero.trim() ? Number(numero) : null;
       if (n !== null && !(Number.isInteger(n) && n > 0 && n < 1000)) return setErrore("Il numero della circolare va da 1 a 999.");
-      const r = await salvaBozzaAction(bozza.id, { titolo, numero: n, introduzione, html: testo.current?.innerHTML ?? "" }, invio, sovrascrivi);
+      const r = await salvaBozzaAction(bozza.id, { titolo, numero: n, introduzione, html: testo.current?.innerHTML ?? "" }, pubblica, sovrascrivi);
       if (r.modificataSulSito) {
-        if (window.confirm("Dopo l'ultimo invio qualcuno ha modificato questo articolo sul sito. Vuoi sostituire quelle modifiche con il testo che hai qui?")) salva(invio, true);
+        if (window.confirm("Dopo l'ultimo invio qualcuno ha modificato questo articolo sul sito. Vuoi sostituire quelle modifiche con il testo che hai qui?")) salva(pubblica, true);
         return;
       }
       if (r.error) return setErrore(r.error);
@@ -146,25 +145,20 @@ export function EditorCircolare({ bozza, admin, collegato, puoEliminare }: { boz
             ) : bozza.pubblicata ? (
               <p>Se correggi il testo, «Aggiorna» cambia l&apos;articolo sul sito. Nessuno riceve un secondo avviso.</p>
             ) : (
-              <p>Confronta il testo con il PDF, poi pubblica. Il PDF si carica sul sito e resta in fondo all&apos;articolo.</p>
+              <p>Confronta il testo con il PDF, poi pubblica. Il PDF si carica sul sito, accanto all&apos;articolo.</p>
             )}
             <div className="flex flex-wrap gap-2">
               {admin && collegato && (
                 <Button
                   disabled={pending}
                   onClick={() => {
-                    if (bozza.pubblicata || window.confirm(`Pubblicare «${titolo}» sul sito?`)) salva("pubblica");
+                    if (bozza.pubblicata || window.confirm(`Pubblicare «${titolo}» sul sito?`)) salva(true);
                   }}
                 >
                   {pending ? "Un momento…" : bozza.pubblicata ? "Aggiorna l'articolo sul sito" : "Pubblica sul sito"}
                 </Button>
               )}
-              {admin && collegato && !bozza.pubblicata && (
-                <Button variant="outline" disabled={pending} onClick={() => salva("bozza")}>
-                  {bozza.sulSito ? "Aggiorna la bozza sul sito" : "Mandala in bozza sul sito"}
-                </Button>
-              )}
-              <Button variant={admin && collegato ? "ghost" : "outline"} disabled={pending} onClick={() => salva(null)}>
+              <Button variant={admin && collegato ? "ghost" : "outline"} disabled={pending} onClick={() => salva(false)}>
                 Salva
               </Button>
             </div>
@@ -183,7 +177,7 @@ export function EditorCircolare({ bozza, admin, collegato, puoEliminare }: { boz
                   disabled={pending}
                   className="min-h-10 font-medium text-red-700 hover:underline lg:min-h-8"
                   onClick={() => {
-                    if (!window.confirm(bozza.sulSito ? "Toglierla dalla piattaforma? L'articolo sul sito resta." : "Eliminare questa bozza e il suo PDF?")) return;
+                    if (!window.confirm(bozza.pubblicata ? "Toglierla dalla piattaforma? L'articolo sul sito resta." : "Eliminare questa bozza e il suo PDF?")) return;
                     avvia(async () => {
                       const r = await eliminaBozzaAction(bozza.id);
                       if (r.error) return setErrore(r.error);
@@ -192,7 +186,7 @@ export function EditorCircolare({ bozza, admin, collegato, puoEliminare }: { boz
                     });
                   }}
                 >
-                  {bozza.sulSito ? "Togli dall'elenco" : "Elimina"}
+                  {bozza.pubblicata ? "Togli dall'elenco" : "Elimina"}
                 </button>
               )}
             </div>

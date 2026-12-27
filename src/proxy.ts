@@ -11,6 +11,7 @@ const PUBLIC_PREFIXES = [
   "/api/disiscrizione",
   "/iscriviti", // il modulo del sito e la conferma dall'email
   "/api/iscrizione",
+  "/api/contatto", // «Richiedi un appuntamento» del sito
   "/api/auth",
   "/api/cron",
   "/api/health",

@@ -3,8 +3,7 @@ import { isGoogleConfigured } from "@/lib/auth/google";
 import { requireAdmin } from "@/lib/auth/guards";
 import { accountConServizio } from "@/lib/google/api";
 import { postaInUscita } from "@/lib/mailer";
-import { appUrl } from "@/lib/notifications";
-import { sitoCircolari, sitoCollegato } from "@/lib/sito";
+import { archivioSito, newsletterSulSito, sitoCircolari, sitoCollegato } from "@/lib/sito";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CollegaSito, ModuloSito, PostaCard } from "@/modules/contatti/Collegamenti";
 import { Schede } from "@/modules/contatti/Schede";
@@ -13,8 +12,8 @@ export const metadata: Metadata = { title: "Collegamenti" };
 
 export default async function CollegamentiPage() {
   const user = await requireAdmin();
-  const [posta, mia, collegato] = await Promise.all([postaInUscita(), accountConServizio(user.id, "invio"), sitoCollegato()]);
-  const sito = sitoCircolari();
+  const [posta, mia, collegato, mostrato] = await Promise.all([postaInUscita(), accountConServizio(user.id, "invio"), sitoCollegato(), newsletterSulSito()]);
+  const sito = new URL(sitoCircolari()).host.replace(/^www\./, "");
   return (
     <>
       <PageHeader title="Collegamenti" description="Da quale casella partono le email, da dove arrivano gli iscritti e dove si pubblicano le circolari." />
@@ -22,9 +21,9 @@ export default async function CollegamentiPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:items-start">
         <div className="space-y-4">
           <PostaCard posta={posta} mia={mia?.googleEmail ?? null} mio={posta?.via === "GMAIL" && posta.userId === user.id} googleAttivo={isGoogleConfigured()} />
-          <CollegaSito collegato={collegato?.nome ?? null} sito={sito} />
+          <CollegaSito collegato={collegato} sito={sito} archivio={archivioSito()} />
         </div>
-        <ModuloSito indirizzo={appUrl("/api/iscrizione")} sito={new URL(sito).host.replace(/^www\./, "")} />
+        <ModuloSito mostrato={mostrato} collegato={collegato} posta={posta?.funziona ?? false} sito={sito} />
       </div>
     </>
   );

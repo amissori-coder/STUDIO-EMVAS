@@ -1,0 +1,47 @@
+import "server-only";
+import { audit } from "@/lib/audit";
+import { checkRateLimit, recordAttempt } from "@/lib/auth/rate-limit";
+import { emailValida } from "@/lib/contatti-regole";
+import { prisma } from "@/lib/db";
+import { notifyAdmins } from "@/lib/notifications";
+import { parseDateInput, toDateInputValue } from "@/lib/utils";
+
+/**
+ * «Richiedi un appuntamento» del sito: diventa un'attività «Richiamare…» per oggi, senza assegnatario, e un avviso
+ * agli amministratori (anche per email). Chi scrive non entra nella rubrica: ha chiesto di essere richiamato, non
+ * di ricevere le comunicazioni dello studio.
+ */
+const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Altro"];
+const ORA = 3600_000;
+const LIMITI = { doppia: { max: 1, ms: ORA / 6 }, provenienza: { max: 5, ms: ORA }, tutti: { max: 60, ms: 24 * ORA } };
+
+export type EsitoRichiesta = { ok: true } | { ok: false; stato: 400 | 429; messaggio: string };
+
+export async function riceviRichiesta({ nome, telefono, email: scritta, argomento, ip }: { nome: string; telefono: string; email: string; argomento: string; ip: string }): Promise<EsitoRichiesta> {
+  const cifre = telefono.replace(/\D/g, "");
+  const email = scritta ? emailValida(scritta) : null;
+  if (nome.length < 2) return { ok: false, stato: 400, messaggio: "Scrivi il tuo nome." };
+  if (cifre.length < 6 || cifre.length > 15) return { ok: false, stato: 400, messaggio: "Controlla il numero di telefono." };
+  if (scritta && !email) return { ok: false, stato: 400, messaggio: "Controlla l’indirizzo email, oppure lascialo vuoto." };
+
+  // chi preme due volte «Invia» ha già fatto: stessa risposta, una sola attività
+  if (!checkRateLimit(`richiesta:tel:${cifre}`, LIMITI.doppia.max, LIMITI.doppia.ms).ok) return { ok: true };
+  if (!checkRateLimit(`richiesta:ip:${ip}`, LIMITI.provenienza.max, LIMITI.provenienza.ms).ok || !checkRateLimit("richiesta:tutti", LIMITI.tutti.max, LIMITI.tutti.ms).ok) {
+    return { ok: false, stato: 429, messaggio: "Abbiamo già ricevuto troppe richieste da qui. Chiamaci in studio." };
+  }
+
+  const tema = ARGOMENTI.includes(argomento) ? argomento : "Altro";
+  const scadenza = parseDateInput(toDateInputValue(new Date()))!;
+  const recapiti = [`Telefono: ${telefono}`, email && `Email: ${email}`].filter(Boolean).join("\n");
+  const task = await prisma.task.create({
+    data: { titolo: `Richiamare ${nome}`, descrizione: `Ha chiesto un appuntamento dal sito.\nArgomento: ${tema}\n${recapiti}`, scadenza, priorita: "ALTA", giorniPreavviso: 0, anno: scadenza.getFullYear() },
+    select: { id: true },
+  });
+  // si contano solo le richieste arrivate davvero: se il salvataggio fallisce si può riprovare subito
+  recordAttempt(`richiesta:tel:${cifre}`, LIMITI.doppia.ms);
+  recordAttempt(`richiesta:ip:${ip}`, LIMITI.provenienza.ms);
+  recordAttempt("richiesta:tutti", LIMITI.tutti.ms);
+  await audit({ userId: null, azione: "RICHIESTA_DAL_SITO", entita: "Task", entitaId: task.id, dettagli: { nome, argomento: tema } });
+  await notifyAdmins({ tipo: "RICHIESTA_SITO", titolo: `${nome} chiede un appuntamento`, corpo: `Argomento: ${tema}\n${recapiti}`, link: `/attivita/${task.id}`, email: true });
+  return { ok: true };
+}

@@ -517,7 +517,7 @@ model DocumentRequest {
 }
 
 // ---------------------------------------------------------------------------
-// Circolari pubblicate sul sito dello studio (WordPress) e avvisi ai clienti
+// Circolari pubblicate sul sito dello studio e avvisi ai clienti
 // ---------------------------------------------------------------------------
 model Circolare {
   id           String    @id @default(cuid())
@@ -562,9 +562,9 @@ model BozzaCircolare {
   pdfNome      String
   pdfPercorso  String // dentro la cartella dei file caricati
   mancanti     String? // JSON: parole del PDF non ritrovate nel testo al momento della lettura
-  wpId         Int? // l'articolo sul sito, dalla prima volta che ci arriva (anche in bozza)
+  wpId         Int? // l'articolo sul sito, dalla prima volta che ci arriva
   wpPdf        String? // indirizzo del PDF caricato sul sito
-  wpModificata String? // «modified_gmt» dopo il nostro ultimo salvataggio: se cambia, qualcuno l'ha corretta sul sito
+  wpModificata String? // versione del file dopo il nostro ultimo salvataggio: se cambia, qualcuno l'ha corretto nell'archivio del sito
   link         String?
   pubblicataIl DateTime?
   creataDaId   String?

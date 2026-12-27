@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+// Crea il sito nella cartella «pubblico»: pagine già pronte, senza database e senza programmi da installare.
+//   node genera.mjs                 il sito da pubblicare
+//   node genera.mjs --anteprima     da aprire con un doppio clic su index.html, senza server (i PDF si aprono da emvas.it)
+// Ogni pubblicazione lo esegue da sola (.github/workflows/pubblica.yml). Opzioni: --uscita=cartella, --file=cartella (PDF e immagini delle circolari, normalmente in «file»).
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import * as M from "./modelli.mjs";
+
+const QUI = path.dirname(fileURLToPath(import.meta.url));
+const opzione = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
+const ANTEPRIMA = process.argv.includes("--anteprima");
+const USCITA = path.resolve(opzione("uscita") ?? path.join(QUI, "pubblico"));
+const FILE = path.resolve(opzione("file") ?? path.join(QUI, "file"));
+const C = path.join(QUI, "contenuti");
+const errori = [];
+
+// ---------------------------------------------------------------------------
+// Lettura
+// ---------------------------------------------------------------------------
+const json = (f) => JSON.parse(fs.readFileSync(path.join(C, f), "utf8"));
+
+/** Un file di contenuto: righe «chiave: valore» fra due «---», poi l'HTML. «pdf» si può ripetere. */
+function leggi(file) {
+	const [, sopra, corpo] = fs.readFileSync(file, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/) ?? [];
+	if (sopra === undefined) throw new Error(`${file}: manca l'intestazione fra «---»`);
+	const d = { pdf: [], corpo: corpo.trim() };
+	for (const r of sopra.split(/\r?\n/)) {
+		const i = r.indexOf(":");
+		if (i < 1) continue;
+		const k = r.slice(0, i).trim(), v = r.slice(i + 1).trim();
+		if (k === "pdf") d.pdf.push(v);
+		else d[k] = v;
+	}
+	return d;
+}
+
+/** Separa ciò che sta fra «<!-- nome -->» e «<!-- testo -->». */
+function stacca(corpo, nome) {
+	const m = corpo.match(new RegExp(`^<!-- ${nome} -->\\s*([\\s\\S]*?)\\s*<!-- testo -->\\s*([\\s\\S]*)$`));
+	return m ? [m[1], m[2]] : ["", corpo];
+}
+
+/** «<h2>titolo</h2> testo» ripetuto diventa un elenco di voci; senza titoli, una voce per paragrafo. */
+function voci(corpo) {
+	if (!/<h2>/.test(corpo)) return corpo.split(/\n+/).filter(Boolean).map((testo) => ({ titolo: "", testo }));
+	return corpo.split(/<h2>/).slice(1).map((x) => ({ titolo: x.split("</h2>")[0], testo: x.split("</h2>").slice(1).join("</h2>").trim() }));
+}
+
+const semplice = (t) => t.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "’").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const accorcia = (t, n) => (t.length <= n ? t : `${t.slice(0, t.lastIndexOf(" ", n)).replace(/[\s,;:.]+$/, "")}…`);
+const slug = (t) => semplice(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+
+function pdfDi(riga) {
+	const [percorso, nome] = riga.split(" | ");
+	const file = path.join(FILE, percorso);
+	const byte = fs.existsSync(file) ? fs.statSync(file).size : 0;
+	return { percorso, indirizzo: encodeURI(percorso), nome: nome ?? "Documento", peso: byte ? (byte > 1e6 ? `${(byte / 1048576).toLocaleString("it-IT", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(byte / 1024))} KB`) : "" };
+}
+
+function articoloDa(file) {
+	const d = leggi(file);
+	const nome = path.basename(file, ".html").replace(/^\d{4}-\d{2}-\d{2}-/, "");
+	let [sommario, corpo] = stacca(d.corpo, "sommario");
+	// ogni titolo ha un indirizzo, così l'indice lo raggiunge
+	let n = 0;
+	const indice = [];
+	corpo = corpo.replace(/<h([2-4])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (_, livello, attributi, dentro) => {
+		n++;
+		const id = attributi.match(/\bid="([^"]+)"/)?.[1] ?? `p${n}-${slug(dentro)}`;
+		if (!/^continua la lettura/i.test(dentro)) indice.push({ id, livello: Number(livello), testo: dentro.replace(/<[^>]+>/g, "") });
+		return `<h${livello} id="${id}">${dentro}</h${livello}>`;
+	});
+	for (const k of ["titolo", "data", "categorie"]) if (!d[k]) errori.push(`${path.relative(QUI, file)}: manca «${k}»`);
+	// «id» è il numero con cui la piattaforma riconosce l'articolo
+	return {
+		slug: nome, indirizzo: `/${nome}/`, titolo: d.titolo, data: d.data, modificato: d.modificato ?? d.data, numero: Number(d.numero) || 0,
+		categorie: (d.categorie ?? "").split(",").map((x) => x.trim()).filter(Boolean), pdf: d.pdf.map(pdfDi), riassunto: accorcia(d.riassunto || semplice(sommario || corpo), 230),
+		etichette: d.etichette ?? "", id: Number(d.id) || createHash("sha256").update(nome).digest().readUInt32BE() >>> 2, sommario, corpo, indice,
+	};
+}
+
+/** Larghezza e altezza di un JPEG, lette dal file. */
+function misure(file) {
+	const b = fs.readFileSync(file);
+	for (let i = 2; i < b.length; i += 2 + b.readUInt16BE(i + 2)) if (b[i] === 0xff && b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+	throw new Error(`${file}: non è un JPEG`);
+}
+
+const cartella = (d) => fs.readdirSync(path.join(C, d)).filter((f) => f.endsWith(".html")).map((f) => ({ ...leggi(path.join(C, d, f)), slug: f.slice(0, -5) })).sort((a, b) => (Number(a.ordine) || 99) - (Number(b.ordine) || 99));
+
+const studio = json("studio.json");
+const oggi = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+const articoli = fs.readdirSync(path.join(C, "articoli"), { recursive: true }).filter((f) => String(f).endsWith(".html")).map((f) => articoloDa(path.join(C, "articoli", String(f)))).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : b.id - a.id));
+const tutte = json("categorie.json");
+const societa = leggi(path.join(C, "pagine/la-societa.html"));
+const [aperturaSocieta, vociSocieta] = stacca(societa.corpo, "apertura");
+const risorse = path.join(QUI, "risorse");
+
+const sito = {
+	studio, oggi, articoli, anteprima: ANTEPRIMA, pubblicato: !ANTEPRIMA && studio.pubblicato === true,
+	versione: createHash("sha256").update(["sito.css", "sito.js", "cerca.js"].map((f) => fs.readFileSync(path.join(risorse, f))).join()).digest("hex").slice(0, 8),
+	nomeCategoria: Object.fromEntries(tutte.map((c) => [c.slug, c.nome])),
+	// nei menu non compare l'unica offerta di lavoro
+	categorie: tutte.map((c) => ({ ...c, quanti: articoli.filter((a) => a.categorie.includes(c.slug)).length })).filter((c) => c.quanti && c.slug !== "offerte-di-lavoro").sort((a, b) => b.quanti - a.quanti),
+	servizi: cartella("pagine/servizi").map((x) => { const [apertura, corpo] = stacca(x.corpo, "apertura"); return { ...x, apertura, voci: voci(corpo), indirizzo: `/servizi/${x.slug}/` }; }),
+	persone: cartella("pagine/i-professionisti").map((x) => ({ ...x, indirizzo: `/i-professionisti/${x.slug}/`, misure: misure(path.join(risorse, "img/persone", `${x.slug}.jpg`)) })),
+	societa: { apertura: aperturaSocieta, paragrafi: aperturaSocieta.match(/<p>[\s\S]*?<\/p>/g) ?? [], voci: voci(vociSocieta) },
+};
+for (const a of articoli) for (const c of a.categorie) if (!sito.nomeCategoria[c]) errori.push(`${a.slug}: categoria sconosciuta «${c}»`);
+
+// ---------------------------------------------------------------------------
+// Scrittura
+// ---------------------------------------------------------------------------
+fs.rmSync(USCITA, { recursive: true, force: true });
+const scritte = new Set();
+function scrivi(rel, testo) {
+	const f = path.join(USCITA, rel);
+	fs.mkdirSync(path.dirname(f), { recursive: true });
+	if (scritte.has(rel)) errori.push(`l'indirizzo ${path.join("/", path.dirname(rel))}/ è usato due volte`);
+	fs.writeFileSync(f, testo);
+	scritte.add(rel);
+}
+
+const DEI_FILE = /^\/(wp-content|documenti)\//;
+/** Gli indirizzi dalla radice diventano relativi alla pagina: il sito funziona in qualunque cartella e anche senza server. */
+function relativi(html, percorso, assoluti = false) {
+	const su = "../".repeat(percorso.split("/").filter(Boolean).length);
+	return html.replace(/\b(href|src|action)="(\/(?!\/)[^"]*)"/g, (_, k, u) => {
+		if (ANTEPRIMA && DEI_FILE.test(u)) return `${k}="${studio.indirizzoSito}${u}"`;
+		if (assoluti) return `${k}="${u}"`;
+		let [, p, coda] = u.match(/^\/([^?#]*)(.*)$/);
+		if (ANTEPRIMA && (p === "" || p.endsWith("/"))) p += "index.html";
+		return `${k}="${su + p || "./"}${coda}"`;
+	});
+}
+const daMappa = [];
+function pagina(percorso, p, corpo) {
+	scrivi(path.join(percorso, "index.html"), relativi(M.cornice(sito, { ...p, percorso }, corpo), percorso));
+	if (p.indicizza !== false) daMappa.push([percorso, p.aggiornata]);
+}
+
+const U = studio.indirizzoSito;
+const organizzazione = {
+	"@context": "https://schema.org", "@type": ["AccountingService", "LegalService"], "@id": `${U}/#studio`, name: studio.nome, alternateName: "Emvas", url: `${U}/`, logo: `${U}/risorse/img/logo.png`, image: `${U}/risorse/img/condivisione.jpg`,
+	description: studio.descrizione, telephone: `+39 ${studio.telefono}`, ...(studio.email && { email: studio.email }), address: { "@type": "PostalAddress", streetAddress: studio.via, postalCode: studio.cap, addressLocality: studio.citta, addressCountry: "IT" },
+	openingHours: "Mo-Fr 09:00-18:00", sameAs: [studio.linkedin].filter(Boolean),
+};
+const briciole = (...v) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: v.map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: U + u })) });
+
+pagina("/", { titolo: "Emvas", descrizione: studio.descrizione, dati: [organizzazione], aggiornata: articoli[0]?.data }, M.home(sito));
+pagina("/la-societa/", { titolo: "La società", sezione: "societa", descrizione: accorcia(semplice(sito.societa.paragrafi[0] ?? ""), 158) }, M.societa(sito));
+pagina("/servizi/", { titolo: "Servizi", sezione: "servizi", descrizione: `Consulenza fiscale, del lavoro e legale per imprese e professionisti: ${sito.servizi.map((x) => x.titolo).join(", ")}.` }, M.servizi(sito));
+for (const x of sito.servizi) pagina(x.indirizzo, { titolo: x.titolo, sezione: "servizi", descrizione: accorcia(x.breve, 158), dati: [briciole(["Servizi", "/servizi/"], [x.titolo, x.indirizzo])] }, M.servizio(x, sito));
+pagina("/i-professionisti/", { titolo: "I professionisti", sezione: "persone", descrizione: `Il team di Emvas: ${sito.persone.map((x) => x.titolo).join(", ")}.` }, M.professionisti(sito));
+for (const x of sito.persone) pagina(x.indirizzo, { titolo: x.titolo, sezione: "persone", descrizione: accorcia(`${x.titolo}, ${x.qualifica}. ${semplice(x.corpo)}`, 158) }, M.persona(x, sito));
+pagina("/contattaci/", { titolo: "Contatti", sezione: "contatti", descrizione: `${studio.nome}, ${studio.via}, ${studio.cap} ${studio.citta}. Telefono ${studio.telefono}. ${studio.orari}.` }, M.contatti(sito));
+for (const f of fs.readdirSync(path.join(C, "pagine")).filter((x) => x.endsWith(".html") && x !== "la-societa.html")) {
+	const p = leggi(path.join(C, "pagine", f));
+	pagina(`/${f.slice(0, -5)}/`, { titolo: p.titolo }, M.testo(p));
+}
+
+function elenchi(base, argomenti) {
+	const suoi = argomenti.categoria ? articoli.filter((a) => a.categorie.includes(argomenti.categoria)) : articoli;
+	for (const anno of [0, ...new Set(suoi.map((a) => a.data.slice(0, 4)))]) {
+		const scelti = anno ? suoi.filter((a) => a.data.startsWith(anno)) : suoi;
+		const pagine = Math.ceil(scelti.length / M.PER_PAGINA);
+		for (let n = 1; n <= pagine; n++) {
+			const qui = M.indirizzoPagina(anno ? `${base}${anno}/` : base, n);
+			const nome = `${argomenti.titolo}${anno ? ` ${anno}` : ""}`;
+			pagina(qui, { titolo: n > 1 ? `${nome}, pagina ${n}` : nome, sezione: "circolari", descrizione: n > 1 ? "" : `${nome}: le novità fiscali, del lavoro e di finanza agevolata spiegate dallo studio Emvas, con il PDF completo.` },
+				M.elenco(sito, { ...argomenti, base, anno, articoli: scelti.slice((n - 1) * M.PER_PAGINA, n * M.PER_PAGINA), pagina: n, pagine, quanti: scelti.length }));
+		}
+	}
+}
+elenchi("/circolari/", { titolo: "Circolari e approfondimenti", testo: "Le novità fiscali, del lavoro e di finanza agevolata spiegate dallo studio, con la circolare completa in PDF.", percorso: [] });
+for (const c of tutte) elenchi(M.indirizzoCategoria(c.slug), { titolo: c.nome, categoria: c.slug, percorso: [["Circolari", "/circolari/"]] });
+
+for (const a of articoli) {
+	pagina(a.indirizzo, {
+		titolo: a.titolo, sezione: "circolari", tipo: "article", descrizione: accorcia(a.riassunto, 158), aggiornata: a.modificato,
+		dati: [{
+			"@context": "https://schema.org", "@type": "Article", headline: accorcia(a.titolo, 110), description: a.riassunto, datePublished: a.data.slice(0, 10), dateModified: a.modificato.slice(0, 10), inLanguage: "it", mainEntityOfPage: U + a.indirizzo,
+			author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
+			...(a.pdf.length && { encoding: a.pdf.map((p) => ({ "@type": "MediaObject", contentUrl: U + p.indirizzo, encodingFormat: "application/pdf", name: p.nome })) }),
+		}, briciole(["Circolari", "/circolari/"], [sito.nomeCategoria[a.categorie[0]], M.indirizzoCategoria(a.categorie[0])], [a.titolo, a.indirizzo])],
+	}, M.articolo(a, sito));
+}
+
+// ricerca: le parole di ogni articolo, senza accenti e senza ripetizioni
+const parole = (t) => semplice(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
+const VUOTE = new Set("a ad al alla alle agli ai allo c ci che chi con cui d da dal dalla dalle dai degli dei del dell della delle dello di e ed gli i il in l la le lo ma n nel nella nelle nei negli nell non o per piu se si sono su sul sulla sulle sui sia un una uno come art comma dlgs dl dm lett anche ai fini essere stato stati state".split(" "));
+scrivi("risorse/indice.js", `window.EMVAS=${JSON.stringify(articoli.map((a) => [a.slug, a.titolo, a.data.slice(0, 10), sito.nomeCategoria[a.categorie[0]], a.numero, a.pdf[0]?.indirizzo ?? "", a.riassunto,
+	[...new Set(parole(`${a.sommario} ${a.corpo} ${a.etichette}`).split(" "))].filter((x) => x.length > 1 && !VUOTE.has(x)).join(" ")]))}`);
+pagina("/cerca/", { titolo: "Cerca nelle circolari", sezione: "circolari", indicizza: false }, M.ricerca(sito));
+
+// indirizzi del vecchio sito che ora stanno altrove
+const RIMANDI = { "/schede-emvas-info/": "/circolari/", "/speciali-emvas-info/": "/circolari/", "/about-us/": "/la-societa/", "/servizi-online/": "/", "/home/": "/" };
+for (const [da, a] of Object.entries(RIMANDI)) scrivi(path.join(da, "index.html"), relativi(`<!doctype html><html lang="it"><meta charset="utf-8"><title>Emvas</title><link rel="canonical" href="${U}${a}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../${a.slice(1)}${ANTEPRIMA ? "index.html" : ""}"><p><a href="${a}">Continua</a></p></html>`, da));
+
+const x = (t) => M.e(t);
+scrivi("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${daMappa.map(([p, d]) => `<url><loc>${x(U + p)}</loc>${d ? `<lastmod>${d.slice(0, 10)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
+scrivi("robots.txt", sito.pubblicato ? `User-agent: *\nAllow: /\n\nSitemap: ${U}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n");
+/** «2026-12-20 00:52» a Roma → l'istante, con l'ora legale quando c'è. */
+function istante(d) {
+	const [giorno, ora = "09:00"] = d.split(" ");
+	const scarto = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", timeZoneName: "longOffset" }).formatToParts(new Date(`${giorno}T${ora}:00Z`)).find((x) => x.type === "timeZoneName").value.slice(3);
+	return new Date(`${giorno}T${ora}:00${scarto || "Z"}`);
+}
+scrivi("feed.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Emvas, circolari</title><link>${U}/circolari/</link><description>${x(studio.descrizione)}</description><language>it</language>\n${articoli.slice(0, 30).map((a) => `<item><title>${x(a.titolo)}</title><link>${U}${a.indirizzo}</link><guid>${U}${a.indirizzo}</guid><pubDate>${istante(a.data).toUTCString()}</pubDate><description>${x(a.riassunto)}</description></item>`).join("\n")}\n</channel></rss>\n`);
+// le ultime circolari per la piattaforma dello studio, che da qui sa che cosa c'è di nuovo e avvisa i clienti
+scrivi("circolari.json", JSON.stringify(articoli.filter((a) => a.categorie.includes("circolari-di-studio")).slice(0, 100).map((a) => ({
+	id: a.id, titolo: a.titolo, data: istante(a.data).toISOString(), numero: a.numero || null, testo: semplice(a.sommario || a.corpo.match(/<p>[\s\S]*?<\/p>/)?.[0] || a.corpo).slice(0, 600), indirizzo: U + a.indirizzo, pdf: a.pdf[0] ? U + a.pdf[0].indirizzo : null,
+}))));
+scrivi("404.html", relativi(M.cornice(sito, { percorso: "/404.html", titolo: "Pagina non trovata", indicizza: false }, M.nonTrovata()), "/", true));
+scrivi(".nojekyll", "");
+
+fs.cpSync(risorse, path.join(USCITA, "risorse"), { recursive: true });
+if (!ANTEPRIMA && fs.existsSync(FILE)) fs.cpSync(FILE, USCITA, { recursive: true });
+
+// un PDF o un'immagine che non c'è si vede subito qui, non dai visitatori
+if (!ANTEPRIMA) {
+	const chiesti = new Set();
+	for (const a of articoli) {
+		a.pdf.forEach((p) => chiesti.add(p.percorso));
+		for (const m of `${a.sommario}${a.corpo}`.matchAll(/(?:href|src)="(\/(?:wp-content|documenti)\/[^"]+)"/g)) chiesti.add(decodeURI(m[1].replace(/&amp;/g, "&")));
+	}
+	const mancano = [...chiesti].filter((p) => !fs.existsSync(path.join(FILE, p)));
+	if (mancano.length) console.warn(`Mancano ${mancano.length} file su ${chiesti.size}, per esempio:\n  ${mancano.slice(0, 5).join("\n  ")}`);
+}
+if (errori.length) {
+	console.error(`Contenuti da correggere:\n  ${errori.join("\n  ")}`);
+	process.exit(1);
+}
+console.log(`${articoli.length} articoli, ${daMappa.length} pagine in ${path.relative(process.cwd(), USCITA) || "."}${sito.pubblicato ? "" : " (non indicizzato dai motori di ricerca)"}`);

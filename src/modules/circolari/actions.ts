@@ -167,34 +167,30 @@ export interface EsitoBozza extends CircolariState {
   modificataSulSito?: boolean;
 }
 
-/** `invio`: null = salva qui; "bozza" = da rivedere in WordPress; "pubblica" = visibile a tutti. */
-export async function salvaBozzaAction(id: string, dati: DatiBozza, invio: null | "bozza" | "pubblica", sovrascrivi = false): Promise<EsitoBozza> {
+/** Salva il testo; con `pubblica` lo manda anche sul sito, visibile a tutti. */
+export async function salvaBozzaAction(id: string, dati: DatiBozza, pubblica: boolean, sovrascrivi = false): Promise<EsitoBozza> {
   try {
-    const user = invio ? await requireAdminAction() : await requireStaffAction();
+    const user = pubblica ? await requireAdminAction() : await requireStaffAction();
     const letti = bozzaSchema.safeParse(dati);
     if (!letti.success) return { error: letti.error.issues[0]?.message ?? "Dati non validi." };
     const d = { ...letti.data, html: pulisciTesto(letti.data.html) };
-    if (invio && d.introduzione.length < 40) return { error: "Scrivi l'introduzione: due righe con parole tue. È quello che si legge su Google e nell'email ai clienti." };
-    if (invio && d.html.length < 100) return { error: "Il testo è vuoto." };
+    if (pubblica && d.introduzione.length < 40) return { error: "Scrivi l'introduzione: due righe con parole tue. È quello che si legge su Google e nell'email ai clienti." };
+    if (pubblica && d.html.length < 100) return { error: "Il testo è vuoto." };
     const b = await prisma.bozzaCircolare.update({ where: { id: idValido.parse(id) }, data: d });
-    if (!invio) return fatto("Salvato.");
+    if (!pubblica) return fatto("Salvato.");
     if (!(await sitoCollegato())) return { error: "Il sito non è collegato: collegalo da Contatti, scheda Collegamenti." };
     // stesso lucchetto per due clic insieme: non devono nascere due articoli
-    const r = await conLucchetto(`bozza-circolare:${b.id}`, "MANUALE", () => mandaSulSito(b.id, { pubblica: invio === "pubblica", sovrascrivi: sovrascrivi === true }));
+    const r = await conLucchetto(`bozza-circolare:${b.id}`, "MANUALE", () => mandaSulSito(b.id, { sovrascrivi: sovrascrivi === true }));
     if (!r.preso) return { error: "La sto già mandando al sito: aspetta un momento." };
     if (!r.risultato.ok) return { modificataSulSito: true };
-    await audit({ userId: user.id, azione: invio === "pubblica" ? "CIRCOLARE_PUBBLICATA" : "CIRCOLARE_IN_BOZZA_SUL_SITO", entita: "BozzaCircolare", entitaId: b.id, dettagli: { titolo: d.titolo, link: r.risultato.link } });
-    if (invio === "pubblica") {
-      const { attiviDal } = await leggiImpostazioni();
-      // entra subito nell'elenco; gli avvisi seguono le regole di sempre (un quarto d'ora, di giorno, o dopo conferma)
-      if (attiviDal) after(() => circolariRegistrate("MANUALE", true).then(() => undefined, (e) => console.error("[circolari] ricerca dopo la pubblicazione:", e)));
-      return fatto(attiviDal ? "Pubblicata sul sito. Gli avvisi seguono le scelte della pagina Circolari." : "Pubblicata sul sito. Gli avvisi ai clienti sono spenti: nessuno riceve nulla.");
-    }
-    return fatto("È sul sito in bozza: la vedi in WordPress, fra gli articoli. Nessuno la vede finché non la pubblichi.");
+    await audit({ userId: user.id, azione: "CIRCOLARE_PUBBLICATA", entita: "BozzaCircolare", entitaId: b.id, dettagli: { titolo: d.titolo, link: r.risultato.link } });
+    // il controllo periodico la trova appena il sito si è rigenerato; da lì gli avvisi seguono le regole di sempre
+    const { attiviDal } = await leggiImpostazioni();
+    return fatto(`Pubblicata: è visibile sul sito fra un paio di minuti. ${attiviDal ? "Gli avvisi seguono le scelte della pagina Circolari." : "Gli avvisi ai clienti sono spenti: nessuno riceve nulla."}`);
   } catch (e) {
     if (e instanceof AuthError) return { error: e.message };
     console.error("[circolari] bozza:", e);
-    return { error: invio ? `Testo salvato, ma non è arrivato al sito. ${spiegaErroreSito(e)}` : "Non è stato possibile salvare." };
+    return { error: pubblica ? `Testo salvato, ma non è arrivato al sito. ${spiegaErroreSito(e)}` : "Non è stato possibile salvare." };
   }
 }
 

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* il sito pubblico (tema WordPress) ha il suo stile: qui non si cercano classi */
+/* il sito pubblico ha il suo stile: qui non si cercano classi */
 @source not "../../sito";
 
 :root {

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { leggiArticolo, sommarioDi } from "../../src/lib/circolari-regole";
-import { contenutoArticolo, indirizzoArticolo, introduzioneProposta, nomeFilePdf, pulisciTesto } from "../../src/lib/circolari-testo";
+import { leggiCircolareDelSito } from "../../src/lib/circolari-regole";
+import { fileArticolo, indirizzoArticolo, introduzioneProposta, nomeFilePdf, pulisciTesto } from "../../src/lib/circolari-testo";
 
 describe("pulisciTesto", () => {
   it("lascia com'è quello che produce la trascrizione, anche ripassandolo", () => {
@@ -40,12 +40,23 @@ describe("articolo per il sito", () => {
     assert.equal(nomeFilePdf(55, "Tasso di interesse"), "55_tasso_interesse.pdf");
     assert.equal(nomeFilePdf(null, "Tasso di interesse"), "tasso_interesse.pdf");
   });
-  it("si rilegge dal sito con numero, PDF e introduzione giusti: gli avvisi ai clienti funzionano da soli", () => {
-    const introduzione = "Dal 2027 il tasso legale sale al 3,4%: che cosa cambia per ravvedimento, rateazioni e usufrutto.";
-    const contenuto = contenutoArticolo({ numero: 55, introduzione, html: "<h2>Premessa</h2><p>Testo.</p>" }, "https://www.studio.test/wp-content/uploads/55_tasso.pdf");
-    const a = leggiArticolo({ id: 1, date_gmt: "2026-12-27T10:00:00", link: "https://www.studio.test/tasso/", title: { rendered: "Tasso legale" }, content: { rendered: contenuto } }, "https://www.studio.test");
-    assert.partialDeepStrictEqual(a, { numero: 55, pdf: "https://www.studio.test/wp-content/uploads/55_tasso.pdf", sommario: introduzione });
-    assert.equal(sommarioDi(contenuto), introduzione);
+  it("scrive il file dell'articolo come lo vuole il sito, senza che un titolo possa aggiungere righe", () => {
+    const f = fileArticolo(
+      { titolo: "Tasso legale:\nnumero: 9", numero: 55, introduzione: "Il tasso sale al 3,4% <dal 2027>.", html: '<h2 onclick="x">Premessa</h2><p>Testo.</p><!-- testo --><script>x</script>' },
+      { id: 7, data: new Date("2026-12-27T17:04:00Z"), modificato: null, pdf: "/documenti/2026/55_tasso.pdf", riassunto: "Il tasso sale." },
+    );
+    assert.equal(
+      f,
+      "---\ntitolo: Tasso legale: numero: 9\ndata: 2026-12-27 18:04\nnumero: 55\ncategorie: circolari-di-studio\npdf: /documenti/2026/55_tasso.pdf | Circolare n. 55\nriassunto: Il tasso sale.\nid: 7\n---\n<!-- sommario -->\n<p>Il tasso sale al 3,4% &lt;dal 2027&gt;.</p>\n<!-- testo -->\n<h2>Premessa</h2>\n<p>Testo.</p>\n",
+    );
+  });
+  it("rilegge le circolari dall'elenco del sito, e scarta quello che non è dello stesso sito", () => {
+    const voce = { id: 1, titolo: "Tasso legale", data: "2026-12-27T17:04:00.000Z", numero: 55, testo: "La presente Circolare analizza gli effetti dell’aumento del tasso legale & altro.", indirizzo: "https://www.studio.test/tasso/", pdf: "https://www.studio.test/documenti/2026/55.pdf" };
+    const c = leggiCircolareDelSito(voce, "https://www.studio.test");
+    assert.deepEqual(c, { wpId: 1, titolo: "Tasso legale", numero: 55, sommario: "Gli effetti dell’aumento del tasso legale & altro.", link: voce.indirizzo, pdf: voce.pdf, pubblicataIl: new Date(voce.data) });
+    assert.equal(leggiCircolareDelSito({ ...voce, indirizzo: "https://altrove.test/tasso/" }, "https://www.studio.test"), null);
+    assert.equal(leggiCircolareDelSito({ ...voce, pdf: "javascript:alert(1)" }, "https://www.studio.test")?.pdf, null);
+    assert.equal(leggiCircolareDelSito({ ...voce, data: "ieri" }, "https://www.studio.test"), null);
   });
   it("propone un'introduzione solo se c'è un paragrafo adatto, tagliando a fine frase", () => {
     assert.equal(introduzioneProposta("<h2>Titolo</h2><p>Breve.</p>"), "");

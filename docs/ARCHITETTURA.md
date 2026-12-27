@@ -96,16 +96,20 @@ src/lib/
   richieste.ts         richieste di documenti, la parte usata da API e job: avvisaCliente e avvisaClienteElenco (più
                        richieste, un solo avviso; con l'esito vero: persone ed email), fraseAvviso, consegnaRichiesta
                        (chiamata dal caricamento), allineaAttivitaRichieste (attesa CLIENTE ↔ STUDIO), sollecitaRichiesteScadute
-  circolari-regole.ts  (puro) circolari del sito: lettura di un articolo WordPress (leggiArticolo, titoloLeggibile con le parole di
-                       circolari-parole.json, le stesse del tema in sito/), stati, statoIniziale, partenza/oraDiAvvisare, emailCircolare
+  circolari-regole.ts  (puro) circolari del sito: lettura di una voce di circolari.json (leggiCircolareDelSito) o di un articolo del
+                       vecchio WordPress (leggiArticolo, titoloLeggibile con circolari-parole.json), stati, statoIniziale,
+                       partenza/oraDiAvvisare, emailCircolare
   circolari.ts         lettura dal sito e avvisi ai clienti: leggiImpostazioni, attivaCircolari, destinatariCircolari,
                        controllaCircolari (il job), esitiInvio/fraseEsito, riprovaEmail, provaCircolare, circolariPerPortale
-  sito.ts              WordPress: lettura pubblica (chiediAlSito) e scrittura con «password per le applicazioni» (collegaSito,
-                       caricaPdfSulSito, articoloSulSito, salvaArticolo); spiegaErroreSito traduce i rifiuti
+  sito.ts              il sito dello studio: circolariDelSito (circolari.json; finché non c'è, chiediAlSito legge il vecchio
+                       WordPress) e scrittura nel suo archivio GitHub (collegaSito, scriviNelSito, mostraNewsletter);
+                       spiegaErroreSito traduce i rifiuti
+  richieste-sito.ts    riceviRichiesta: le richieste di appuntamento dal sito (limiti, attività «Richiamare …», avviso)
   leggi-pdf.ts, trascrizione.ts (pura)   PDF → pezzi di testo e linee (unpdf) → HTML con titoli, elenchi e tabelle, più le
                        parole del PDF che nel testo non si ritrovano (`mancanti`)
-  circolari-testo.ts   (puro) pulisciTesto (elenco chiuso di elementi HTML, senza attributi), introduzione, indirizzo, contenuto
-  bozze-circolari.ts   nuovaBozza, mandaSulSito (si ferma se l'articolo è stato cambiato sul sito), eliminaBozza
+  circolari-testo.ts   (puro) pulisciTesto (elenco chiuso di elementi HTML, senza attributi), introduzione, indirizzo, fileArticolo (il file che il sito
+                       sa leggere)
+  bozze-circolari.ts   nuovaBozza, mandaSulSito (si ferma se il file è stato cambiato nell'archivio del sito), eliminaBozza
   contatti-regole.ts   (puro) rubrica unica per email (unisciRubrica), filtri, chi si può scrivere (perCuiNo), testo dell'email
   contatti.ts          rubrica(), iscrivi, disiscrivi, indirizziDisiscrizione, postaDisponibile (tetto giornaliero comune alle circolari)
   comunicazioni.ts     email a gruppi: dividi, mandaComunicazione, lavoraComunicazioni (il job), riprovaComunicazione
@@ -202,6 +206,7 @@ src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
 src/app/circolare/[id]  pubblico: segna letto l'avviso (se c'è una sessione) e rimanda all'articolo sul sito
 src/app/disiscrizione/[codice]  pubblico: «non voglio più email» (con conferma); api/disiscrizione/[codice] è il POST con un clic
+sito/                  il sito pubblico emvas.it, indipendente dalla piattaforma (sito/README.md, docs/PUBBLICARE-IL-SITO.md)
 src/app/api/...        route handler:
   auth/google, auth/google/callback, auth/logout [solo POST]     accesso Google e uscita
   cron/daily, cron/gmail, cron/circolari, cron/comunicazioni    job (Bearer CRON_SECRET o admin via POST)
@@ -323,8 +328,8 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     solo, soltanto se era stato chiuso da solo, quando una torna `APERTA`. La chiusura automatica non completa mai
     l'attività. I percorsi su misura sono adempimenti `UNA_TANTUM` con passaggi: non hanno periodi, la tabella mostra
     le pratiche aperte e quelle finite negli ultimi 90 giorni.
-  - *Circolari* (`Circolare`, `CircolareInvio`). La fonte è il sito (`CIRCOLARI_SITO`, categoria `circolari-di-studio`, API
-    pubblica di WordPress, sola lettura): i suoi testi sono dati non fidati, quindi diventano testo semplice e si
+  - *Circolari* (`Circolare`, `CircolareInvio`). La fonte è il sito (`CIRCOLARI_SITO`, categoria `circolari-di-studio`, il
+    suo `circolari.json`; se risponde 404 è ancora in linea quello vecchio e si legge l'API di WordPress): i suoi testi sono dati non fidati, quindi diventano testo semplice e si
     accettano solo indirizzi dello stesso sito. Gli avvisi sono spenti finché un amministratore non li accende
     (`Setting` `circolari.dal`): quello che c'è già entra come `ARCHIVIO` e non avvisa nessuno. Poi: `IN_ATTESA` (un quarto
     d'ora per correggere, e solo fra le 8 e le 20) oppure `DA_CONFERMARE` (per scelta, o scoperta dopo più di 7 giorni) →
@@ -335,9 +340,13 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     Le scelte sono tre: `Client.circolari` (lo studio), `User.avvisoCircolari` ed email/telefono (il cliente, da
     `/portale/avvisi`). Con `circolari.iscritti` si scrive anche agli iscritti che non sono clienti. Il tetto giornaliero
     lascia la circolare in `IN_INVIO`: riprende al giro dopo.
-  - *Circolari dal PDF* (`BozzaCircolare`). Il testo dell'editor passa sempre da `pulisciTesto` sul server. L'articolo si crea
-    una volta sola (`wpId`) e il PDF si carica una volta sola (`pdfUrl`); se `modified_gmt` non è quello dell'ultimo invio
-    qualcuno l'ha corretto in WordPress, e per scriverci sopra serve una conferma. Pubblica solo un amministratore.
+  - *Circolari dal PDF* (`BozzaCircolare`). Il testo dell'editor passa sempre da `pulisciTesto` sul server. Si scrive nell'archivio GitHub del
+    sito (`SITO_ARCHIVIO`) prima il PDF, senza far ripartire la pubblicazione (`[skip ci]`), poi l'articolo. Tutti e due si creano una
+    volta sola (`wpId`, `wpPdf`); se la versione del file (`wpModificata`, lo sha di git) non è quella dell'ultimo invio qualcuno l'ha
+    corretto a mano, e per scriverci sopra serve una conferma. Pubblica solo un amministratore. I nomi `wp…` nel database sono
+    rimasti dal sito di prima.
+  - *Richieste dal sito* (`POST /api/contatto`, pubblico, con limiti per telefono, indirizzo e giorno): diventano un'attività per oggi e
+    una notifica agli amministratori. Non entrano nella rubrica: chi chiede un appuntamento non ha chiesto le circolari.
   - *Contatti* (`Contatto`, `Categoria`). La rubrica **non è una copia**: `rubrica()` unisce al volo clienti, referenti, accessi
     al portale e `Contatto`, e la chiave è l'email in minuscolo. `Contatto` esiste solo per chi ha qualcosa di suo: viene dal
     sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `null`, `ISCRITTO`,
@@ -421,8 +430,8 @@ BASE_URL=http://localhost:3000 GOOGLE_FINTO=http://127.0.0.1:4010 npm run test:e
 # Avvisi per le circolari contro un sito e un server di posta finti (dentro lo script; come avviare la piattaforma è
 # scritto in testa a scripts/e2e-circolari.ts). Mai con la configurazione vera: scriverebbe ai clienti.
 BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:circolari
-# Contatti, email a gruppi e circolari dal PDF contro WordPress e Gmail finti: stesse cautele (l'avvio è scritto
-# in testa a scripts/e2e-contatti.ts).
+# Contatti, email a gruppi e circolari dal PDF contro il sito generato da una copia di sito/, un GitHub e un
+# Gmail finti: stesse cautele (l'avvio è scritto in testa a scripts/e2e-contatti.ts).
 BASE_URL=http://localhost:3000 CRON_SECRET=prova npm run test:e2e:contatti
 ```
 

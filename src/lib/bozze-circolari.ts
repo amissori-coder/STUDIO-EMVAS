@@ -1,9 +1,10 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { contenutoArticolo, indirizzoArticolo, introduzioneProposta, nomeFilePdf, pulisciTesto } from "@/lib/circolari-testo";
+import { sommarioDi } from "@/lib/circolari-regole";
+import { fileArticolo, indirizzoArticolo, introduzioneProposta, nomeFilePdf, oraDiRoma, pulisciTesto } from "@/lib/circolari-testo";
 import { leggiPdf } from "@/lib/leggi-pdf";
-import { articoloSulSito, caricaPdfSulSito, salvaArticolo } from "@/lib/sito";
+import { fileDelSito, percorsiDelSito, scriviNelSito, sitoCircolari } from "@/lib/sito";
 import { deleteUpload, readUpload, saveUpload } from "@/lib/storage";
 import { trascrivi } from "@/lib/trascrizione";
 
@@ -51,35 +52,41 @@ export async function eliminaBozza(id: string) {
 export type EsitoPubblicazione = { ok: true; link: string } | { ok: false; motivo: "MODIFICATA_SUL_SITO" };
 
 /**
- * Manda la bozza sul sito, pubblica o da rivedere in WordPress. La seconda volta aggiorna lo stesso articolo;
- * se nel frattempo qualcuno lo ha corretto sul sito si ferma, a meno di `sovrascrivi`.
+ * Pubblica la bozza: prima il PDF, poi l'articolo, scritti nell'archivio del sito, che si rigenera da solo. La
+ * seconda volta aggiorna lo stesso articolo; se nel frattempo qualcuno ha corretto il suo file si ferma, a meno di
+ * `sovrascrivi`.
  */
-export async function mandaSulSito(id: string, { pubblica, sovrascrivi }: { pubblica: boolean; sovrascrivi: boolean }): Promise<EsitoPubblicazione> {
+export async function mandaSulSito(id: string, { sovrascrivi }: { sovrascrivi: boolean }): Promise<EsitoPubblicazione> {
   const b = await prisma.bozzaCircolare.findUniqueOrThrow({ where: { id } });
-  let wpId = b.wpId;
-  let giaPubblica = false;
-  if (wpId) {
-    const attuale = await articoloSulSito(wpId);
-    if (!attuale) wpId = null; // eliminato dal sito: se ne crea uno nuovo
-    else if (b.wpModificata && attuale.modificata !== b.wpModificata && !sovrascrivi) return { ok: false, motivo: "MODIFICATA_SUL_SITO" };
-    else giaPubblica = attuale.stato === "publish";
-  }
-  let wpPdf = b.wpPdf;
-  if (!wpPdf) {
-    wpPdf = await caricaPdfSulSito(nomeFilePdf(b.numero, b.titolo), await readUpload(b.pdfPercorso), b.numero ? `Circolare n. ${b.numero}` : b.titolo);
+  const adesso = new Date();
+  // indirizzo, data e numero dell'articolo si decidono alla prima pubblicazione e non cambiano più
+  const data = b.pubblicataIl ?? adesso;
+  const giorno = oraDiRoma(data).slice(0, 10);
+  const wpId = b.wpId ?? Math.floor(adesso.getTime() / 10_000);
+  const slug = b.link ? new URL(b.link).pathname.split("/").filter(Boolean).at(-1)! : await indirizzoLibero(indirizzoArticolo(b.titolo), giorno.slice(0, 4));
+  const file = `contenuti/articoli/${giorno.slice(0, 4)}/${giorno}-${slug}.html`;
+  const attuale = b.link ? await fileDelSito(file) : null;
+  if (attuale && b.wpModificata && attuale.versione !== b.wpModificata && !sovrascrivi) return { ok: false, motivo: "MODIFICATA_SUL_SITO" };
+
+  let pdf = b.wpPdf;
+  if (!pdf) {
+    pdf = `/documenti/${giorno.slice(0, 4)}/${nomeFilePdf(b.numero, b.titolo)}`;
+    if (await fileDelSito(`file${pdf}`)) pdf = pdf.replace(/\.pdf$/, `-${wpId}.pdf`);
+    await scriviNelSito(`file${pdf}`, await readUpload(b.pdfPercorso), `PDF: ${b.titolo}`, { rigenera: false });
     // salvato subito: se l'articolo non riesce, riprovando non si carica un secondo PDF
-    await prisma.bozzaCircolare.update({ where: { id }, data: { wpPdf } });
+    await prisma.bozzaCircolare.update({ where: { id }, data: { wpPdf: pdf } });
   }
-  const a = await salvaArticolo(wpId, {
-    titolo: b.titolo,
-    slug: indirizzoArticolo(b.titolo),
-    sommario: b.introduzione.replace(/\s+/g, " ").trim(),
-    contenuto: contenutoArticolo(b, wpPdf),
-    pubblica: pubblica || giaPubblica, // un articolo già visibile non torna in bozza
-  });
-  await prisma.bozzaCircolare.update({
-    where: { id },
-    data: { wpId: a.wpId, link: a.link, wpModificata: a.modificata, pubblicataIl: a.stato === "publish" ? (b.pubblicataIl ?? new Date()) : null },
-  });
-  return { ok: true, link: a.link };
+  const testo = fileArticolo(b, { id: wpId, data, modificato: b.pubblicataIl ? adesso : null, pdf, riassunto: sommarioDi(`<p>${b.introduzione}</p>`) ?? b.introduzione });
+  const versione = await scriviNelSito(file, testo, `${b.pubblicataIl ? "Aggiorna" : "Pubblica"}: ${b.titolo}`, { versione: attuale?.versione });
+  const link = `${sitoCircolari()}/${slug}/`;
+  await prisma.bozzaCircolare.update({ where: { id }, data: { wpId, link, wpModificata: versione, pubblicataIl: data } });
+  return { ok: true, link };
+}
+
+/** Due articoli non possono avere lo stesso indirizzo: ogni anno esce una circolare sul tasso legale, e allora si aggiunge l'anno. */
+async function indirizzoLibero(slug: string, anno: string) {
+  const file = await percorsiDelSito();
+  const preso = (s: string) => file.some((f) => f.startsWith("contenuti/") && (f.endsWith(`/${s}.html`) || new RegExp(`/\\d{4}-\\d{2}-\\d{2}-${s}\\.html$`).test(f)));
+  for (const s of [slug, `${slug}-${anno}`]) if (!preso(s)) return s;
+  for (let n = 2; ; n++) if (!preso(`${slug}-${anno}-${n}`)) return `${slug}-${anno}-${n}`;
 }

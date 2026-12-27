@@ -147,7 +147,6 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   BOZZA_CIRCOLARE_CREATA: { label: "Circolare preparata da un PDF", gruppo: "clienti", colore: "blue" },
   BOZZA_CIRCOLARE_ELIMINATA: { label: "Bozza di circolare eliminata", gruppo: "clienti", colore: "orange" },
   CIRCOLARE_PUBBLICATA: { label: "Circolare pubblicata sul sito", gruppo: "clienti", colore: "green" },
-  CIRCOLARE_IN_BOZZA_SUL_SITO: { label: "Circolare mandata in bozza sul sito", gruppo: "clienti", colore: "blue" },
 
   // Contatti
   RUBRICA_AGGIUNTO: { label: "Contatto aggiunto alla rubrica", gruppo: "clienti", colore: "green" },
@@ -157,6 +156,7 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   CONTATTO_DISISCRITTO: { label: "Contatto: non vuole più email", gruppo: "clienti", colore: "orange" },
   CONTATTI_IMPORTATI: { label: "Contatti importati da un file", gruppo: "clienti", colore: "green" },
   ISCRIZIONE: { label: "Iscrizione dal sito confermata dall'email", gruppo: "clienti", colore: "green" },
+  RICHIESTA_DAL_SITO: { label: "Richiesta di appuntamento dal sito", gruppo: "clienti", colore: "green" },
   DISISCRIZIONE: { label: "Cancellazione dalle email dal collegamento nel messaggio", gruppo: "clienti", colore: "orange" },
   CATEGORIA_CREATA: { label: "Categoria di contatti creata", gruppo: "clienti", colore: "green" },
   CATEGORIA_RINOMINATA: { label: "Categoria di contatti rinominata", gruppo: "clienti", colore: "blue" },
@@ -176,6 +176,8 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   POSTA_GMAIL_LASCIATA: { label: "Le email non partono più da quel Gmail", gruppo: "sistema", colore: "orange" },
   SITO_COLLEGATO: { label: "Sito dello studio collegato", gruppo: "sistema", colore: "green" },
   SITO_SCOLLEGATO: { label: "Sito dello studio scollegato", gruppo: "sistema", colore: "orange" },
+  NEWSLETTER_MOSTRATA: { label: "Modulo della newsletter mostrato sul sito", gruppo: "sistema", colore: "green" },
+  NEWSLETTER_NASCOSTA: { label: "Modulo della newsletter nascosto dal sito", gruppo: "sistema", colore: "orange" },
 
   // Sistema
   CRON_MANUALE: { label: "Elaborazione automatica avviata a mano", gruppo: "sistema", colore: "purple" },
@@ -232,7 +234,7 @@ export const AZIONI_DAL_SERVER = new Set(["TOTP_AZZERATA_DA_SERVER"]);
  * chiude quando arrivano tutti, gli avvisi di una circolare partono da soli): senza autore vuol dire «in automatico».
  * Con un autore, è la persona che le ha provocate.
  */
-export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA", "COMUNICAZIONE_INVIATA", "ISCRIZIONE", "DISISCRIZIONE"]);
+export const AZIONI_AUTOMATICHE = new Set(["EMAIL_ALLEGATI_ARCHIVIATI", "RICHIESTA_DOCUMENTI_SOLLECITATA", "PASSAGGIO_CHIUSO_DA_SOLO", "PASSAGGIO_RIAPERTO_DA_SOLO", "CIRCOLARE_INVIATA", "COMUNICAZIONE_INVIATA", "ISCRIZIONE", "DISISCRIZIONE", "RICHIESTA_DAL_SITO"]);
 
 export function autoreAssente(azione: string): "tentativo" | "server" | "automatico" | "eliminato" {
   if (AZIONI_SENZA_AUTORE.has(azione)) return "tentativo";

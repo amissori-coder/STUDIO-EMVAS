@@ -1,11 +1,17 @@
 // Prova dal vero di contatti, email a gruppi e circolari dal PDF, senza toccare Gmail, il sito né le persone vere:
-// questo script fa da sito (WordPress finto, porta 4030) e da Google (consenso e invio da Gmail, porta 4035).
+// questo script fa da sito (quello vero, generato da una copia di sito/) e da GitHub (porta 4030), e da Google
+// (consenso e invio da Gmail, porta 4035).
 // La piattaforma va avviata puntando qui, con i dati demo e senza SMTP:
-//   CIRCOLARI_SITO=http://127.0.0.1:4030 GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto \
+//   CIRCOLARI_SITO=http://127.0.0.1:4030 SITO_ARCHIVIO=prova/sito GITHUB_API_BASE=http://127.0.0.1:4030/_github \
+//   GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto \
 //   GOOGLE_API_BASE=http://127.0.0.1:4035 SMTP_HOST= CRON_SECRET=prova ENABLE_CRON=false npm start
 // Uso: BASE_URL=http://localhost:3000 CRON_SECRET=prova npx tsx scripts/e2e-contatti.ts
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chromium, type Page } from "playwright";
 import { PrismaClient } from "@prisma/client";
 import { accedi } from "./accesso-e2e";
@@ -37,61 +43,49 @@ function corpoDi(req: http.IncomingMessage) {
   });
 }
 
-// --- WordPress finto ---------------------------------------------------------------------------------
-const UTENTE = { nome: "studio", password: "abcd efgh ijkl mnop qrst uvwx" };
-interface Articolo {
-  id: number;
-  title: string;
-  content: string;
-  excerpt: string;
-  status: string;
-  slug: string;
-  categories: number[];
-  creato: Date;
-  modificato: Date;
+// --- il sito vero, generato da una copia dei suoi file, e il suo archivio su un GitHub finto ----------
+const CHIAVE = "github_pat_prova_1234567890";
+const ARCHIVIO = fs.mkdtempSync(path.join(os.tmpdir(), "sito-"));
+const PUBBLICO = path.join(ARCHIVIO, "pubblico");
+fs.cpSync("sito", ARCHIVIO, { recursive: true, filter: (f) => !["pubblico", "file"].includes(path.basename(f)) });
+const studio = JSON.parse(fs.readFileSync(path.join(ARCHIVIO, "contenuti/studio.json"), "utf8")) as Record<string, unknown>;
+fs.writeFileSync(path.join(ARCHIVIO, "contenuti/studio.json"), JSON.stringify({ ...studio, pubblicato: true, indirizzoSito: SITO, moduloAppuntamento: `${BASE}/api/contatto`, moduloIscrizione: "" }));
+/** Quello che fa GitHub a ogni pubblicazione: genera il sito e lo controlla, altrimenti resta quello di prima. */
+function rigenera() {
+  execFileSync("node", ["genera.mjs"], { cwd: ARCHIVIO, stdio: "pipe" });
+  execFileSync("node", ["prova.mjs", "--senza-file"], { cwd: ARCHIVIO, stdio: "pipe" });
 }
-const articoli = new Map<number, Articolo>();
-const media: { nome: string; dati: Buffer }[] = [];
-const vista = (a: Articolo) => ({
-  id: a.id,
-  link: `${SITO}/${a.slug}/`,
-  date_gmt: a.creato.toISOString().slice(0, 19),
-  modified_gmt: a.modificato.toISOString(),
-  status: a.status,
-  title: { rendered: a.title },
-  content: { rendered: a.content },
-});
+const versione = (dati: Buffer) => createHash("sha1").update(`blob ${dati.length}\0`).update(dati).digest("hex");
+const articoloNuovo = () => fs.globSync("contenuti/articoli/*/*nuovi-codici-tributo*.html", { cwd: ARCHIVIO });
+const pdfNuovi = () => fs.globSync("file/**/*.pdf", { cwd: ARCHIVIO });
+const pagina = (indirizzo: string) => fs.readFileSync(path.join(PUBBLICO, indirizzo, "index.html"), "utf8");
+
+const TIPI: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".pdf": "application/pdf" };
 const sito = http.createServer(async (req, res) => {
   const u = new URL(req.url ?? "/", SITO);
   const json = (stato: number, dati: unknown) => res.writeHead(stato, { "Content-Type": "application/json" }).end(JSON.stringify(dati));
-  const dentro = req.headers.authorization === `Basic ${Buffer.from(`${UTENTE.nome}:${UTENTE.password.replace(/ /g, "")}`).toString("base64")}`;
-  const corpo = req.method === "POST" ? await corpoDi(req) : Buffer.alloc(0);
-  const p = u.pathname.replace("/wp-json/wp/v2", "");
-  if (req.headers.authorization && !dentro) return json(401, { code: "incorrect_password" });
-  if (p === "/users/me") return dentro ? json(200, { id: 1, name: "Redazione", capabilities: { publish_posts: true, upload_files: true } }) : json(401, { code: "rest_not_logged_in" });
-  if (p === "/categories") return json(200, [{ id: 39 }]);
-  if (req.method === "POST" && !dentro) return json(401, { code: "rest_cannot_create" });
-  if (p === "/media") {
-    const testa = corpo.toString("latin1");
-    const nome = /filename="([^"]+)"/.exec(testa)?.[1] ?? "";
-    media.push({ nome, dati: corpo.subarray(testa.indexOf("%PDF")) });
-    return json(201, { id: 900 + media.length, source_url: `${SITO}/wp-content/uploads/${nome}` });
+  if (!u.pathname.startsWith("/_github/")) {
+    let f = path.join(PUBBLICO, path.normalize(decodeURIComponent(u.pathname)));
+    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
+    if (!fs.existsSync(f)) return res.writeHead(404).end();
+    return res.writeHead(200, { "Content-Type": TIPI[path.extname(f)] ?? "application/octet-stream" }).end(fs.readFileSync(f));
   }
-  const id = Number(/^\/posts\/(\d+)$/.exec(p)?.[1]);
-  if (req.method === "POST" && (p === "/posts" || id)) {
-    const d = JSON.parse(corpo.toString()) as Partial<Articolo>;
-    const vecchio = id ? articoli.get(id) : undefined;
-    if (id && !vecchio) return json(404, { code: "rest_post_invalid_id" });
-    const a: Articolo = { ...(vecchio ?? { id: 5000 + articoli.size, creato: new Date(), slug: "", categories: [] }), ...d, modificato: new Date() } as Articolo;
-    articoli.set(a.id, a);
-    return json(id ? 200 : 201, vista(a));
-  }
-  if (id) {
-    const a = articoli.get(id);
-    return a && (a.status === "publish" || dentro) ? json(200, vista(a)) : json(a ? 401 : 404, {});
-  }
-  if (p === "/posts") return json(200, [...articoli.values()].filter((a) => a.status === "publish").sort((a, b) => +b.creato - +a.creato).map(vista));
-  res.writeHead(200, { "Content-Type": "text/html" }).end(`<h1>${u.pathname}</h1>`);
+  const corpo = req.method === "GET" ? null : (JSON.parse((await corpoDi(req)).toString("utf8")) as { content: string; sha?: string; message?: string });
+  if (req.headers.authorization !== `Bearer ${CHIAVE}`) return json(401, { message: "Bad credentials" });
+  const p = decodeURIComponent(u.pathname.replace("/_github/repos/prova/sito/", ""));
+  if (p === "git/blobs") return json(201, { sha: "x" });
+  if (p === "git/trees/main") return json(200, { truncated: false, tree: fs.globSync("{contenuti,file}/**/*.*", { cwd: ARCHIVIO }).map((f) => ({ path: f })) });
+  if (!p.startsWith("contents/")) return json(404, {});
+  const f = path.join(ARCHIVIO, path.normalize(p.slice("contents/".length)));
+  const attuale = fs.existsSync(f) ? fs.readFileSync(f) : null;
+  if (!corpo) return attuale ? json(200, { sha: versione(attuale), content: attuale.toString("base64") }) : json(404, { message: "Not Found" });
+  if (attuale && !corpo.sha) return json(422, { message: '"sha" wasn\'t supplied' });
+  if (attuale && corpo.sha !== versione(attuale)) return json(409, {});
+  const dati = Buffer.from(corpo.content, "base64");
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, dati);
+  if (!corpo.message?.includes("[skip ci]")) rigenera();
+  json(attuale ? 200 : 201, { content: { sha: versione(dati) } });
 });
 
 // --- posta finta -------------------------------------------------------------------------------------
@@ -189,6 +183,7 @@ async function pdfDiProva(page: Page) {
 async function main() {
   if (!/127\.0\.0\.1|localhost/.test(BASE)) throw new Error("questa prova scrive nel database: solo in locale");
   await Promise.all(([[sito, 4030], [google, 4035]] as const).map(([server, porta]) => new Promise<void>((r) => server.listen(porta, "127.0.0.1", r))));
+  rigenera();
   const [primo] = await prisma.client.findMany({ where: { attivo: true, email: { not: null } }, orderBy: { id: "asc" }, take: 1 });
   const emailCliente = primo!.email!.toLowerCase();
   const browser = await chromium.launch({ executablePath: exePath });
@@ -214,16 +209,26 @@ async function main() {
   await page.waitForSelector("text=guarda anche da quale indirizzo arriva");
   verifica(uguali(a(), [ADMIN.email]) && /^From: "?Studio EMVAS"? <studio@prova\.local>$/m.test(lettere[0]!.grezza) && /^X-Studio-Emvas:/im.test(lettere[0]!.grezza), "la posta parte dal Gmail scelto, con il nome dello studio", lettere[0]?.grezza.slice(0, 300));
   await foto(page, "collegamenti");
-  const codiceModulo = await page.locator("pre").innerText();
   lettere.length = 0;
 
-  verifica(codiceModulo.includes(`action="${process.env.APP_URL ?? BASE}/api/iscrizione"`), "il codice per il sito porta l'indirizzo della piattaforma", codiceModulo);
+  // --- il sito: la chiave, e il modulo della newsletter
+  verifica((await page.locator("text=Per mostrare il modulo, prima collega il sito").count()) === 1 && !pagina("").includes('class="newsletter"'), "senza collegamento il modulo resta nascosto");
+  await page.fill("#ws-chiave", "github_pat_sbagliata_sbagliata");
+  await page.click('button:has-text("Collega il sito")');
+  await page.waitForSelector("text=GitHub non riconosce la chiave");
+  await page.fill("#ws-chiave", ` ${CHIAVE} `);
+  await page.click('button:has-text("Collega il sito")');
+  await page.waitForSelector("text=Collegato: adesso le circolari si pubblicano da qui");
+  verifica(!(await prisma.setting.findUnique({ where: { key: "sito.chiave" } }))!.value.includes(CHIAVE), "la chiave si salva cifrata");
+  await page.click("text=Mostra il modulo sul sito");
+  await page.waitForSelector("text=il modulo è in fondo a ogni pagina");
+  verifica(pagina("la-societa").includes(`action="${process.env.APP_URL ?? BASE}/api/iscrizione"`), "il modulo compare su ogni pagina del sito e scrive alla piattaforma");
+  await foto(page, "collegamenti-sito");
 
-  // --- iscrizione dal sito: il codice da incollare, su una pagina di un altro indirizzo
-  await anonimo.goto(`${SITO}/qualsiasi`);
-  await anonimo.evaluate((h) => void (document.body.innerHTML = h), codiceModulo);
-  await anonimo.getByLabel("Email").fill("Uno@Sito.test");
-  await anonimo.click('input[type="submit"]');
+  // --- iscrizione dal sito, che sta su un altro indirizzo
+  await anonimo.goto(`${SITO}/la-societa/`);
+  await anonimo.getByLabel("Il tuo indirizzo email").fill("Uno@Sito.test");
+  await anonimo.click('.newsletter input[type="submit"]');
   await anonimo.waitForSelector("text=Controlla la posta");
   verifica(new URL(anonimo.url()).origin === new URL(BASE).origin && uguali(a(), ["uno@sito.test"]) && (await contatto("uno@sito.test")) === null, "il modulo del sito manda l'email di conferma; finché non conferma non è salvato", [anonimo.url(), a()]);
   await anonimo.goto(`${BASE}/iscriviti`);
@@ -247,6 +252,38 @@ async function main() {
   verifica(uguali(risposte as string[], ["/iscriviti?esito=inviata", "/iscriviti?esito=inviata", "/iscriviti?esito=indirizzo"]) && lettere.length === 0, "già iscritto: nessuna email e nessuna indicazione a chi prova; i programmi automatici restano fuori", [risposte, a()]);
   for (let i = 0; i < 4; i++) await chiedi({ email: "attesa@sito.test" });
   verifica(lettere.length === 3, "allo stesso indirizzo non più di tre email al giorno", lettere.length);
+
+  // --- «Richiedi un appuntamento» dal sito, che sta su un altro indirizzo
+  lettere.length = 0;
+  await anonimo.goto(`${SITO}/contattaci/`);
+  await anonimo.fill("#m-nome", "Vera Visitatrice");
+  await anonimo.selectOption("#m-tema", "Legale");
+  await anonimo.fill("#m-telefono", "12");
+  await anonimo.click('.appuntamento input[type="submit"]');
+  await anonimo.waitForSelector("text=Controlla il numero di telefono");
+  await anonimo.fill("#m-telefono", "06 555 0190");
+  await anonimo.click('.appuntamento input[type="submit"]');
+  await anonimo.waitForSelector("text=Richiesta inviata. Ti ricontatteremo");
+  verifica((await prisma.task.count({ where: { titolo: "Richiamare Vera Visitatrice", descrizione: { contains: "Argomento: Legale" } } })) === 1 && (await anonimo.inputValue("#m-nome")) === "", "il modulo del sito arriva in piattaforma, e spiega che cosa correggere");
+  await foto(anonimo, "tel-sito-contatti");
+  const richiedi = (campi: Record<string, string>) =>
+    anonimo.evaluate(([url, c]) => fetch(url as string, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(c as Record<string, string>) }).then(async (r) => ({ stato: r.status, ...(await r.json()) })), [`${BASE}/api/contatto`, campi] as const) as Promise<{ stato: number; ok: boolean; messaggio: string }>;
+  const dal = { nome: "Rita  Richiesta", telefono: "06 555 0100", email: "rita@sito.test", argomento: "Lavoro" };
+  const esiti = [await richiedi(dal), await richiedi(dal), await richiedi({ ...dal, telefono: "06 555 0101", azienda_web: "x" }), await richiedi({ ...dal, telefono: "12" }), await richiedi({ ...dal, telefono: "06 555 0102", email: "rita@" })];
+  verifica(uguali(esiti.map((e) => `${e.stato} ${e.ok}`), ["200 true", "200 true", "200 true", "400 false", "400 false"]), "la richiesta arriva da un altro sito; telefono ed email sbagliati si spiegano", esiti);
+  const richieste = await prisma.task.findMany({ where: { titolo: { startsWith: "Richiamare Rita" } } });
+  const avviso = await prisma.notification.findFirst({ where: { tipo: "RICHIESTA_SITO" }, orderBy: { createdAt: "desc" } });
+  verifica(richieste.length === 1 && richieste[0]!.titolo === "Richiamare Rita Richiesta" && richieste[0]!.descrizione!.includes("Telefono: 06 555 0100") && avviso?.link === `/attivita/${richieste[0]!.id}`, "diventa una sola attività per oggi, anche con due clic, con l'avviso agli amministratori", [richieste, avviso]);
+  verifica(lettere.some((l) => l.a === ADMIN.email && l.testo.includes("06 555 0100")) && (await contatto("rita@sito.test")) === null, "arriva anche per email, e chi chiede non finisce in rubrica", a());
+  await page.goto(`${BASE}/attivita/${richieste[0]!.id}`);
+  verifica((await page.locator("h1").innerText()).includes("Rita Richiesta"), "l'attività si apre dall'avviso");
+  await foto(page, "richiesta-sito");
+  const senzaScript = await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.1" }, body: new URLSearchParams({ nome: "Senza Script", telefono: "06 555 0199" }) });
+  verifica(senzaScript.status === 200 && (await senzaScript.text()).startsWith("Richiesta inviata"), "senza JavaScript risponde con una frase leggibile");
+  const insistenti: number[] = [];
+  for (let i = 0; i < 7; i++) insistenti.push(await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.2", Accept: "application/json" }, body: new URLSearchParams({ nome: "Insiste", telefono: `06 555 02${i}0` }) }).then((r) => r.status));
+  verifica(uguali(insistenti.map(String), ["200", "200", "200", "200", "200", "429", "429"]), "dallo stesso posto non più di cinque richieste all'ora", insistenti);
+  lettere.length = 0;
   const raffica = [];
   for (let i = 0; i < 11; i++) raffica.push(await chiedi({ email: "uno@sito.test" }, "10.9.9.9"));
   verifica(raffica[9] === "/iscriviti?esito=inviata" && raffica[10] === "/iscriviti?esito=troppe", "troppe richieste dalla stessa connessione: si ferma", raffica);
@@ -417,16 +454,6 @@ async function main() {
   verifica((await statoDi("Senza casella")).stato === "INVIATA" && uguali(a(), ["nuovo@bar.test"]), "ricollegato: l'email parte", a());
 
   // --- circolare dal PDF
-  await page.goto(`${BASE}/contatti/collegamenti`);
-  await page.fill("#ws-utente", UTENTE.nome);
-  await page.fill("#ws-password", "sbagliata sbagliata");
-  await page.click('button:has-text("Collega il sito")');
-  await page.waitForSelector("text=Il sito non riconosce l'utente");
-  await page.fill("#ws-utente", UTENTE.nome);
-  await page.fill("#ws-password", UTENTE.password);
-  await page.click('button:has-text("Collega il sito")');
-  await page.waitForSelector("text=Collegato al sito come Redazione");
-
   const altra = await browser.newPage();
   const pdf = await pdfDiProva(altra);
   await altra.close();
@@ -448,31 +475,46 @@ async function main() {
   await foto(page, "circolare-editor");
   await page.click("text=Pubblica sul sito");
   await page.waitForSelector("text=Circolare pubblicata");
-  const art = [...articoli.values()][0];
-  verifica(articoli.size === 1 && art?.status === "publish" && art.categories[0] === 39 && art.slug === "nuovi-codici-tributo-2027", "l'articolo è sul sito, nella categoria giusta, con un indirizzo leggibile", art && { ...art, content: art.content.slice(0, 200) });
-  verifica(!!art?.content.includes("<strong>Dal 1° gennaio 2027") && art.content.includes(`<a href="${SITO}/wp-content/uploads/57_nuovi_codici_tributo_2027.pdf"`) && art.content.startsWith("<blockquote><p>Dal 2027 cambiano") && !/style=|class=|<span/.test(art.content), "con le correzioni, l'introduzione e il PDF; senza stili dell'editor", art?.content.slice(0, 500));
-  verifica(media.length === 1 && media[0]!.dati.subarray(0, 5).toString() === "%PDF-", "il PDF è nella libreria del sito");
+  const FILE = articoloNuovo()[0] ?? "";
+  const scritto = () => fs.readFileSync(path.join(ARCHIVIO, FILE), "utf8");
+  verifica(articoloNuovo().length === 1 && /\/\d{4}-\d{2}-\d{2}-nuovi-codici-tributo-2027\.html$/.test(FILE) && pagina("nuovi-codici-tributo-2027").includes("Circolare n. 57"), "l'articolo è sul sito, con un indirizzo leggibile e il suo numero", articoloNuovo());
+  verifica(scritto().includes("<strong>Dal 1° gennaio 2027") && scritto().includes("<!-- sommario -->\n<p>Dal 2027 cambiano") && !/style=|class=|<span/.test(scritto()), "con le correzioni e l'introduzione; senza stili dell'editor", scritto().slice(0, 700));
+  const nellaPagina = /class="scheda-pdf" href="([^"]+)"/.exec(pagina("nuovi-codici-tributo-2027"))?.[1] ?? "";
+  verifica(uguali(pdfNuovi(), [`file/documenti/${new Date().getFullYear()}/57_nuovi_codici_tributo_2027.pdf`]) && (await fetch(new URL(nellaPagina, `${SITO}/nuovi-codici-tributo-2027/`)).then((r) => r.text())).startsWith("%PDF-"), "il PDF si apre dalla pagina", [pdfNuovi(), nellaPagina]);
+  verifica(pagina("").includes("nuovi-codici-tributo-2027/") && pagina("category/circolari-di-studio").includes("Nuovi codici tributo per il 2027"), "è la prima nella pagina iniziale e nell'elenco");
 
   // correzione dopo la pubblicazione: stesso articolo, stesso PDF
   await page.fill("#bc-titolo", "Nuovi codici tributo per il 2027: la tabella");
   await page.click("text=Aggiorna l'articolo sul sito");
-  await finche(() => art !== undefined && articoli.get(art.id)?.title === "Nuovi codici tributo per il 2027: la tabella");
-  verifica(articoli.size === 1 && media.length === 1 && articoli.get(art!.id)?.slug === "nuovi-codici-tributo-2027", "aggiornando cambia lo stesso articolo, senza un secondo PDF");
-  // corretto a mano sul sito: prima di scriverci sopra chiede (la conferma qui viene rifiutata)
-  articoli.get(art!.id)!.modificato = new Date(Date.now() + 1000);
-  articoli.get(art!.id)!.title = "Corretto a mano";
+  await finche(() => scritto().includes("titolo: Nuovi codici tributo per il 2027: la tabella"));
+  verifica(articoloNuovo().length === 1 && pdfNuovi().length === 1 && /^modificato: /m.test(scritto()) && pagina("nuovi-codici-tributo-2027").includes("<h1>Nuovi codici tributo per il 2027: la tabella</h1>"), "aggiornando cambia lo stesso articolo, senza un secondo PDF");
+  // corretto a mano nell'archivio: prima di scriverci sopra chiede (la conferma qui viene rifiutata)
+  await page.waitForTimeout(600);
+  fs.writeFileSync(path.join(ARCHIVIO, FILE), scritto().replace(/^titolo: .*$/m, "titolo: Corretto a mano"));
+  rigenera();
   page.removeAllListeners("dialog");
   let chiesto = "";
   page.on("dialog", (d) => {
     chiesto = d.message();
     void d.dismiss();
   });
-  await page.waitForTimeout(600);
   await page.click("text=Aggiorna l'articolo sul sito");
   await finche(() => chiesto !== "");
-  verifica(chiesto.includes("qualcuno ha modificato") && articoli.get(art!.id)?.title === "Corretto a mano", "modificato sul sito: non si sovrascrive senza chiedere", chiesto);
+  verifica(chiesto.includes("qualcuno ha modificato") && scritto().includes("titolo: Corretto a mano"), "modificato sul sito: non si sovrascrive senza chiedere", chiesto);
   page.removeAllListeners("dialog");
   page.on("dialog", (d) => d.accept());
+
+  // un'altra con lo stesso titolo di una già pubblicata: l'indirizzo non si ruba
+  const seconda = await prisma.bozzaCircolare.findFirstOrThrow();
+  const omonima = await prisma.bozzaCircolare.create({ data: { titolo: "Tasso di interesse legale", numero: 58, introduzione: seconda.introduzione, html: seconda.html, pdfNome: seconda.pdfNome, pdfPercorso: seconda.pdfPercorso } });
+  await page.goto(`${BASE}/circolari/bozze/${omonima.id}`);
+  await page.click("text=Pubblica sul sito");
+  await page.waitForSelector("text=Aggiorna l'articolo sul sito");
+  const suo = (await prisma.bozzaCircolare.findUniqueOrThrow({ where: { id: omonima.id } })).link;
+  verifica(suo === `${SITO}/tasso-interesse-legale/` || suo === `${SITO}/tasso-interesse-legale-${new Date().getFullYear()}/`, "un titolo già usato prende un indirizzo libero", suo);
+  fs.rmSync(path.join(ARCHIVIO, fs.globSync(`contenuti/articoli/*/*${new URL(suo!).pathname.slice(1, -1)}.html`, { cwd: ARCHIVIO })[0]!));
+  rigenera();
+  await prisma.bozzaCircolare.delete({ where: { id: omonima.id } });
 
   // la circolare arriva anche agli iscritti, se lo studio lo sceglie
   await page.goto(`${BASE}/circolari`);
@@ -503,7 +545,7 @@ async function main() {
   verifica((await col.locator("text=Manda adesso").count()) === 0 && (await col.locator("text=Salva la bozza").count()) === 1, "un collaboratore prepara la bozza ma non la manda");
   await col.goto(`${BASE}/contatti/collegamenti`);
   await col.waitForURL(/\/dashboard/).catch(() => null);
-  verifica(new URL(col.url()).pathname === "/dashboard" && (await col.locator("#ws-utente").count()) === 0, "i collegamenti li vede solo un amministratore", col.url());
+  verifica(new URL(col.url()).pathname === "/dashboard" && (await col.locator("#ws-chiave").count()) === 0, "i collegamenti li vede solo un amministratore", col.url());
   await col.goto(`${BASE}/circolari/bozze/${(await prisma.bozzaCircolare.findFirstOrThrow()).id}`);
   verifica((await col.locator("text=/Pubblica sul sito|Aggiorna l'articolo/").count()) === 0, "un collaboratore controlla il testo ma non pubblica");
   const cli = await (await browser.newContext()).newPage();
@@ -539,6 +581,7 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
     sito.close();
+    fs.rmSync(ARCHIVIO, { recursive: true, force: true });
     google.close();
     console.log(errori ? `\n${errori} controlli falliti` : "\nTutto a posto");
     process.exit(errori ? 1 : 0);

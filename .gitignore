@@ -51,6 +51,10 @@ next-env.d.ts
 # stato locale di Claude Code (worktree degli agenti)
 /.claude/
 
+# sito: pagine generate e PDF (stanno nel repository del sito, emvas-sito)
+/sito/pubblico/
+/sito/file/
+
 # database SQLite di sviluppo creato da prisma migrate dev
 prisma/*.db
 prisma/*.db-journal

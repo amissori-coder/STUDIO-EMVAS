@@ -116,6 +116,7 @@ export const TIPI_NOTIFICA = {
   DOCUMENTO_CARICATO: "Documento caricato dal cliente",
   RICHIESTA_DOCUMENTI: "Richiesta di documenti",
   CIRCOLARE: "Circolare dello studio",
+  RICHIESTA_SITO: "Richiesta dal sito",
   ASSENZA_RICHIESTA: "Richiesta di assenza",
   ASSENZA_APPROVATA: "Assenza approvata",
   ASSENZA_RIFIUTATA: "Assenza rifiutata",

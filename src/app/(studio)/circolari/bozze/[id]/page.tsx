@@ -14,12 +14,12 @@ export default async function BozzaCircolarePage(props: PageProps<"/circolari/bo
   const { id } = await props.params;
   const b = await prisma.bozzaCircolare.findUnique({ where: { id }, include: { creataDa: { select: { nome: true } } } });
   if (!b) notFound();
-  const stato = b.pubblicataIl ? `Pubblicata ${formatDateTime(b.pubblicataIl)}` : b.wpId ? "In bozza sul sito" : `Preparata da «${b.pdfNome}»`;
+  const stato = b.pubblicataIl ? `Pubblicata ${formatDateTime(b.pubblicataIl)}` : `Preparata da «${b.pdfNome}»`;
   return (
     <>
       <PageHeader title={b.pubblicataIl ? "Circolare pubblicata" : "Controlla e pubblica"} description={stato} backHref="/circolari" backLabel="Circolari" />
       <EditorCircolare
-        bozza={{ id: b.id, titolo: b.titolo, numero: b.numero, introduzione: b.introduzione, html: b.html, link: b.link, sulSito: b.wpId !== null, pubblicata: b.pubblicataIl !== null, mancanti: b.mancanti ? (JSON.parse(b.mancanti) as string[]) : [] }}
+        bozza={{ id: b.id, titolo: b.titolo, numero: b.numero, introduzione: b.introduzione, html: b.html, link: b.link, pubblicata: b.pubblicataIl !== null, mancanti: b.mancanti ? (JSON.parse(b.mancanti) as string[]) : [] }}
         admin={isAdmin(user)}
         collegato={(await sitoCollegato()) !== null}
         puoEliminare={isAdmin(user) || b.creataDaId === user.id}

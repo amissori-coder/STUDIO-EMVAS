@@ -14,7 +14,8 @@ import { comunicazioniRegistrate } from "@/lib/cron/jobs";
 import { conLucchetto } from "@/lib/cron/registro";
 import { accountConServizio } from "@/lib/google/api";
 import { lasciaGmail, postaConfigurata, scegliGmail, sendEmail } from "@/lib/mailer";
-import { collegaSito, scollegaSito, spiegaErroreSito } from "@/lib/sito";
+import { archivioSito, collegaSito, mostraNewsletter, scollegaSito, spiegaErroreSito } from "@/lib/sito";
+import { appUrl } from "@/lib/notifications";
 import { conta, formatDateTime } from "@/lib/utils";
 import { cerca, contaDestinatari, type ContoDestinatari } from "./queries";
 
@@ -387,20 +388,23 @@ export async function provaPostaAction(): Promise<EsitoAzione> {
   });
 }
 
+/** Esegue un'operazione sul sito; se il sito rifiuta, dice perché. */
+async function sulSito(che: () => Promise<void>) {
+  try {
+    await che();
+  } catch (e) {
+    console.error("[sito]", e);
+    throw new Avviso(spiegaErroreSito(e));
+  }
+}
+
 export async function collegaSitoAction(_prev: EsitoAzione, f: FormData): Promise<EsitoAzione> {
   return prova(async () => {
     const user = await requireAdminAction();
-    const utente = z.string().trim().min(1, "Scrivi il nome utente di WordPress.").max(200).parse(f.get("utente") ?? "");
-    const password = z.string().trim().min(10, "Incolla la password per le applicazioni.").max(200).parse(f.get("password") ?? "");
-    let nome;
-    try {
-      ({ nome } = await collegaSito(utente, password));
-    } catch (e) {
-      console.error("[sito]", e);
-      throw new Avviso(spiegaErroreSito(e));
-    }
-    await audit({ userId: user.id, azione: "SITO_COLLEGATO", entita: "Setting", dettagli: { utente } });
-    return `Collegato al sito come ${nome}.`;
+    const chiave = z.string().trim().min(20, "Incolla la chiave di GitHub.").max(300).regex(/^[\w-]+$/, "La chiave contiene solo lettere, numeri e trattini: copiala di nuovo.").parse(f.get("chiave") ?? "");
+    await sulSito(() => collegaSito(chiave));
+    await audit({ userId: user.id, azione: "SITO_COLLEGATO", entita: "Setting", dettagli: { archivio: archivioSito() } });
+    return "Collegato: adesso le circolari si pubblicano da qui.";
   });
 }
 
@@ -409,6 +413,16 @@ export async function scollegaSitoAction(): Promise<EsitoAzione> {
     const user = await requireAdminAction();
     await scollegaSito();
     await audit({ userId: user.id, azione: "SITO_SCOLLEGATO", entita: "Setting" });
-    return "Scollegato. Per sicurezza revoca anche la password per le applicazioni da WordPress, nella pagina del tuo profilo.";
+    return "Scollegato. Per sicurezza elimina anche la chiave da GitHub: Settings, Developer settings, Personal access tokens.";
+  });
+}
+
+export async function newsletterAction(mostra: boolean): Promise<EsitoAzione> {
+  return prova(async () => {
+    const user = await requireAdminAction();
+    if (mostra && !(await postaConfigurata())) throw new Avviso("Prima scegli da dove partono le email: serve per mandare la conferma a chi si iscrive.");
+    await sulSito(() => mostraNewsletter(mostra ? appUrl("/api/iscrizione") : null));
+    await audit({ userId: user.id, azione: mostra ? "NEWSLETTER_MOSTRATA" : "NEWSLETTER_NASCOSTA", entita: "Setting" });
+    return mostra ? "Fra un paio di minuti il modulo è in fondo a ogni pagina del sito." : "Fra un paio di minuti il modulo sparisce dal sito.";
   });
 }

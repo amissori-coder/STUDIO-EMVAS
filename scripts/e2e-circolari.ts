@@ -32,7 +32,7 @@ function verifica(ok: boolean, che: string, extra: unknown = "") {
   console.log(`${ok ? "OK " : "ERR"} ${che}${ok ? "" : ` ${JSON.stringify(extra)}`}`);
 }
 
-// --- sito finto --------------------------------------------------------------------------------------
+// --- sito finto: quello di prima, in WordPress; quello nuovo lo prova e2e-contatti --------------------------------------------------------------------------------------
 interface Articolo {
   id: number;
   data: Date;

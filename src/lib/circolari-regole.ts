@@ -1,8 +1,8 @@
 import PAROLE from "@/lib/circolari-parole.json";
 
 /**
- * Regole delle circolari pubblicate sul sito dello studio, senza database né rete: come si legge un
- * articolo di WordPress, quando si avvisano i clienti e con che parole.
+ * Regole delle circolari pubblicate sul sito dello studio, senza database né rete: come si legge una
+ * circolare dal sito, quando si avvisano i clienti e con che parole.
  * Modulo puro, provato da tests/unit/circolari.test.ts.
  */
 
@@ -19,7 +19,7 @@ export const STATI_CIRCOLARE = {
 } as const;
 export type StatoCircolare = keyof typeof STATI_CIRCOLARE;
 
-/** La categoria di WordPress che fa partire gli avvisi. */
+/** La categoria del sito che fa partire gli avvisi. */
 export const CATEGORIA_CIRCOLARI = "circolari-di-studio";
 /** Tempo lasciato allo studio per correggere o ritirare una circolare appena pubblicata. */
 export const MINUTI_DI_ATTESA = 15;
@@ -60,7 +60,7 @@ const ACCENTI: Record<string, string> = { a: "à", e: "é", i: "ì", o: "ò", u:
 
 /**
  * «TASSO DI INTERESSE LEGALE» diventa «Tasso di interesse legale»; le sigle restano maiuscole. Un titolo
- * già scritto normalmente non si tocca. Stesse regole (ed elenco di parole) del tema del sito: sito/tema-emvas.
+ * già scritto normalmente non si tocca. Serve solo per il sito di prima: in quello nuovo i titoli sono già a posto.
  */
 export function titoloLeggibile(grezzo: string) {
   const t = testoPulito(grezzo);
@@ -142,7 +142,19 @@ interface ArticoloWp {
   content?: { rendered?: unknown };
 }
 
-/** Un articolo come lo descrive WordPress (/wp-json/wp/v2/posts), o null se non è utilizzabile. */
+/** Una voce di «circolari.json», il file che il sito genera per la piattaforma; null se non è utilizzabile. */
+export function leggiCircolareDelSito(grezza: unknown, sito: string): Pubblicazione | null {
+  if (!grezza || typeof grezza !== "object") return null;
+  const c = grezza as Record<string, unknown>;
+  const link = indirizzoDelSito(c.indirizzo, sito);
+  const titolo = typeof c.titolo === "string" ? c.titolo.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  const data = typeof c.data === "string" ? new Date(c.data) : null;
+  if (typeof c.id !== "number" || !Number.isInteger(c.id) || !link || !titolo || !data || Number.isNaN(data.getTime())) return null;
+  const numero = typeof c.numero === "number" && Number.isInteger(c.numero) && c.numero > 0 && c.numero < 1000 ? c.numero : null;
+  return { wpId: c.id, titolo, numero, sommario: typeof c.testo === "string" ? sommarioDi(`<p>${html(c.testo)}</p>`) : null, link, pdf: indirizzoDelSito(c.pdf, sito), pubblicataIl: data };
+}
+
+/** Un articolo come lo descrive il sito di prima, WordPress (/wp-json/wp/v2/posts), o null se non è utilizzabile. */
 export function leggiArticolo(grezzo: unknown, sito: string): Pubblicazione | null {
   if (!grezzo || typeof grezzo !== "object") return null;
   const a = grezzo as ArticoloWp;

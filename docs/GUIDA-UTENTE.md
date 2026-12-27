@@ -265,8 +265,8 @@ Calendario e contatti sono a senso unico: comanda la piattaforma, le modifiche f
 
 ## 9 bis. Circolari
 
-Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. Puoi pubblicarla da qui, partendo dal PDF, o
-da WordPress come sempre: in questo caso basta che l'articolo sia nella categoria **Circolari di studio**.
+Quando pubblichi una circolare su emvas.it, la piattaforma avvisa i clienti. La pubblichi da qui,
+partendo dal PDF.
 
 ### Pubblicare una circolare dal PDF
 
@@ -277,11 +277,11 @@ da WordPress come sempre: in questo caso basta che l'articolo sia nella categori
 3. **Riscrivi l'introduzione** con parole tue: a chi serve, che cosa cambia, entro quando. È la descrizione che si legge su
    Google e il riassunto nell'email. Se il testo della circolare è uguale a quello di altri studi, è questa parte (con il
    titolo) a distinguerti.
-4. *Pubblica sul sito* (solo un amministratore). Nascono l'articolo, nella categoria giusta, e il PDF da scaricare in fondo.
-   Per rivederlo prima in WordPress usa *Mandala in bozza sul sito*.
+4. *Pubblica sul sito* (solo un amministratore). In un paio di minuti sul sito compaiono l'articolo, nella
+   categoria giusta, e il PDF da scaricare.
 
 Dopo la pubblicazione puoi correggere il testo e premere *Aggiorna l'articolo sul sito*. Se nel frattempo qualcuno l'ha
-modificato in WordPress, la piattaforma lo dice prima di scriverci sopra. La prima volta serve il collegamento con il sito:
+modificato a mano nei file del sito, la piattaforma lo dice prima di scriverci sopra. La prima volta serve il collegamento con il sito:
 **Contatti → Collegamenti**.
 
 ### Gli avvisi
@@ -333,10 +333,16 @@ mano. Chi compare in più posti con la stessa email è una persona sola.
   Gmail che scegli qui: chi riceve vede il tuo indirizzo e risponde a te. Le email restano nella Posta inviata di Gmail, ma non
   nella sezione *Posta* della piattaforma: la loro storia è nella pagina della comunicazione e nella scheda del contatto. Con
   *Mandami una prova* controlli che funzioni. Puoi mettere a disposizione soltanto il tuo Gmail, non quello di un collega.
-- **Iscrizioni dal sito.** Chi compila il modulo del sito riceve un'email e diventa iscritto quando conferma da lì; chi non
-  conferma non viene salvato. Con il tema nuovo del sito basta incollare in *Personalizza → Studio Emvas* l'indirizzo che trovi in
-  questa pagina; con quello di prima si incolla il codice. Puoi anche mandare a qualcuno l'indirizzo della pagina di iscrizione.
-- **Il sito**, per pubblicare le circolari: la pagina spiega dove prendere la password. Resta sul tuo server, cifrata.
+- **Il sito**, per pubblicare le circolari e mostrare la newsletter. Serve una chiave di GitHub, dove stanno i file del sito: la pagina
+  spiega come crearla in tre passaggi. Resta sul tuo server, cifrata, e vale solo per il sito.
+- **Iscrizioni dal sito.** Con *Mostra il modulo sul sito* il campo per iscriversi compare in fondo a ogni pagina. Chi scrive il suo
+  indirizzo riceve un'email e diventa iscritto quando conferma da lì; chi non conferma non viene salvato. Puoi anche mandare a qualcuno
+  l'indirizzo della pagina di iscrizione.
+
+### Richieste di appuntamento dal sito
+
+Chi compila *Richiedi un appuntamento* su emvas.it fa nascere un'attività **Richiamare …** per oggi, con telefono, argomento ed
+eventuale email. Gli amministratori ricevono una notifica. Finisce in **Attività**: si assegna e si chiude come le altre.
 
 ### Portare qui gli iscritti raccolti finora
 

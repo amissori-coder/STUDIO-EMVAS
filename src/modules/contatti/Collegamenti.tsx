@@ -5,9 +5,8 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { avvisa } from "@/components/ui/avvisi";
 import type { PostaInUscita } from "@/lib/mailer";
-import { collegaSitoAction, lasciaGmailAction, provaPostaAction, scegliGmailAction, scollegaSitoAction, type EsitoAzione } from "./actions";
+import { collegaSitoAction, lasciaGmailAction, newsletterAction, provaPostaAction, scegliGmailAction, scollegaSitoAction, type EsitoAzione } from "./actions";
 
 /** L'esito più recente fra quello del modulo e quello dei pulsanti. */
 function useEsiti(modulo: EsitoAzione) {
@@ -107,44 +106,23 @@ export function PostaCard({
   );
 }
 
-/** Il modulo «Iscriviti» del sito: l'indirizzo della pagina e il codice da incollare. */
-export function ModuloSito({ indirizzo, sito }: { indirizzo: string; sito: string }) {
-  const codice = `<form action="${indirizzo}" method="post">
-  <label for="emvas-email">Email</label>
-  <input id="emvas-email" type="email" name="email" required autocomplete="email">
-  <input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
-  <input type="submit" value="Iscriviti">
-</form>`;
+/** Il modulo «Newsletter» del sito: si mostra quando c'è una casella da cui mandare l'email di conferma. */
+export function ModuloSito({ mostrato, collegato, posta, sito }: { mostrato: boolean; collegato: boolean; posta: boolean; sito: string }) {
+  const { pending, esegui, avviso } = useEsiti({});
   return (
     <Card>
-      <CardHeader title="Iscrizioni dal sito" description="Chi si iscrive arriva direttamente in rubrica" />
+      <CardHeader title="Iscrizioni dal sito" description={mostrato ? "Il modulo è in fondo a ogni pagina del sito" : "Il modulo sul sito è nascosto"} />
       <CardBody className="space-y-3 text-[13px] text-slate-700">
+        {avviso}
         <p>Chi scrive il suo indirizzo riceve un&apos;email e diventa iscritto quando conferma da lì. Fino ad allora non viene salvato nulla.</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            Con il tema nuovo del sito: in WordPress, <em>Aspetto → Personalizza → Studio Emvas → Iscrizione alle circolari</em>, incolla{" "}
-            <span className="break-all font-medium text-slate-900">{indirizzo}</span>
-          </li>
-          <li>
-            Con il sito di adesso, metti questo codice al posto del modulo attuale: in WordPress, un blocco «HTML personalizzato».
-          </li>
-        </ul>
-        <pre tabIndex={0} aria-label="Codice del modulo" className="max-h-44 overflow-auto bg-slate-50 px-3 py-2 text-xs text-slate-800">
-          {codice}
-        </pre>
+        {!collegato ? <p>Per mostrare il modulo, prima collega il sito.</p> : !mostrato && !posta && <p>Per mostrare il modulo, prima scegli da dove partono le email: serve per mandare la conferma.</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button
-            variant="outline"
-            onClick={() =>
-              void navigator.clipboard.writeText(codice).then(
-                () => avvisa("Codice copiato."),
-                () => avvisa("Non riesco a copiarlo: selezionalo a mano."),
-              )
-            }
-          >
-            Copia il codice
-          </Button>
-          <a href="/iscriviti" target="_blank" className={FUORI}>
+          {collegato && (mostrato || posta) && (
+            <Button variant="outline" disabled={pending} onClick={() => esegui(() => newsletterAction(!mostrato))}>
+              {pending ? "Un momento…" : mostrato ? "Nascondi il modulo sul sito" : "Mostra il modulo sul sito"}
+            </Button>
+          )}
+          <a href="/iscriviti" target="_blank" className={`${FUORI} inline-flex min-h-10 items-center`}>
             Apri la pagina di iscrizione
           </a>
         </div>
@@ -154,18 +132,19 @@ export function ModuloSito({ indirizzo, sito }: { indirizzo: string; sito: strin
   );
 }
 
-export function CollegaSito({ collegato, sito }: { collegato: string | null; sito: string }) {
+export function CollegaSito({ collegato, sito, archivio }: { collegato: boolean; sito: string; archivio: string }) {
   const [modulo, invia] = useActionState<EsitoAzione, FormData>(collegaSitoAction, {});
   const { pending, esegui, avviso } = useEsiti(modulo);
-  const nome = sito.replace(/^https?:\/\/(www\.)?/, "");
+  const [proprietario, nome] = archivio.split("/");
+  const nuova = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent("Gestionale: circolari sul sito")}&target_name=${proprietario}&expires_in=none&contents=write`;
   return (
     <Card>
-      <CardHeader title={`Il sito ${nome}`} description={collegato !== null ? `Collegato come ${collegato}` : "Non collegato: le circolari si leggono, ma non si possono pubblicare da qui"} />
+      <CardHeader title={`Il sito ${sito}`} description={collegato ? `Collegato all'archivio ${archivio}` : "Non collegato: le circolari si leggono, ma non si possono pubblicare da qui"} />
       <CardBody className="space-y-3 text-[13px] text-slate-700">
         {avviso}
-        {collegato !== null ? (
+        {collegato ? (
           <>
-            <p>Le circolari preparate dalla piattaforma si pubblicano con questo utente.</p>
+            <p>Le circolari preparate qui si pubblicano sul sito con un clic, e il sito si aggiorna da solo in un paio di minuti.</p>
             <Button
               variant="ghost"
               disabled={pending}
@@ -178,24 +157,23 @@ export function CollegaSito({ collegato, sito }: { collegato: string | null; sit
           </>
         ) : (
           <>
-            <p>Serve una «password per le applicazioni» di WordPress: vale solo per la piattaforma, si revoca quando vuoi e non è la password con cui entri.</p>
+            <p>Serve una chiave di GitHub, dove stanno i file del sito. Si crea una volta sola e vale solo per il sito: non è la password con cui entri.</p>
             <ol className="list-decimal space-y-1 pl-5">
               <li>
                 Apri{" "}
-                <a href={`${sito}/wp-admin/authorize-application.php?app_name=Studio%20EMVAS`} target="_blank" rel="noopener noreferrer" className={FUORI}>
-                  la pagina di autorizzazione del sito
-                </a>{" "}
-                ed entra con il tuo utente di WordPress.
+                <a href={nuova} target="_blank" rel="noopener noreferrer" className={FUORI}>
+                  la pagina di GitHub per creare la chiave
+                </a>
+                : nome e permesso sono già compilati.
               </li>
-              <li>Approva il collegamento e copia la password che compare.</li>
-              <li>Scrivi qui il tuo nome utente e incolla la password.</li>
+              <li>
+                Alla voce «Repository access» scegli «Only select repositories» e poi <strong className="font-medium text-slate-900">{nome}</strong>.
+              </li>
+              <li>In fondo premi «Generate token», copia la chiave che compare e incollala qui.</li>
             </ol>
             <form action={invia} className="space-y-3">
-              <Field label="Nome utente di WordPress" htmlFor="ws-utente">
-                <Input id="ws-utente" name="utente" autoComplete="off" required maxLength={200} />
-              </Field>
-              <Field label="Password per le applicazioni" htmlFor="ws-password" hint="Sono sei gruppi di quattro caratteri. Resta sul tuo server, cifrata.">
-                <Input id="ws-password" name="password" type="password" autoComplete="off" required maxLength={200} />
+              <Field label="Chiave di GitHub" htmlFor="ws-chiave" hint="Comincia con github_pat_. Resta sul tuo server, cifrata.">
+                <Input id="ws-chiave" name="chiave" type="password" autoComplete="off" required maxLength={300} />
               </Field>
               <SubmitButton variant="outline" pendingText="Controllo…">
                 Collega il sito

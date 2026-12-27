@@ -6,7 +6,7 @@ import { appUrl, notifyAdmins, sendPushToUser } from "@/lib/notifications";
 import { conta } from "@/lib/utils";
 import { emailValida, perCuiNo } from "@/lib/contatti-regole";
 import { indirizziDisiscrizione, postaDisponibile, rubrica } from "@/lib/contatti";
-import { chiediAlSito, idCategoriaCircolari, RispostaSito, sitoCircolari } from "@/lib/sito";
+import { chiediAlSito, circolariDelSito, idCategoriaCircolari, RispostaSito, sitoCircolari } from "@/lib/sito";
 import {
   emailCircolare,
   leggiArticolo,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/circolari-regole";
 
 /**
- * Circolari del sito dello studio: la piattaforma le legge dall'elenco pubblico di WordPress (sola
+ * Circolari del sito dello studio: la piattaforma le legge dall'elenco pubblico del sito (sola
  * lettura, nessuna chiave) e avvisa i clienti. Le regole sono in circolari-regole.ts; la pagina dello
  * studio è /circolari, quella dei clienti /portale/circolari.
  */
@@ -63,6 +63,8 @@ export async function salvaScelte(s: { conferma: boolean; senzaAccesso: boolean;
 // ---------------------------------------------------------------------------
 /** Le ultime circolari pubblicate, dalla più recente; senza testo quando serve solo sapere se ce n'è una nuova. */
 async function elencoDalSito(quante: number, conTesto: boolean): Promise<Pubblicazione[]> {
+  const nuovo = await circolariDelSito();
+  if (nuovo) return nuovo.slice(0, quante);
   const campi = `id,date_gmt,link,title${conTesto ? ",content" : ""}`;
   const elenco = await chiediAlSito(`posts?categories=${await idCategoriaCircolari()}&per_page=${quante}&orderby=date&order=desc&_fields=${campi}`);
   if (!Array.isArray(elenco)) throw new Error("il sito ha dato una risposta inattesa");
@@ -71,6 +73,8 @@ async function elencoDalSito(quante: number, conTesto: boolean): Promise<Pubblic
 
 /** La circolare com'è adesso sul sito; null se è stata ritirata (o rimessa in bozza). */
 async function rileggi(wpId: number): Promise<Pubblicazione | null> {
+  const nuovo = await circolariDelSito();
+  if (nuovo) return nuovo.find((p) => p.wpId === wpId) ?? null;
   try {
     return leggiArticolo(await chiediAlSito(`posts/${wpId}?_fields=id,date_gmt,link,title,content`), sitoCircolari());
   } catch (e) {

@@ -61,7 +61,7 @@ export default async function CircolariPage(props: PageProps<"/circolari">) {
             {bozze.map((b) => (
               <li key={b.id} className="px-4 py-2.5">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                  <Badge color={b.pubblicataIl ? "green" : b.wpId ? "blue" : "yellow"}>{b.pubblicataIl ? "Pubblicata" : b.wpId ? "In bozza sul sito" : "Da controllare"}</Badge>
+                  <Badge color={b.pubblicataIl ? "green" : "yellow"}>{b.pubblicataIl ? "Pubblicata" : "Da controllare"}</Badge>
                   {b.numero !== null && <span>n. {b.numero}</span>}
                   <span className="tabular">{formatDateTime(b.pubblicataIl ?? b.updatedAt)}</span>
                   {b.creataDa && <span>{b.creataDa.nome}</span>}
