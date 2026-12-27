@@ -429,7 +429,13 @@ export function trascrivi(lette: Pagina[]): Trascrizione {
   const corpo = corpoNormale(grezze.flat());
   const tuttoIlTesto = grezze.flat().map(testoDi);
   const maiuscole = comeNelTesto(tuttoIlTesto);
-  const leggibile = (t: string) => maiuscole(titoloLeggibile(t), t).replace(/\s-\s/g, " – ");
+  const leggibile = (t: string) =>
+    maiuscole(titoloLeggibile(t), t)
+      .replace(/\s-\s/g, " – ")
+      // categorie catastali, codici e modelli: «A/1», «F24», «N2.1», «B2C»
+      .replace(/(?<![\p{L}\d/.])(?:[a-f]\/\d{1,2}|[a-z]{1,2}\d{1,3}(?:\.\d)?|b2[bcg])(?![\p{L}\d])/gu, (c) => c.toUpperCase())
+      .replace(/(?<=“)(?:ristori|rilancio|milleproroghe|sostegni|aiuti|omnibus)(?=[ ”])/g, (c) => c[0]!.toUpperCase() + c.slice(1))
+      .replace(/(?<= )camer(?=[ae] di commercio)/g, "Camer");
   const vicine = interlinea(grezze, corpo);
   const numero = tuttoIlTesto.map((t) => /\b(?:numero|circolare\s+n\.?)\s*(\d{1,3})\b/i.exec(t)?.[1]).find(Boolean);
 

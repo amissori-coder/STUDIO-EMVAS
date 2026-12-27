@@ -77,6 +77,8 @@ describe("trascrizione di un PDF", () => {
   it("lascia le sigle come le scrive il documento anche nei titoli tutti maiuscoli", () => {
     const t = trascrivi([copertina, pagina([riga(760, "1", grassetto), riga(760, "CALCOLO DELL’IMU", { ...grassetto, x: 85 }), pieno(735, "L’IMU si paga in due rate"), riga(720, "ogni anno."), ...piede(2)])]);
     assert.match(t.html, /<h2>Calcolo dell’IMU<\/h2>/);
+    const codici = trascrivi([copertina, pagina([riga(760, "2", grassetto), riga(760, "ABITAZIONI IN A/1 E MODELLO F24 DOPO IL DL “RISTORI”", { ...grassetto, x: 85 }), pieno(735, "Il versamento si fa"), riga(720, "a dicembre."), ...piede(2)])]);
+    assert.match(codici.html, /<h2>Abitazioni in A\/1 e modello F24 dopo il DL “Ristori”<\/h2>/);
   });
   it("scrive i numerini delle note come esponenti, non attaccati alla parola", () => {
     const t = trascrivi([copertina, pagina([riga(760, "Codice RF02", { larghezza: 60 }), riga(764, "3", { x: 117, corpo: 7, larghezza: 4 }), riga(760, "invariato.", { x: 125 }), ...piede(2)])]);
