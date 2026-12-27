@@ -52,7 +52,8 @@ Le pagine si riconoscono dall'indirizzo: `servizi` e le sue sottopagine, `i-prof
 «I professionisti» compare da sola nel menu e negli elenchi. I profili prendono la qualifica dalla prima riga in grassetto.
 
 **Cambiare un ritratto**: in WordPress si apre la pagina del professionista e si imposta l'*immagine in evidenza*; vale più di
-ogni altra. Senza, il tema usa il file `assets/img/persone/<indirizzo della pagina>.jpg` (c'è `andrea-missori.jpg`, la stessa
-fotografia del sito Revilaw) e, se manca anche quello, l'immagine messa nel testo della pagina.
+ogni altra. Senza, il tema usa il file `assets/img/persone/<indirizzo della pagina>.jpg` (quello di Andrea Missori è
+la fotografia del sito Revilaw; gli altri tre sono le fotografie del vecchio sito, scontornate su fondo chiaro) e, se manca anche quello, l'immagine messa nel testo della pagina.
+I ritratti del tema sono in formato 4:5, in bianco e nero, con fondo chiaro: conviene mantenere lo stesso taglio.
 
 Il pacchetto si crea con `bash sito/crea-pacchetto.sh`.
