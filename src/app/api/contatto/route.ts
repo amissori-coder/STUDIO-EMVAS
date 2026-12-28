@@ -23,6 +23,6 @@ export async function POST(request: NextRequest) {
   const fatto = "Richiesta inviata. Vi ricontatteremo al più presto.";
   // campo nascosto: le persone non lo vedono, i programmi che riempiono i moduli sì
   if (campo("azienda_web", 10)) return rispondi(true, fatto);
-  const e = await riceviRichiesta({ nome: campo("nome", 120), telefono: campo("telefono", 40), email: campo("email", 254), argomento: campo("argomento", 40), ip: clientIpFromHeaders(request.headers) });
+  const e = await riceviRichiesta({ nome: campo("nome", 120), telefono: campo("telefono", 40), email: campo("email", 254), argomento: campo("argomento", 40), riferimento: campo("riferimento", 160), ip: clientIpFromHeaders(request.headers) });
   return e.ok ? rispondi(true, fatto) : rispondi(false, e.messaggio, e.stato);
 }

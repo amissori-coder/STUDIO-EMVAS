@@ -9,7 +9,7 @@ RewriteRule ^(sitemap_index|sitemap|wp-sitemap)\.xml$ https://www.emvas.tax/site
 RewriteRule ^(20[0-9][0-9])(/.*)?$ https://www.emvas.tax/circolari/$1/ [R=301,L]
 RewriteRule ^(category/[^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
 RewriteRule ^servizi/(brevetti|internazionalizzazione-2|noprofit|patrimonio|startup)(/.*)?$ https://www.emvas.tax/servizi/ [R=301,L]
-RewriteCond %{REQUEST_URI} !^/(servizi|i-professionisti|category|circolari|wp-content|risorse)/
+RewriteCond %{REQUEST_URI} !^/(servizi|i-professionisti|category|circolari|bandi|wp-content|risorse)/
 RewriteRule ^([^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
 RewriteRule ^(.*)$ https://www.emvas.tax/$1 [R=301,L]
 </IfModule>

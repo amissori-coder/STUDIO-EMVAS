@@ -11,13 +11,14 @@ import { parseDateInput, toDateInputValue } from "@/lib/utils";
  * agli amministratori (anche per email). Chi scrive non entra nella rubrica: ha chiesto di essere richiamato, non
  * di ricevere le comunicazioni dello studio.
  */
-const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Intelligenza artificiale", "Altro"]; // le voci del modulo in sito/modelli.mjs
+const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Intelligenza artificiale", "Bandi e agevolazioni", "Altro"]; // le voci del modulo in sito/modelli.mjs
 const ORA = 3600_000;
 const LIMITI = { doppia: { max: 1, ms: ORA / 6 }, provenienza: { max: 5, ms: ORA }, tutti: { max: 60, ms: 24 * ORA } };
 
 export type EsitoRichiesta = { ok: true } | { ok: false; stato: 400 | 429; messaggio: string };
 
-export async function riceviRichiesta({ nome, telefono, email: scritta, argomento, ip }: { nome: string; telefono: string; email: string; argomento: string; ip: string }): Promise<EsitoRichiesta> {
+/** «riferimento» è la riga in più che alcune pagine del sito aggiungono da sole, per esempio «Bando: Voucher…». */
+export async function riceviRichiesta({ nome, telefono, email: scritta, argomento, riferimento = "", ip }: { nome: string; telefono: string; email: string; argomento: string; riferimento?: string; ip: string }): Promise<EsitoRichiesta> {
   const cifre = telefono.replace(/\D/g, "");
   const email = scritta ? emailValida(scritta) : null;
   if (nome.length < 2) return { ok: false, stato: 400, messaggio: "Scrivete il vostro nome." };
@@ -32,7 +33,7 @@ export async function riceviRichiesta({ nome, telefono, email: scritta, argoment
 
   const tema = ARGOMENTI.includes(argomento) ? argomento : "Altro";
   const scadenza = parseDateInput(toDateInputValue(new Date()))!;
-  const recapiti = [`Telefono: ${telefono}`, email && `Email: ${email}`].filter(Boolean).join("\n");
+  const recapiti = [riferimento && `Riferimento: ${riferimento}`, `Telefono: ${telefono}`, email && `Email: ${email}`].filter(Boolean).join("\n");
   const task = await prisma.task.create({
     data: { titolo: `Richiamare ${nome}`, descrizione: `Ha chiesto un appuntamento dal sito.\nArgomento: ${tema}\n${recapiti}`, scadenza, priorita: "ALTA", giorniPreavviso: 0, anno: scadenza.getFullYear() },
     select: { id: true },
@@ -41,7 +42,7 @@ export async function riceviRichiesta({ nome, telefono, email: scritta, argoment
   recordAttempt(`richiesta:tel:${cifre}`, LIMITI.doppia.ms);
   recordAttempt(`richiesta:ip:${ip}`, LIMITI.provenienza.ms);
   recordAttempt("richiesta:tutti", LIMITI.tutti.ms);
-  await audit({ userId: null, azione: "RICHIESTA_DAL_SITO", entita: "Task", entitaId: task.id, dettagli: { nome, argomento: tema } });
+  await audit({ userId: null, azione: "RICHIESTA_DAL_SITO", entita: "Task", entitaId: task.id, dettagli: { nome, argomento: tema, ...(riferimento && { riferimento }) } });
   await notifyAdmins({ tipo: "RICHIESTA_SITO", titolo: `${nome} chiede un appuntamento`, corpo: `Argomento: ${tema}\n${recapiti}`, link: `/attivita/${task.id}`, email: true });
   return { ok: true };
 }

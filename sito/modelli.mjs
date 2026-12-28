@@ -88,6 +88,7 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 					<button type="button" aria-expanded="false" aria-controls="tendina-circolari">${icona("giu")}<span class="nascosto">Circolari per anno</span></button>
 					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a><ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
 				</li>
+				${se(sito.bandi, `<li><a href="/bandi/"${attiva(p.sezione === "bandi")}>Bandi</a></li>`)}
 				<li><a href="/contattaci/"${attiva(p.sezione === "contatti")}>Contatti</a></li>
 			</ul>
 			<a class="bottone" href="/#appuntamento">Richiedi un appuntamento</a>
@@ -132,6 +133,7 @@ function piede(sito) {
 				<li><a href="/la-societa/">Chi siamo</a></li>
 				<li><a href="/i-professionisti/">I professionisti</a></li>
 				<li><a href="/circolari/">Circolari</a></li>
+				${se(sito.bandi, `<li><a href="/bandi/">Bandi e agevolazioni</a></li>`)}
 				<li><a href="/contattaci/">Contatti</a></li>
 			</ul>
 		</nav>
@@ -219,8 +221,10 @@ function recapiti(s) {
 </dl>`;
 }
 
-/** Il modulo per l'appuntamento: arriva alla piattaforma dello studio. Senza l'indirizzo restano telefono ed email. */
-function modulo(sito) {
+const ARGOMENTI = ["Fiscale", "Lavoro", "Legale", "Intelligenza artificiale", "Bandi e agevolazioni", "Altro"]; // gli stessi di src/lib/richieste-sito.ts nella piattaforma
+/** Il modulo per l'appuntamento: arriva alla piattaforma dello studio. Senza l'indirizzo restano telefono ed email.
+ *  «argomento» è la voce già scelta, «riferimento» una riga in più per chi richiama (per esempio il bando da cui si scrive). */
+function modulo(sito, { argomento = ARGOMENTI[0], riferimento = "" } = {}) {
 	const s = sito.studio;
 	if (!s.moduloAppuntamento) {
 		return `<p>Telefonate allo <a class="rimando" href="${telefono(s)}">${e(s.telefono)}</a>, ${e(s.orari.toLowerCase())}.</p>${se(s.email, `<p>Oppure scrivete a <a class="rimando" href="mailto:${e(s.email)}">${e(s.email)}</a>.</p>`)}`;
@@ -229,7 +233,8 @@ function modulo(sito) {
 	<label for="m-nome">Nome e cognome</label>
 	<input id="m-nome" name="nome" type="text" autocomplete="name" maxlength="120" required>
 	<label for="m-tema">Argomento</label>
-	<select id="m-tema" name="argomento"><option>Fiscale</option><option>Lavoro</option><option>Legale</option><option>Intelligenza artificiale</option><option>Altro</option></select>
+	<select id="m-tema" name="argomento">${mappa(ARGOMENTI, (a) => `<option${a === argomento ? " selected" : ""}>${a}</option>`)}</select>
+	${se(riferimento, `<input type="hidden" name="riferimento" value="${e(riferimento)}">`)}
 	<label for="m-telefono">Numero di telefono</label>
 	<input id="m-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="40" required>
 	<label for="m-email">Email <span class="hint">facoltativa</span></label>
@@ -547,6 +552,140 @@ export function articolo(a, sito, p) {
 		<p class="dopo-elenco"><a class="rimando" href="/circolari/${y}/">Tutte le circolari del ${y}</a></p>
 	</div>
 </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// Bandi: le schede arrivano da contenuti/bandi.json, riscritto ogni settimana da strumenti/bandi/importa.mjs.
+// Sono testi di un altro sito: qui passano sempre da e(), mai come HTML.
+// ---------------------------------------------------------------------------
+const GRUPPI = [["scadenza", "In scadenza"], ["aperto", "Aperti"], ["apertura", "In apertura"], ["arrivo", "In arrivo"]];
+const STATO = { scadenza: "In scadenza", aperto: "Aperto", apertura: "In apertura", arrivo: "In arrivo", chiuso: "Chiuso" };
+const nomi = (chiavi, voci) => chiavi.map((k) => voci[k]).join(", ");
+const dove = (b) => (b.regione !== "Nazionale" ? b.regione : b.soloIn ? `Solo in ${b.soloIn.join(", ")}` : "Tutta Italia");
+
+/** La colonna a sinistra di un bando in elenco: il giorno che conta (chiusura o apertura), oppure lo stato in parole. */
+function quando(b) {
+	const giorno = b.stato === "apertura" ? b.apertura : b.stato === "arrivo" ? "" : b.chiusura ?? "";
+	const sopra = { scadenza: "Scade il", aperto: giorno ? "Scade il" : "Aperto", apertura: "Apre il", arrivo: "In arrivo", chiuso: "Chiuso il" }[b.stato];
+	return `<p class="bando-quando bando-quando--${b.stato}"><span>${sopra}</span>${se(giorno, giorno && `<time datetime="${giorno}"><b>${Number(giorno.slice(8))}</b>${data(giorno, "breve")}</time>`)}</p>`;
+}
+
+/** Un bando in elenco. I dati «data-…» servono ai filtri (risorse/sito.js). */
+const rigaBando = (b, sito, h = "h3") => `<li class="bando" data-regione="${e(b.regione)}"${se(b.soloIn, ` data-solo="${e((b.soloIn ?? []).join("|"))}"`)} data-tipologie="${b.tipologie.join(" ")}" data-finalita="${b.finalita.join(" ")}">
+	${quando(b)}
+	<div>
+		<p class="riga-sopra">${e(dove(b))} · ${e(b.ente)}</p>
+		<${h}><a href="${b.indirizzo}">${e(b.titolo)}</a></${h}>
+		<p>${e(b.sintesi)}</p>
+		<dl class="bando-dati">
+			<div><dt>Importo</dt><dd>${e(b.importo)}</dd></div>
+			<div><dt>Per chi</dt><dd>${e(b.beneficiari)}</dd></div>
+			<div><dt>Agevolazione</dt><dd>${e(nomi(b.tipologie, sito.bandi.tipologie))}</dd></div>
+		</dl>
+	</div>
+</li>`;
+
+const avvertenza = (sito) => `Sono sintesi: per requisiti, importi e scadenze fanno fede il testo del bando e le comunicazioni dell’ente che lo gestisce.`;
+
+/** L'elenco: i filtri a sinistra (compaiono con JavaScript), i bandi a destra divisi per stato, i chiusi in fondo. */
+export function bandi(sito) {
+	const B = sito.bandi, vivi = B.elenco.filter((b) => b.stato !== "chiuso"), chiusi = B.elenco.filter((b) => b.stato === "chiuso");
+	const regioni = [...new Set(B.elenco.map((b) => b.regione).filter((r) => r !== "Nazionale"))].sort((a, b) => a.localeCompare(b, "it"));
+	const usate = (campo, voci) => Object.entries(voci).filter(([k]) => B.elenco.some((b) => b[campo].includes(k)));
+	const scelta = (nome, etichetta, tutte, opzioni) => `<label for="bandi-${nome}">${etichetta}</label>
+			<select id="bandi-${nome}" name="${nome}"><option value="">${tutte}</option>${mappa(opzioni, ([v, t]) => `<option value="${e(v)}">${e(t)}</option>`)}</select>`;
+	return `<div id="bandi">
+${testa({
+	titolo: "Bandi e agevolazioni",
+	testo: "Contributi a fondo perduto, finanziamenti agevolati e voucher per le imprese, nazionali e regionali. Lo studio vi aiuta a capire quali fanno al caso vostro e a preparare la domanda.",
+	dentro: `<p class="testa-dati">${alPlurale(vivi.length, "bando aperto o in arrivo", "bandi aperti o in arrivo")} · elenco aggiornato al ${data(B.letto)}</p>`,
+})}
+<section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
+	<div class="fissa filtri">
+		<form class="bandi-filtri modulo" hidden>
+			<h2 class="filtro-titolo">Scegliere i bandi</h2>
+			${scelta("regione", "Dove ha sede l’impresa", "Tutta Italia", [["Nazionale", "Solo bandi nazionali"], ...regioni.map((r) => [r, r])])}
+			${scelta("tipologia", "Tipo di agevolazione", "Tutti i tipi", usate("tipologie", B.tipologie))}
+			${scelta("finalita", "A che cosa serve", "Tutte le finalità", usate("finalita", B.finalita))}
+			<button type="reset" class="rimando" hidden>Togliere i filtri</button>
+		</form>
+		<div class="lato-contatto">
+			<h2>Non sapete quale scegliere?</h2>
+			<p>Raccontateci l’investimento che avete in programma: vi diciamo quali agevolazioni si possono chiedere.</p>
+			<a class="bottone" href="/contattaci/">Scrivere allo studio</a>
+		</div>
+	</div>
+	<div>
+		<p class="esito-stato bandi-stato" role="status"></p>
+		${mappa(GRUPPI, ([k, nome]) => {
+			const suoi = vivi.filter((b) => b.stato === k);
+			return se(suoi.length, `<section class="bandi-gruppo"><h2>${nome} <span>${suoi.length}</span></h2><ul class="bandi">${mappa(suoi, (b) => rigaBando(b, sito))}</ul></section>`);
+		})}
+		${se(chiusi.length, `<details class="bandi-gruppo bandi-chiusi"><summary><h2>Chiusi <span>${chiusi.length}</span></h2></summary><ul class="bandi">${mappa(chiusi, (b) => rigaBando(b, sito))}</ul></details>`)}
+		<p class="bandi-vuoto" hidden>Nessun bando in elenco corrisponde alla scelta. Lo studio può comunque verificare se ci sono agevolazioni adatte al vostro caso: <a class="rimando" href="/contattaci/">scriveteci</a>.</p>
+		<p class="fonte bandi-fonte">Le schede sono curate da <a class="rimando" href="${e(B.fonte.pagina)}" rel="noopener">${e(B.fonte.nome)}</a> e vengono rilette ogni settimana; l’ultima lettura è del ${data(B.letto)}. ${avvertenza(sito)}</p>
+	</div>
+</div></section>
+</div>`;
+}
+
+/** La scheda di un bando. altri = qualche altro bando ancora aperto, dello stesso territorio o con la stessa finalità. */
+export function bando(b, sito, altri) {
+	const B = sito.bandi;
+	const mancano = b.chiusura ? Math.round((Date.parse(b.chiusura) - Date.parse(sito.oggi)) / 864e5) : 0;
+	const avviso = { chiuso: `Questo bando è chiuso. La scheda resta per consultazione: lo studio può dirvi se sono previste nuove edizioni o agevolazioni simili.`, arrivo: "Bando annunciato ma non ancora pubblicato: importi, requisiti e date possono cambiare.", scadenza: mancano > 1 ? `Mancano ${mancano} giorni alla chiusura.` : mancano === 1 ? "Domani è l’ultimo giorno per presentare la domanda." : "Oggi è l’ultimo giorno per presentare la domanda." }[b.stato];
+	const fatto = (nome, valore) => se(valore, `<div><dt>${nome}</dt><dd>${e(valore)}</dd></div>`);
+	return `<article>
+	<section class="testa testa--articolo">
+		<div class="largo">
+			<nav class="percorso" aria-label="Percorso"><a href="/">Home</a><a href="/bandi/">Bandi e agevolazioni</a></nav>
+			<h1>${e(b.titolo)}</h1>
+			<p class="testa-dati">${e(dove(b))} · ${e(b.ente)}</p>
+		</div>
+	</section>
+	<div class="largo articolo">
+		<div class="articolo-testo">
+			${se(avviso, `<p class="avviso-data">${e(avviso)}</p>`)}
+			<div class="sommario"><p>${e(b.sintesi)}</p></div>
+			<div class="testo">${mappa(b.sezioni, (x) => `<h2>${e(x.t)}</h2>${mappa(x.p ?? [], (t) => `<p>${e(t)}</p>`)}${se(x.l, `<ul>${mappa(x.l ?? [], (t) => `<li>${e(t)}</li>`)}</ul>`)}`)}</div>
+			<p class="fonte bandi-fonte">Scheda aggiornata al ${data(b.aggiornata)}, a cura di <a class="rimando" href="${e(B.fonte.pagina)}#${b.id}" rel="noopener">${e(B.fonte.nome)}</a>. ${avvertenza(sito).replace("Sono sintesi", "È una sintesi")}</p>
+		</div>
+		<div class="articolo-lato">
+			<dl class="bando-scheda">
+				<div><dt>Stato</dt><dd><b class="stato stato--${b.stato}">${STATO[b.stato]}</b></dd></div>
+				${fatto("Scadenza", b.scadenza)}
+				${fatto("Importo", b.importo)}
+				${fatto("Per chi", b.beneficiari)}
+				${fatto("Agevolazione", nomi(b.tipologie, B.tipologie))}
+				${fatto("A che cosa serve", nomi(b.finalita, B.finalita))}
+				${fatto("Procedura", { sportello: "A sportello: le domande si valutano in ordine di arrivo", graduatoria: "A graduatoria" }[b.procedura])}
+				${fatto("Dove", dove(b))}
+				${fatto("Ente", b.ente)}
+				${fatto("Revisore legale", b.revisore === true ? "Il bando chiede la certificazione del revisore legale" : b.revisore)}
+			</dl>
+			<div class="lato-contatto">
+				<h2>Vi interessa questo bando?</h2>
+				<p>Lo studio verifica con voi se l’impresa ha i requisiti e vi assiste nella domanda.</p>
+				<a class="bottone" href="#richiesta">Chiedere allo studio</a>
+			</div>
+		</div>
+	</div>
+</article>
+<section class="sezione sezione--tenue" id="richiesta">
+	<div class="largo due-colonne">
+		<div>
+			<h2>Parlarne con lo <em>studio</em></h2>
+			<p class="dichiarazione">Ogni bando ha requisiti, spese ammesse e tempi suoi. Prima di presentare la domanda conviene verificare che l’impresa e l’investimento rientrino davvero.</p>
+			<p>Lasciate un recapito: vi richiamiamo per capire la vostra situazione e dirvi se e come partecipare. Nella richiesta è già indicato il bando.</p>
+		</div>
+		<div class="riquadro modulo"><h2 class="titolo-medio">Richiedere un appuntamento</h2>${modulo(sito, { argomento: "Bandi e agevolazioni", riferimento: `Bando: ${b.titolo}` })}</div>
+	</div>
+</section>
+${se(altri.length, `<section class="sezione"><div class="largo">
+	<h2 class="titolo-medio">Altri bandi aperti</h2>
+	<ul class="bandi">${mappa(altri, (x) => rigaBando(x, sito))}</ul>
+	<p class="dopo-elenco"><a class="rimando" href="/bandi/">Tutti i bandi</a></p>
+</div></section>`)}`;
 }
 
 export const nonTrovata = () => `${testa({ titolo: "Pagina non trovata", testo: "L’indirizzo non esiste o è cambiato." })}

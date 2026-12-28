@@ -266,6 +266,17 @@ async function main() {
   await anonimo.waitForSelector("text=Richiesta inviata. Vi ricontatteremo");
   verifica((await prisma.task.count({ where: { titolo: "Richiamare Vera Visitatrice", descrizione: { contains: "Argomento: Intelligenza artificiale" } } })) === 1 && (await anonimo.inputValue("#m-nome")) === "", "il modulo del sito arriva in piattaforma, e spiega che cosa correggere");
   await foto(anonimo, "tel-sito-contatti");
+  // dalla scheda di un bando: l'argomento è già scelto e la richiesta dice di quale bando si parla
+  await anonimo.goto(`${SITO}/bandi/`);
+  await anonimo.locator(".bando h3 a").first().click();
+  await anonimo.waitForSelector(".bando-scheda");
+  const bando = (await anonimo.locator("h1").innerText()).replace(/\s+/g, " ").trim().slice(0, 60);
+  await anonimo.fill("#m-nome", "Bruno Bandi");
+  await anonimo.fill("#m-telefono", "06 555 0191");
+  await anonimo.click('.appuntamento input[type="submit"]');
+  await anonimo.waitForSelector("text=Richiesta inviata. Vi ricontatteremo");
+  verifica((await prisma.task.count({ where: { titolo: "Richiamare Bruno Bandi", AND: [{ descrizione: { contains: "Argomento: Bandi e agevolazioni" } }, { descrizione: { contains: `Riferimento: Bando: ${bando}` } }] } })) === 1, "dalla scheda di un bando la richiesta arriva con l'argomento e il nome del bando", bando);
+  await foto(anonimo, "tel-sito-bando");
   const richiedi = (campi: Record<string, string>) =>
     anonimo.evaluate(([url, c]) => fetch(url as string, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(c as Record<string, string>) }).then(async (r) => ({ stato: r.status, ...(await r.json()) })), [`${BASE}/api/contatto`, campi] as const) as Promise<{ stato: number; ok: boolean; messaggio: string }>;
   const dal = { nome: "Rita  Richiesta", telefono: "06 555 0100", email: "rita@sito.test", argomento: "Lavoro" };

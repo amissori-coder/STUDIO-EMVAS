@@ -1,12 +1,22 @@
 # A ogni modifica: genera le pagine, controlla i collegamenti e pubblica. Se un controllo fallisce resta in linea il sito di prima.
+# Ogni mattina il sito si rigenera da solo, perché lo stato dei bandi (aperto, in scadenza, chiuso) dipende dal giorno;
+# il martedì, prima di rigenerarsi, rilegge i bandi da Next Generation Business (strumenti/bandi/importa.mjs).
 name: Pubblica il sito
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bandi:
+        description: Rileggere adesso i bandi
+        type: boolean
+        default: false
+  schedule:
+    # l'ora di GitHub è quella di Greenwich: in Italia sono le 5:10 d'inverno e le 6:10 d'estate
+    - cron: "10 4 * * *"
 
 permissions:
-  contents: read
+  contents: write # il martedì i bandi appena letti si salvano nell'archivio
   pages: write
   id-token: write
 
@@ -27,9 +37,30 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - id: oggi
+        run: echo "giorno=$(TZ=Europe/Rome date +%u)" >> "$GITHUB_OUTPUT"
+      - run: node strumenti/bandi/prova.mjs
+      # il martedì mattina, o a mano: se la lettura non riesce il sito esce lo stesso con i bandi di prima, e la corsa finisce in rosso
+      - id: bandi
+        if: (github.event_name == 'schedule' && steps.oggi.outputs.giorno == '2') || inputs.bandi
+        continue-on-error: true
+        run: node strumenti/bandi/importa.mjs
       - run: node genera.mjs
       - run: node prova.mjs
       - run: node prova-cerca.mjs
+      # i bandi letti entrano nell'archivio solo dopo che le pagine hanno superato i controlli
+      - name: Salva i bandi letti
+        if: steps.bandi.outcome == 'success'
+        env:
+          RIASSUNTO: ${{ steps.bandi.outputs.riassunto }}
+        run: |
+          if git diff --quiet -- contenuti/bandi.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contenuti/bandi.json
+          git commit -m "${RIASSUNTO:-Bandi riletti}"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -43,3 +74,8 @@ jobs:
       - id: riprova
         if: steps.pubblica.outcome == 'failure'
         uses: actions/deploy-pages@v5
+      - name: I bandi non si sono aggiornati
+        if: steps.bandi.outcome == 'failure'
+        run: |
+          echo "::error::La lettura dei bandi non è riuscita: sul sito restano quelli dell'ultima lettura buona. Il motivo è nel passaggio «bandi» qui sopra."
+          exit 1

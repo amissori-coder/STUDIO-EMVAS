@@ -125,6 +125,20 @@ const sito = {
 };
 for (const a of articoli) for (const c of a.categorie) if (!categorie.some((x) => x.slug === c)) errori.push(`${a.slug}: categoria sconosciuta «${c}»`);
 
+// Bandi: contenuti/bandi.json lo riscrive ogni martedì strumenti/bandi/importa.mjs, leggendo il sito indicato in studio.json.
+// Lo stato di ogni bando si calcola qui dalle date, sul giorno di oggi: per questo il sito si rigenera ogni mattina.
+const GIORNI_IN_SCADENZA = 15;
+if (studio.bandi && fs.existsSync(path.join(C, "bandi.json"))) {
+	const d = json("bandi.json");
+	const giorni = (a) => Math.round((Date.parse(a) - Date.parse(oggi)) / 864e5);
+	const stato = (b) => (b.atteso ? "arrivo" : b.chiusura && b.chiusura < oggi ? "chiuso" : b.apertura && b.apertura > oggi ? "apertura" : b.chiusura && giorni(b.chiusura) <= GIORNI_IN_SCADENZA ? "scadenza" : "aperto");
+	// prima chi chiude prima; fra gli aperti senza una data, le schede più recenti; fra i chiusi, gli ultimi
+	const ordine = (b) => ({ scadenza: b.chiusura, aperto: b.chiusura ?? `9${99999999 - Number(b.aggiornata.replaceAll("-", ""))}`, apertura: b.apertura, arrivo: "", chiuso: "" })[b.stato];
+	const elenco = d.bandi.map((b) => ({ ...b, stato: stato(b), indirizzo: `/bandi/${b.id}/` }));
+	elenco.sort((a, b) => (a.stato === "chiuso" && b.stato === "chiuso" ? (a.chiusura < b.chiusura ? 1 : -1) : ordine(a) < ordine(b) ? -1 : ordine(a) > ordine(b) ? 1 : 0));
+	sito.bandi = { letto: d.letto, tipologie: d.tipologie, finalita: d.finalita, elenco, fonte: studio.bandi };
+}
+
 // ---------------------------------------------------------------------------
 // Scrittura
 // ---------------------------------------------------------------------------
@@ -174,6 +188,23 @@ pagina("/contattaci/", { titolo: "Contatti", sezione: "contatti", descrizione: `
 for (const f of fs.readdirSync(path.join(C, "pagine")).filter((x) => x.endsWith(".html") && x !== "la-societa.html")) {
 	const p = leggi(path.join(C, "pagine", f));
 	pagina(`/${f.slice(0, -5)}/`, { titolo: p.titolo }, M.testo(p));
+}
+
+// ---------------------------------------------------------------------------
+// Bandi: l'elenco e una pagina per scheda. Quelli chiusi restano raggiungibili ma non si propongono ai motori di ricerca.
+// ---------------------------------------------------------------------------
+if (sito.bandi) {
+	const B = sito.bandi, vivi = B.elenco.filter((b) => b.stato !== "chiuso");
+	pagina("/bandi/", { titolo: "Bandi e agevolazioni", sezione: "bandi", descrizione: `${vivi.length} bandi aperti o in arrivo per le imprese, nazionali e regionali: contributi a fondo perduto, finanziamenti agevolati e voucher, con importi, requisiti e scadenze.`, aggiornata: B.letto, dati: [briciole(["Bandi e agevolazioni", "/bandi/"])] }, M.bandi(sito));
+	for (const b of B.elenco) {
+		// qualche altro bando ancora aperto: prima quelli dello stesso territorio e con la stessa finalità
+		const vicino = (x) => (x.regione === b.regione ? 2 : 0) + (x.finalita.some((f) => b.finalita.includes(f)) ? 1 : 0);
+		const altri = vivi.filter((x) => x !== b && x.stato !== "arrivo" && vicino(x) > 0).map((x, i) => [vicino(x), i, x]).sort((p, q) => q[0] - p[0] || p[1] - q[1]).slice(0, 3).map((x) => x[2]);
+		pagina(b.indirizzo, {
+			titolo: b.titolo, sezione: "bandi", descrizione: accorcia(`${b.sintesi} ${b.importo}.`, 158), aggiornata: b.aggiornata, ...(b.stato === "chiuso" && { indicizza: false }),
+			dati: [briciole(["Bandi e agevolazioni", "/bandi/"], [b.titolo, b.indirizzo])],
+		}, M.bando(b, sito, altri));
+	}
 }
 
 // ---------------------------------------------------------------------------

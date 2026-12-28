@@ -46,6 +46,46 @@
 			}).then(function () { invia.disabled = false; });
 		});
 	});
+	// i bandi: la scelta per regione, tipo di agevolazione e finalità. L'indirizzo segue la scelta (?regione=Lazio&tipologia=voucher),
+	// così un collegamento copiato riapre lo stesso elenco. Senza JavaScript la pagina mostra tutti i bandi.
+	var bandi = document.getElementById('bandi'), filtri = bandi && bandi.querySelector('.bandi-filtri');
+	if (filtri) {
+		var campi = filtri.elements, righe = Array.prototype.slice.call(bandi.querySelectorAll('.bando')), togli = filtri.querySelector('[type=reset]');
+		var statoBandi = bandi.querySelector('.bandi-stato'), vuoto = bandi.querySelector('.bandi-vuoto'), chiusi = bandi.querySelector('.bandi-chiusi');
+		var mostraBandi = function (scrivi) {
+			var r = campi.regione.value, t = campi.tipologia.value, f = campi.finalita.value, scelti = r || t || f, visti = 0;
+			righe.forEach(function (li) {
+				var sua = li.getAttribute('data-regione'), solo = li.getAttribute('data-solo');
+				// chi sceglie una regione vede i bandi di quella regione e quelli nazionali che lì si possono chiedere
+				var ok = (!r || sua === r || (r !== 'Nazionale' && sua === 'Nazionale' && (!solo || solo.split('|').indexOf(r) >= 0))) &&
+					(!t || li.getAttribute('data-tipologie').split(' ').indexOf(t) >= 0) && (!f || li.getAttribute('data-finalita').split(' ').indexOf(f) >= 0);
+				li.hidden = !ok;
+				if (ok && !li.closest('.bandi-chiusi')) { visti++; }
+			});
+			Array.prototype.forEach.call(bandi.querySelectorAll('.bandi-gruppo'), function (g) {
+				var n = g.querySelectorAll('.bando:not([hidden])').length;
+				g.hidden = !n; g.querySelector('h2 span').textContent = n;
+			});
+			var conChiusi = chiusi && !chiusi.hidden;
+			statoBandi.textContent = scelti ? (visti === 1 ? '1 bando aperto o in arrivo' : visti + ' bandi aperti o in arrivo') + ' per la vostra scelta' : '';
+			vuoto.hidden = visti > 0 || conChiusi; togli.hidden = !scelti;
+			if (scrivi) {
+				var p = new URLSearchParams();
+				if (r) { p.set('regione', r); } if (t) { p.set('tipologia', t); } if (f) { p.set('finalita', f); }
+				history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+			}
+		};
+		var chiesti = new URLSearchParams(location.search);
+		['regione', 'tipologia', 'finalita'].forEach(function (k) {
+			var v = chiesti.get(k), c = campi[k];
+			if (v && Array.prototype.some.call(c.options, function (o) { return o.value === v; })) { c.value = v; }
+		});
+		filtri.hidden = false;
+		filtri.addEventListener('change', function () { mostraBandi(true); });
+		filtri.addEventListener('reset', function () { setTimeout(function () { mostraBandi(true); }); });
+		filtri.addEventListener('submit', function (e) { e.preventDefault(); });
+		mostraBandi(false);
+	}
 	// gli indirizzi di ricerca del vecchio sito
 	var vecchia = new URLSearchParams(location.search).get('s'), cerca = document.querySelector('form.cerca');
 	if (vecchia && cerca) { location.replace(cerca.action + '?q=' + encodeURIComponent(vecchia)); }

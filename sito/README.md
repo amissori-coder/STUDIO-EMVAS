@@ -53,6 +53,7 @@ Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del v
 | Lo studio (`la-societa.html`: l’indirizzo resta quello del vecchio sito), privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
 | Immagini | `risorse/img/`: i ritratti sono dello studio; archi, portico, griglia e scala sono vedute disegnate apposta, senza fotografie di altri. Si rifanno con gli script in `strumenti/immagini/` |
+| Bandi | Non si scrivono qui: `contenuti/bandi.json` lo riscrive il sito da solo ogni martedì mattina (vedi sotto, *I bandi*). L’indirizzo da cui si leggono è `bandi` in `contenuti/studio.json`; togliendo quella voce spariscono pagine e voce di menu |
 | Rimando dal sito vecchio | `strumenti/rimando/htaccess-emvas-it.txt`: le righe da mettere in cima al file `.htaccess` di www.emvas.it perché ogni vecchio indirizzo porti alla pagina giusta di www.emvas.tax. Come usarle: `docs/PUBBLICARE-IL-SITO.md` nella piattaforma, passaggio 6. |
 
 In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
@@ -60,6 +61,25 @@ appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede;
 
 **`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
 indicizzate: si aggiunge quando `www.emvas.tax` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
+
+## I bandi
+
+Le pagine `/bandi/` mostrano le schede dei bandi curate da Next Generation Business (nextgenerationbusiness.it/bandi/). Non si
+copiano a mano:
+
+- **ogni martedì mattina**, verso le 5 (le 6 con l’ora legale), GitHub esegue `strumenti/bandi/importa.mjs`: legge il file dei bandi
+  di quel sito, controlla ogni scheda campo per campo e riscrive `contenuti/bandi.json`. Il file letto non viene mai eseguito
+  (`strumenti/bandi/leggi-dati.mjs` ne legge solo i valori) e i testi entrano nelle pagine come testo semplice;
+- **ogni mattina** il sito si rigenera, perché lo stato di un bando (in apertura, aperto, in scadenza negli ultimi 15 giorni, chiuso)
+  si calcola dalle date sul giorno di oggi. I bandi chiusi restano in fondo all’elenco e non si propongono ai motori di ricerca;
+- se la lettura **non riesce** (sito irraggiungibile, file incompleto, elenco dimezzato di colpo) sul sito restano i bandi
+  dell’ultima lettura buona e la corsa su GitHub finisce in rosso, con il motivo scritto nel passaggio «bandi»: GitHub avvisa per
+  email. Per rileggere subito: *Actions → Pubblica il sito → Run workflow*, spuntando «Rileggere adesso i bandi»;
+- `contenuti/bandi.json` lo scrive quindi l’archivio `emvas-sito`: chi lavora su una copia deve prima prendere quello aggiornato
+  (`git pull`), non sovrascriverlo con uno vecchio.
+
+Dalla scheda di un bando il modulo «Richiedere un appuntamento» arriva alla piattaforma con l’argomento «Bandi e agevolazioni» e
+il nome del bando.
 
 ## Provarlo sul proprio computer
 

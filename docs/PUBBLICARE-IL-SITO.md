@@ -62,6 +62,9 @@ Workspace, **Account → Domini → Gestisci domini**, che porta al pannello giu
 - **Piattaforma → Contatti → Collegamenti**: collegare il sito con la chiave di GitHub. Da lì in poi le circolari si pubblicano dalla
   piattaforma e gli avvisi ai clienti continuano da soli.
 - **Google Search Console**: aggiungere www.emvas.tax e inviare `https://www.emvas.tax/sitemap.xml`.
+- **Bandi**: la pagina `/bandi/` si aggiorna da sola, ogni martedì mattina, dal sito Next Generation Business; ogni mattina il sito
+  si rigenera per tenere giusto lo stato dei bandi. Come funziona e che cosa fare se una lettura non riesce: `sito/README.md`,
+  *I bandi*.
 
 ## 6. Rimandare www.emvas.it a www.emvas.tax
 
@@ -81,7 +84,7 @@ RewriteRule ^(sitemap_index|sitemap|wp-sitemap)\.xml$ https://www.emvas.tax/site
 RewriteRule ^(20[0-9][0-9])(/.*)?$ https://www.emvas.tax/circolari/$1/ [R=301,L]
 RewriteRule ^(category/[^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
 RewriteRule ^servizi/(brevetti|internazionalizzazione-2|noprofit|patrimonio|startup)(/.*)?$ https://www.emvas.tax/servizi/ [R=301,L]
-RewriteCond %{REQUEST_URI} !^/(servizi|i-professionisti|category|circolari|wp-content|risorse)/
+RewriteCond %{REQUEST_URI} !^/(servizi|i-professionisti|category|circolari|bandi|wp-content|risorse)/
 RewriteRule ^([^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
 RewriteRule ^(.*)$ https://www.emvas.tax/$1 [R=301,L]
 </IfModule>

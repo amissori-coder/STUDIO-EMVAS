@@ -343,6 +343,8 @@ mano. Chi compare in più posti con la stessa email è una persona sola.
 
 Chi compila *Richiedi un appuntamento* sul sito dello studio fa nascere un'attività **Richiamare …** per oggi, con telefono, argomento ed
 eventuale email. Gli amministratori ricevono una notifica. Finisce in **Attività**: si assegna e si chiude come le altre.
+Se la richiesta parte dalla scheda di un bando, nella pagina *Bandi e agevolazioni* del sito, l'argomento è «Bandi e agevolazioni» e
+nell'attività c'è una riga in più, **Riferimento**, con il nome del bando.
 
 ### Portare qui gli iscritti raccolti finora
 
