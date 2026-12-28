@@ -321,7 +321,9 @@ titolo "6. Backup"
 
 if [ "$SISTEMA" = "Darwin" ]; then
   PIANO="$HOME/Library/LaunchAgents/$ETICHETTA_BACKUP.plist"
-  if [ -f "$PIANO" ] && launchctl list 2>/dev/null | grep -q "$ETICHETTA_BACKUP"; then
+  # si chiede a macOS dell'attività per nome. Scorrere l'elenco intero con «grep -q» non va: trovata la riga grep
+  # smette di leggere, launchctl viene interrotto e, con pipefail, il controllo risulta fallito anche se il backup è attivo
+  if [ -f "$PIANO" ] && { launchctl print "gui/$(id -u)/$ETICHETTA_BACKUP" >/dev/null 2>&1 || launchctl list "$ETICHETTA_BACKUP" >/dev/null 2>&1; }; then
     ok "Backup notturno programmato"
   elif [ -f "$PIANO" ]; then
     avviso "Backup notturno programmato ma non attivo: esegui  bash $APP_DIR/deploy/mac/prepara-mac.sh"
