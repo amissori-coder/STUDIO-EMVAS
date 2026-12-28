@@ -53,6 +53,7 @@ Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del v
 | Lo studio (`la-societa.html`: l’indirizzo resta quello del vecchio sito), privacy e termini, cookie | `contenuti/pagine/` |
 | Aspetto | `risorse/sito.css`; la struttura delle pagine in `modelli.mjs` |
 | Immagini | `risorse/img/`: i ritratti sono dello studio; archi, portico, griglia e scala sono vedute disegnate apposta, senza fotografie di altri. Si rifanno con gli script in `strumenti/immagini/` |
+| Rimando dal sito vecchio | `strumenti/rimando/htaccess-emvas-it.txt`: le righe da mettere in cima al file `.htaccess` di www.emvas.it perché ogni vecchio indirizzo porti alla pagina giusta di www.emvas.tax. Come usarle: `docs/PUBBLICARE-IL-SITO.md` nella piattaforma, passaggio 6. |
 
 In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
 appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede; lo accende la piattaforma).

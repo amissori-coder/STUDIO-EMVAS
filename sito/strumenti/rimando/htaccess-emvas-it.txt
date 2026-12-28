@@ -1,0 +1,16 @@
+# BEGIN Rimando a www.emvas.tax
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^\.well-known/ - [L]
+RewriteRule ^tag/([^/]+) https://www.emvas.tax/circolari/?q=$1 [R=301,L]
+RewriteRule ^(author|download|download-category|page)/ https://www.emvas.tax/circolari/ [R=301,L]
+RewriteRule ^feed/?$ https://www.emvas.tax/feed.xml [R=301,L]
+RewriteRule ^(sitemap_index|sitemap|wp-sitemap)\.xml$ https://www.emvas.tax/sitemap.xml [R=301,L]
+RewriteRule ^(20[0-9][0-9])(/.*)?$ https://www.emvas.tax/circolari/$1/ [R=301,L]
+RewriteRule ^(category/[^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
+RewriteRule ^servizi/(brevetti|internazionalizzazione-2|noprofit|patrimonio|startup)(/.*)?$ https://www.emvas.tax/servizi/ [R=301,L]
+RewriteCond %{REQUEST_URI} !^/(servizi|i-professionisti|category|circolari|wp-content|risorse)/
+RewriteRule ^([^/]+)/.+$ https://www.emvas.tax/$1/ [R=301,L]
+RewriteRule ^(.*)$ https://www.emvas.tax/$1 [R=301,L]
+</IfModule>
+# END Rimando a www.emvas.tax
