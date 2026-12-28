@@ -48,7 +48,9 @@ Workspace, **Account → Domini → Gestisci domini**, che porta al pannello giu
 
    **Non toccare** i record MX, TXT, SPF, DKIM e i CNAME che finiscono in `googlehosted.com`: servono alla posta e agli altri
    servizi di Google.
-3. In `contenuti/studio.json` aggiungere `"pubblicato": true`: da lì in poi Google può leggere il sito.
+3. In `contenuti/studio.json` aggiungere `"pubblicato": true`: da lì in poi Google può leggere il sito e il modulo degli
+   appuntamenti spedisce davvero. Va fatto solo quando www.emvas.tax risponde in https con il suo certificato; se il certificato
+   non arriva entro un'ora, togliere e rimettere il dominio personalizzato in *Settings → Pages*.
 4. Quando GitHub lo permette (di solito entro un'ora), spuntare **Enforce HTTPS** nella stessa pagina.
 
 **Tornare indietro**: togliere i quattro record A e il CNAME `www`, e il dominio personalizzato da *Settings → Pages*.
