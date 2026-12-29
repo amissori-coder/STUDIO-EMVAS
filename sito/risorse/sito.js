@@ -30,6 +30,34 @@
 		chiudiTendine(null);
 		if (aperta) { aperta.focus(); } else if (menu && menu.classList.contains('aperto')) { menuAperto(false); apri.focus(); }
 	});
+	// Le notizie del giorno scorrono da sole. Si fermano al passaggio del mouse, con il pulsante (la scelta vale finché si resta
+	// sul sito) e quando ci si arriva con la tastiera; per chi ha chiesto meno animazioni restano ferme.
+	(function () {
+		var s = document.querySelector('.striscia');
+		if (!s || matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+		var finestra = s.querySelector('.striscia-finestra'), nastro = s.querySelector('.striscia-nastro'), lista = nastro.querySelector('ul'), ferma = s.querySelector('.striscia-ferma');
+		function ricorda(v) { try { if (v === undefined) { return sessionStorage.getItem('striscia') === 'ferma'; } sessionStorage.setItem('striscia', v ? 'ferma' : ''); } catch (e) { /* navigazione privata */ } return false; }
+		function fermata(si) { s.classList.toggle('ferma', si); ferma.querySelector('.nascosto').textContent = si ? 'Fai scorrere le notizie' : 'Ferma le notizie'; }
+		// una seconda copia, muta per chi ascolta la pagina, chiude il giro senza salti
+		var copia = lista.cloneNode(true);
+		copia.setAttribute('aria-hidden', 'true');
+		copia.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+		nastro.appendChild(copia);
+		function parti() {
+			nastro.style.animationDuration = Math.round(lista.offsetWidth / 55) + 's'; // sempre alla stessa velocità, poche o tante notizie
+			s.classList.add('va');
+			ferma.hidden = false;
+			fermata(ricorda());
+		}
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(parti); } else { parti(); }
+		ferma.addEventListener('click', function () { var si = !s.classList.contains('ferma'); fermata(si); ricorda(si); });
+		lista.addEventListener('focusin', function (e) {
+			if (!e.target.matches(':focus-visible')) { return; }
+			s.classList.add('da-tastiera');
+			finestra.scrollLeft = e.target.parentNode.offsetLeft - lista.offsetLeft;
+		});
+		lista.addEventListener('focusout', function () { s.classList.remove('da-tastiera'); finestra.scrollLeft = 0; });
+	})();
 	// «Non sono un robot», senza servizi esterni: la piattaforma manda un calcolo (trovare il numero che, unito al sale,
 	// dà quell'impronta SHA-256), il browser lo fa in meno di un secondo e rimanda il numero. I programmi che riempiono
 	// i moduli senza un browser vero si fermano qui.

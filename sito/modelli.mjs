@@ -19,6 +19,8 @@ const ICONE = {
 	freccia: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
 	pdf: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>',
 	scarica: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
+	pausa: '<path d="M9 5v14M15 5v14"/>',
+	avanti: '<path d="M8 5l11 7-11 7z"/>',
 };
 const icona = (n) => `<svg class="icona" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${ICONE[n]}</svg>`;
 
@@ -88,7 +90,7 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 				<li class="con-tendina">
 					<a href="/circolari/"${attiva(p.sezione === "circolari")}>Circolari</a>
 					<button type="button" aria-expanded="false" aria-controls="tendina-circolari">${icona("giu")}<span class="nascosto">Circolari per anno</span></button>
-					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a><ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
+					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a>${se(sito.notizie, `<a href="/notizie/">Notizie del giorno</a>`)}<ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
 				</li>
 				${se(sito.bandi, `<li><a href="/bandi/"${attiva(p.sezione === "bandi")}>Bandi</a></li>`)}
 				<li><a href="/contattaci/"${attiva(p.sezione === "contatti")}>Contatti</a></li>
@@ -97,6 +99,7 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 		</nav>
 	</div>
 </header>
+${striscia(sito)}
 <main id="contenuto">
 ${corpo}
 </main>
@@ -105,6 +108,16 @@ ${piede(sito)}
 </html>
 `;
 }
+
+/** Le notizie dell'ultimo giorno, che scorrono sotto la testata. Il movimento lo aggiunge risorse/sito.js: senza script, o per chi ha
+ *  chiesto meno animazioni, la striscia resta ferma e si scorre con il dito. */
+const striscia = (sito) => se(sito.notizie?.striscia, sito.notizie?.striscia && `<section class="striscia" aria-label="Notizie del giorno">
+	<div class="largo">
+		<a class="striscia-giorno" href="/notizie/"><b>Notizie</b> <time datetime="${sito.notizie.striscia.giorno}">${data(sito.notizie.striscia.giorno).replace(/ \d{4}$/, "")}</time></a>
+		<div class="striscia-finestra"><div class="striscia-nastro"><ul>${mappa(sito.notizie.striscia.sue, (n) => `<li><a href="${n.indirizzo}"><span>${e(n.materia)}</span> ${e(n.titolo)}</a></li>`)}</ul></div></div>
+		<button class="striscia-ferma" type="button" hidden>${icona("pausa")}${icona("avanti")}<span class="nascosto">Ferma le notizie</span></button>
+	</div>
+</section>`);
 
 function piede(sito) {
 	const s = sito.studio;
@@ -135,6 +148,7 @@ function piede(sito) {
 				<li><a href="/la-societa/">Chi siamo</a></li>
 				<li><a href="/i-professionisti/">I professionisti</a></li>
 				<li><a href="/circolari/">Circolari</a></li>
+				${se(sito.notizie, `<li><a href="/notizie/">Notizie del giorno</a></li>`)}
 				${se(sito.bandi, `<li><a href="/bandi/">Bandi e agevolazioni</a></li>`)}
 				<li><a href="/contattaci/">Contatti</a></li>
 			</ul>
@@ -557,6 +571,58 @@ export function articolo(a, sito, p) {
 		<p class="dopo-elenco"><a class="rimando" href="/circolari/${y}/">Tutte le circolari del ${y}</a></p>
 	</div>
 </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// Notizie del giorno
+// ---------------------------------------------------------------------------
+const GIORNI_IN_PAGINA = 5;
+/** Gli ultimi giorni, oppure un mese intero. */
+export function notizie(sito, mese) {
+	const N = sito.notizie, giorni = mese ? mese.giorni : N.giorni.slice(0, GIORNI_IN_PAGINA);
+	return `${testa({
+		percorso: mese ? [["Notizie del giorno", "/notizie/"]] : [], titolo: mese ? `Notizie, ${data(`${mese.mese}-01`, "mese")}` : "Notizie del giorno",
+		testo: "Le novità su fisco, lavoro e impresa spiegate in breve dallo studio. Per gli approfondimenti ci sono le circolari.",
+	})}
+<section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
+	<div class="fissa filtri">
+		<h2 class="filtro-titolo">Per mese</h2>
+		<nav class="anni" aria-label="Notizie per mese"><ul>${mappa(N.mesi, (m) => `<li><a href="${m.indirizzo}"${attiva(m === mese, "page")}><b>${data(`${m.mese}-01`, "breve")}</b> <span>${m.quante}</span></a></li>`)}</ul></nav>
+		<a class="rimando" href="/circolari/">Le circolari dello studio</a>
+	</div>
+	<div>${mappa(giorni, ({ giorno, sue }) => `<section class="mese giorno"><h2>${data(giorno)}</h2>
+		<ul class="righe">${mappa(sue, (n) => `<li class="riga riga--notizia"><div><p class="riga-sopra">${e(n.materia)}</p><h3><a href="${n.indirizzo}">${e(n.titolo)}</a></h3><p>${e(n.riassunto)}</p></div></li>`)}</ul></section>`)}
+	</div>
+</div></section>`;
+}
+
+/** Una notizia; altre = quelle dello stesso giorno. */
+export function notizia(n, sito, altre) {
+	const mesi = (Date.parse(sito.oggi) - Date.parse(n.data)) / (30 * 864e5), fonte = sito.studio.notizie?.fonte, m = n.data.slice(0, 7);
+	return `<article>
+	<section class="testa testa--articolo">
+		<div class="largo">
+			<nav class="percorso" aria-label="Percorso"><a href="/">Home</a><a href="/notizie/">Notizie del giorno</a><a href="/notizie/${m}/">${data(n.data, "mese")}</a></nav>
+			<h1>${e(n.titolo)}</h1>
+			<p class="testa-dati"><time datetime="${n.data}">${data(n.data)}</time> · ${e(n.materia)}</p>
+		</div>
+	</section>
+	<div class="largo articolo">
+		<div class="articolo-testo">
+			${se(mesi > 3, `<p class="avviso-data">Questa notizia è del ${data(n.data)}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
+			<div class="sommario">${n.sommario}</div>
+			<div class="testo">${n.corpo}</div>
+			<p class="fonte notizia-fonte">Sintesi a cura dello studio${se(fonte, `, dalle notizie di ${e(fonte)} del ${data(n.data)}`)}. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
+		</div>
+		<div class="articolo-lato">${invito.replace("Parlarne con lo studio", "Vi riguarda?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione per capire che cosa cambia per voi.</p>")}</div>
+	</div>
+</article>
+${se(altre.length, `<section class="sezione sezione--tenue">
+	<div class="largo">
+		<h2 class="titolo-medio">Le altre notizie del ${data(n.data)}</h2>
+		<ul class="altre altre--notizie">${mappa(altre, (x) => `<li><a href="${x.indirizzo}"><span class="riga-sopra">${e(x.materia)}</span><h3>${e(x.titolo)}</h3></a></li>`)}</ul>
+	</div>
+</section>`)}`;
 }
 
 // ---------------------------------------------------------------------------

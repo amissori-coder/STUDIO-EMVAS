@@ -33,7 +33,8 @@ pdf: /documenti/2027/3_titolo_breve.pdf | Circolare n. 3
 ```
 
 L'indirizzo è la parte del nome dopo la data (`/titolo-breve/`). Facoltativi: `numero`, `modificato` e `riassunto` (altrimenti
-si usa il sommario). La categoria non si vede sul sito: `circolari-di-studio` dice alla piattaforma che è una circolare da
+si usa il sommario). Con `avviso: no` la circolare sta sul sito come le altre ma non entra in `circolari.json`: la piattaforma non la
+vede, quindi non scrive ai clienti e non la mostra nella loro area. Togliendo la riga torna una circolare normale. La categoria non si vede sul sito: `circolari-di-studio` dice alla piattaforma che è una circolare da
 segnalare ai clienti, `approfondimenti` che è un articolo. Il titolo dice l'argomento, senza «Circolare n. 3»: il numero e la data
 compaiono da soli. Non ci sono etichette: le circolari si trovano per anno o con la ricerca.
 
@@ -41,6 +42,25 @@ Una figura (un modello compilato, uno schema) si mette in `risorse/figure/` e si
 per chi non può vederla e per i motori di ricerca:
 `<figure><img src="/risorse/figure/nome.webp" alt="Che cosa mostra" width="1030" height="650" loading="lazy"></figure>`.
 Un'immagine in cima al testo senza descrizione (`alt=""`) è una copertina del vecchio sito e non si mostra.
+
+Il PDF che arriva da Eutekne si prepara con `python3 strumenti/circolari/pdf.py originale.pdf arrivo.pdf`: toglie i riferimenti alla
+casa editrice (anche dai collegamenti e dalle proprietà del file) e rifà la copertina con il logo dello studio, controllando che il
+testo resti uguale. `strumenti/circolari/testo.py` ne ricava la trascrizione (`bozza`) e la confronta parola per parola con
+l'articolo (`confronta`). Servono Python 3 con `pypdf`, `pdfplumber` e `Pillow`.
+
+## Le notizie del giorno
+
+La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie dell'ultimo giorno; le precedenti restano in
+`/notizie/`, divise per mese. Ogni notizia è un file in `contenuti/notizie/2026/2026-12-28-titolo-breve.html`, con `titolo`, `data`,
+`materia` (Fisco, Lavoro o Impresa) e `ordine` nella striscia, poi sommario e testo come nelle circolari.
+
+- Le scrive ogni mattina Claude dal giornale Eutekne.info: come, con quali regole e quali controlli è in
+  `strumenti/notizie/ISTRUZIONI.md`. Sono sintesi originali: il giornale non si copia e non entra nell'archivio.
+- Non sono circolari: non compaiono in `circolari.json`, nel feed e nella ricerca, quindi non fanno partire avvisi ai clienti.
+- Se per più di sette giorni non ne arrivano di nuove la striscia sparisce da sola, e torna con la prossima.
+- La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
+- La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
+  animazioni resta ferma e si scorre con il dito.
 
 ## Cambiare un testo o un dato
 
@@ -61,6 +81,25 @@ appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede;
 
 **`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
 indicizzate: si aggiunge quando `www.emvas.tax` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
+
+## L'anteprima dei collegamenti condivisi
+
+Quando si incolla un collegamento in WhatsApp, LinkedIn o in un'email, l'anteprima prende il titolo da `og:title`. Per le pagine
+che si condividono più spesso `genera.mjs` passa a `pagina()` la voce `condivisa`, diversa dal titolo della pagina:
+
+- **notizie del giorno**: `/notizie/` diventa «Notizie del 29 dicembre 2026», con i titoli del giorno nella riga sotto; ogni
+  notizia porta la stessa data davanti al suo titolo;
+- **circolari** (le pubblicazioni con `numero`): «Circolare n. 55/2026 – titolo», con la data all'inizio della riga sotto;
+- **altre pubblicazioni**: la data davanti al titolo.
+
+Il titolo della pagina, quello che vede Google e l'immagine dell'anteprima (`risorse/img/condivisione.jpg`) non cambiano.
+
+## Chi scrive in questo archivio
+
+All'archivio `emvas-sito` lavorano in più: il giro del mattino (notizie e circolari), i bandi del martedì, la piattaforma dello
+studio. Chi tiene una copia di lavoro altrove, come la cartella `sito/` di STUDIO-EMVAS, prima di toccare qualcosa la allinea a
+questo archivio, e pubblica solo i file che ha cambiato: **mai copiare la cartella intera sopra l'archivio**, perché riporterebbe
+indietro il lavoro degli altri.
 
 ## I bandi
 

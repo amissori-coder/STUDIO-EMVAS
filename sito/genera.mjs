@@ -67,6 +67,10 @@ function pdfDi(riga) {
 	return { percorso, indirizzo: encodeURI(percorso), nome: nome ?? "Documento", peso: byte ? (byte > 1e6 ? `${(byte / 1048576).toLocaleString("it-IT", { maximumFractionDigits: 1 })}\u00a0MB` : `${Math.max(1, Math.round(byte / 1024))}\u00a0KB`) : "" };
 }
 
+/** Le tabelle larghe scorrono da sole, con il dito o con la tastiera, senza spostare la pagina. */
+const conTabelle = (corpo) => corpo.replace(/(<div class="tabella"[^>]*>\s*)?(<table\b[\s\S]*?<\/table>)/g, (_, fuori, tabella) => `<div class="tabella${argomenti(tabella) ? " tabella--argomenti" : ""}">${tabella}${fuori ? "" : "</div>"}`)
+	.replace(/<div class="(tabella[^"]*)">/g, '<div class="$1" role="region" aria-label="Tabella" tabindex="0">');
+
 function articoloDa(file) {
 	const d = leggi(file);
 	const nome = path.basename(file, ".html").replace(/^\d{4}-\d{2}-\d{2}-/, "");
@@ -77,9 +81,7 @@ function articoloDa(file) {
 	// in alcune circolari il testo comincia ripetendo il titolo
 	const primo = corpo.match(/^\s*<h2>([\s\S]*?)<\/h2>\s*/);
 	if (primo && slug(primo[1]) === slug(d.titolo ?? "")) corpo = corpo.slice(primo[0].length);
-	// le tabelle larghe scorrono da sole, con il dito o con la tastiera, senza spostare la pagina
-	corpo = corpo.replace(/(<div class="tabella"[^>]*>\s*)?(<table\b[\s\S]*?<\/table>)/g, (_, fuori, tabella) => `<div class="tabella${argomenti(tabella) ? " tabella--argomenti" : ""}">${tabella}${fuori ? "" : "</div>"}`)
-		.replace(/<div class="(tabella[^"]*)">/g, '<div class="$1" role="region" aria-label="Tabella" tabindex="0">');
+	corpo = conTabelle(corpo);
 	// ogni titolo ha un indirizzo, così l'indice lo raggiunge
 	let n = 0;
 	const indice = [];
@@ -90,11 +92,13 @@ function articoloDa(file) {
 		return `<h${livello} id="${id}">${dentro}</h${livello}>`;
 	});
 	for (const k of ["titolo", "data", "categorie"]) if (!d[k]) errori.push(`${path.relative(QUI, file)}: manca «${k}»`);
+	if (d.avviso && !["si", "no"].includes(d.avviso)) errori.push(`${path.relative(QUI, file)}: «avviso» può essere solo «si» o «no»`);
 	// «id» è il numero con cui la piattaforma riconosce l'articolo
 	return {
 		slug: nome, indirizzo: `/${nome}/`, titolo: d.titolo, data: d.data, modificato: d.modificato ?? d.data, numero: Number(d.numero) || 0,
 		categorie: (d.categorie ?? "").split(",").map((x) => x.trim()).filter(Boolean), pdf: d.pdf.map(pdfDi), riassunto: accorcia(d.riassunto || semplice(sommario || corpo), 230),
 		id: Number(d.id) || createHash("sha256").update(nome).digest().readUInt32BE() >>> 2, sommario, corpo, indice,
+		avviso: d.avviso !== "no", // «avviso: no»: sul sito sì, ma la piattaforma non la riceve e non scrive ai clienti
 	};
 }
 
@@ -137,6 +141,29 @@ if (studio.bandi && fs.existsSync(path.join(C, "bandi.json"))) {
 	const elenco = d.bandi.map((b) => ({ ...b, stato: stato(b), indirizzo: `/bandi/${b.id}/` }));
 	elenco.sort((a, b) => (a.stato === "chiuso" && b.stato === "chiuso" ? (a.chiusura < b.chiusura ? 1 : -1) : ordine(a) < ordine(b) ? -1 : ordine(a) > ordine(b) ? 1 : 0));
 	sito.bandi = { letto: d.letto, tipologie: d.tipologie, finalita: d.finalita, elenco, fonte: studio.bandi };
+}
+
+// Notizie del giorno (contenuti/notizie): brevi, scritte dallo studio ogni mattina. Non sono circolari: non entrano nell'archivio,
+// nella ricerca, nel feed e in circolari.json, da cui la piattaforma avvisa i clienti. Scorrono in cima a tutte le pagine quelle
+// dell'ultimo giorno; se per una settimana non ne arrivano altre la striscia sparisce, perché non sarebbero più «del giorno».
+const GIORNI_IN_STRISCIA = 7;
+const MATERIE = ["Fisco", "Lavoro", "Impresa"];
+function notiziaDa(file) {
+	const d = leggi(file), nome = path.basename(file, ".html"), dove = path.relative(QUI, file);
+	const [sommario, corpo] = stacca(d.corpo, "sommario");
+	for (const k of ["titolo", "data", "materia"]) if (!d[k]) errori.push(`${dove}: manca «${k}»`);
+	if (!sommario) errori.push(`${dove}: manca il sommario`);
+	if (d.materia && !MATERIE.includes(d.materia)) errori.push(`${dove}: materia sconosciuta «${d.materia}» (${MATERIE.join(", ")})`);
+	if (!nome.startsWith(`${d.data}-`)) errori.push(`${dove}: il nome del file deve cominciare con la data`);
+	return { slug: nome, indirizzo: `/notizie/${nome}/`, titolo: d.titolo ?? "", data: d.data ?? "", materia: d.materia ?? "", ordine: Number(d.ordine) || 99, sommario, corpo: conTabelle(corpo), riassunto: accorcia(semplice(sommario), 230) };
+}
+if (fs.existsSync(path.join(C, "notizie"))) {
+	const elenco = fs.readdirSync(path.join(C, "notizie"), { recursive: true }).filter((f) => String(f).endsWith(".html")).map((f) => notiziaDa(path.join(C, "notizie", String(f)))).filter((n) => n.data <= oggi)
+		.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.ordine - b.ordine || (a.slug < b.slug ? -1 : 1)));
+	const perGiorno = Object.entries(Object.groupBy(elenco, (n) => n.data)).map(([giorno, sue]) => ({ giorno, sue }));
+	const mesi = Object.entries(Object.groupBy(perGiorno, (g) => g.giorno.slice(0, 7))).map(([mese, giorni]) => ({ mese, giorni, quante: giorni.reduce((s, g) => s + g.sue.length, 0), indirizzo: `/notizie/${mese}/` }));
+	const ultimo = perGiorno[0];
+	if (ultimo) sito.notizie = { elenco, giorni: perGiorno, mesi, striscia: (Date.parse(oggi) - Date.parse(ultimo.giorno)) / 864e5 <= GIORNI_IN_STRISCIA ? ultimo : null };
 }
 
 // ---------------------------------------------------------------------------
@@ -204,6 +231,25 @@ if (sito.bandi) {
 			titolo: b.titolo, sezione: "bandi", descrizione: accorcia(`${b.sintesi} ${b.importo}.`, 158), aggiornata: b.aggiornata, ...(b.stato === "chiuso" && { indicizza: false }),
 			dati: [briciole(["Bandi e agevolazioni", "/bandi/"], [b.titolo, b.indirizzo])],
 		}, M.bando(b, sito, altri));
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Notizie: gli ultimi giorni, un elenco per ogni mese, una pagina per notizia
+// ---------------------------------------------------------------------------
+if (sito.notizie) {
+	const N = sito.notizie;
+	// chi condivide il collegamento vede di quale giorno sono le notizie: la pagina mostra la data dell'ultimo giorno e i suoi titoli
+	pagina("/notizie/", { titolo: "Notizie del giorno", sezione: "notizie", descrizione: "Le novità di ogni giorno su fisco, lavoro e impresa, spiegate in breve dallo studio.", aggiornata: N.giorni[0].giorno, condivisa: { titolo: `Notizie del ${M.data(N.giorni[0].giorno)}`, descrizione: accorcia(N.giorni[0].sue.map((n) => n.titolo).join(" · "), 200) }, dati: [briciole(["Notizie del giorno", "/notizie/"])] }, M.notizie(sito));
+	for (const m of N.mesi) pagina(m.indirizzo, { titolo: `Notizie, ${M.data(`${m.mese}-01`, "mese")}`, sezione: "notizie", descrizione: `Le notizie su fisco, lavoro e impresa pubblicate dallo studio a ${M.data(`${m.mese}-01`, "mese")}, giorno per giorno.`, aggiornata: m.giorni[0].giorno }, M.notizie(sito, m));
+	for (const { sue } of N.giorni) for (const n of sue) {
+		pagina(n.indirizzo, {
+			titolo: n.titolo, sezione: "notizie", tipo: "article", descrizione: accorcia(n.riassunto, 158), aggiornata: n.data, condivisa: { titolo: `Notizie del ${M.data(n.data)} – ${n.titolo}` },
+			dati: [{
+				"@context": "https://schema.org", "@type": "Article", headline: accorcia(n.titolo, 110), description: n.riassunto, datePublished: n.data, dateModified: n.data, inLanguage: "it", mainEntityOfPage: U + n.indirizzo,
+				author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
+			}, briciole(["Notizie del giorno", "/notizie/"], [n.titolo, n.indirizzo])],
+		}, M.notizia(n, sito, sue.filter((x) => x !== n)));
 	}
 }
 
@@ -288,7 +334,7 @@ function istante(d) {
 }
 scrivi("feed.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Emvas, circolari</title><link>${U}/circolari/</link><description>${x(studio.descrizione)}</description><language>it</language>\n${articoli.slice(0, 30).map((a) => `<item><title>${x(a.titolo)}</title><link>${U}${a.indirizzo}</link><guid>${U}${a.indirizzo}</guid><pubDate>${istante(a.data).toUTCString()}</pubDate><description>${x(a.riassunto)}</description></item>`).join("\n")}\n</channel></rss>\n`);
 // le ultime circolari per la piattaforma dello studio, che da qui sa che cosa c'è di nuovo e avvisa i clienti
-scrivi("circolari.json", JSON.stringify(articoli.filter((a) => a.categorie.includes("circolari-di-studio")).slice(0, 100).map((a) => ({
+scrivi("circolari.json", JSON.stringify(articoli.filter((a) => a.avviso && a.categorie.includes("circolari-di-studio")).slice(0, 100).map((a) => ({
 	id: a.id, titolo: a.titolo, data: istante(a.data).toISOString(), numero: a.numero || null, testo: semplice(a.sommario || a.corpo.match(/<p>[\s\S]*?<\/p>/)?.[0] || a.corpo).slice(0, 600), indirizzo: U + a.indirizzo, pdf: a.pdf[0] ? U + a.pdf[0].indirizzo : null,
 }))));
 scrivi("404.html", relativi(M.cornice(sito, { percorso: "/404.html", titolo: "Pagina non trovata", indicizza: false }, M.nonTrovata()), "/", true));
@@ -311,4 +357,4 @@ if (errori.length) {
 	console.error(`Contenuti da correggere:\n  ${errori.join("\n  ")}`);
 	process.exit(1);
 }
-console.log(`${articoli.length} articoli, ${daMappa.length} pagine in ${path.relative(process.cwd(), USCITA) || "."}${sito.pubblicato ? "" : " (non indicizzato dai motori di ricerca)"}`);
+console.log(`${articoli.length} articoli, ${sito.notizie?.elenco.length ?? 0} notizie, ${daMappa.length} pagine in ${path.relative(process.cwd(), USCITA) || "."}${sito.pubblicato ? "" : " (non indicizzato dai motori di ricerca)"}`);

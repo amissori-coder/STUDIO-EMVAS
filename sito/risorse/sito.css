@@ -95,6 +95,34 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 .tendina--anni ul{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px;padding:8px 8px 0;border-top:1px solid var(--linea-tenue)}
 .tendina--anni ul a{padding:9px 12px;font:500 .92rem var(--titoli)}
 .apri-menu{display:none}
+/* le notizie del giorno, sotto la testata: scorrono (classe «va», messa da sito.js) e si fermano al passaggio del mouse */
+.striscia{background:var(--tenue);border-bottom:1px solid var(--linea-tenue);font-size:.92rem;line-height:1.4}
+.striscia .largo{display:flex;align-items:stretch;min-height:46px}
+.striscia-giorno{flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;background:var(--blu);color:#fff;font:500 .86rem/1.3 var(--titoli);transition:background-color .2s}
+.striscia-giorno:hover{background:var(--blu-scuro)}
+.striscia-giorno:focus-visible{outline-color:#fff;outline-offset:-5px}
+.striscia-finestra{container-type:inline-size;flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none}
+.striscia-finestra::-webkit-scrollbar{display:none}
+.striscia-nastro{flex:none;display:flex;width:max-content}
+.striscia ul{flex:none;display:flex;min-width:100cqw}
+.striscia li{flex:none;display:flex}
+.striscia li a{display:flex;align-items:center;gap:10px;padding:0 26px;color:var(--inchiostro);white-space:nowrap}
+.striscia li+li a,.striscia ul+ul li:first-child a{border-left:1px solid var(--linea);margin-block:13px;padding-block:0}
+.striscia li:first-child a{margin-block:13px}
+.striscia li a:hover{color:var(--blu);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.striscia li a:focus-visible{outline-offset:4px}
+.striscia li span{color:var(--blu);font:600 .74rem/1 var(--titoli);letter-spacing:.08em;text-transform:uppercase}
+.striscia-ferma{flex:none;display:grid;place-items:center;width:46px;padding:0;border:0;background:none;color:var(--muto)}
+.striscia-ferma:hover{color:var(--blu)}
+.striscia-ferma .icona{width:18px}
+.striscia-ferma .icona+.icona,.striscia.ferma .striscia-ferma .icona{display:none}
+.striscia.ferma .striscia-ferma .icona+.icona{display:block}
+.striscia.va .striscia-finestra{overflow:hidden}
+.striscia.va .striscia-nastro{animation:scorri 60s linear infinite}
+.striscia.va:hover .striscia-nastro,.striscia.ferma .striscia-nastro{animation-play-state:paused}
+.striscia.da-tastiera .striscia-finestra{overflow-x:auto}
+.striscia.da-tastiera .striscia-nastro{animation:none}
+@keyframes scorri{to{transform:translateX(-50%)}}
 
 /* 5 */
 .apertura{position:relative;background:var(--notte) var(--sfumato);color:#d5dfe9;isolation:isolate;overflow:hidden}
@@ -317,6 +345,11 @@ sup{font-size:.7em;line-height:0}
 .altre h3{margin-top:8px;font-size:1.03rem;line-height:1.4;letter-spacing:-.01em}
 .altre a:hover h3{color:var(--blu)}
 .altre--due{grid-template-columns:1fr 1fr}
+.altre--notizie{grid-template-columns:repeat(3,1fr)}
+.altre--notizie h3{margin-top:0}
+.giorno h2{text-transform:none}
+.riga--notizia{grid-template-columns:minmax(0,1fr)}
+.notizia-fonte{margin-top:36px;padding-top:22px;border-top:1px solid var(--linea)}
 .altre+.titolo-medio{margin-top:56px}
 
 /* 9 */
@@ -618,7 +651,11 @@ sup{font-size:.7em;line-height:0}
 	.registro li{grid-template-columns:auto auto minmax(0,1fr)}
 	.registro h3{grid-column:1/-1;grid-row:2}
 	.registro li>a{justify-self:end}
-	.griglia-servizi,.punti,.altre,.altre--due,.piede-colonne,.regole,.tempi,.estesa-fine .indice ul{grid-template-columns:minmax(0,1fr)}
+	.striscia .largo{padding-inline:0}
+	.striscia-giorno{flex-direction:column;justify-content:center;align-items:flex-start;gap:0;padding:0 12px 0 var(--margine);font-size:.76rem}
+	.striscia li a{padding-inline:18px}
+	.riga--notizia>div{grid-area:auto}
+	.griglia-servizi,.punti,.altre,.altre--due,.altre--notizie,.piede-colonne,.regole,.tempi,.estesa-fine .indice ul{grid-template-columns:minmax(0,1fr)}
 	.griglia-servizi h2,.griglia-servizi h3{margin-top:18px}
 	.voci li,.date-ai div,.profili li{grid-template-columns:minmax(0,1fr)}
 	.profili img{max-width:240px}
@@ -636,7 +673,7 @@ sup{font-size:.7em;line-height:0}
 
 /* 14 */
 @media print{
-	.barra,.testata,.piede,.articolo-lato:not(:has(.bando-scheda)),.lato-contatto,.percorso,.avviso-data,.sezione--tenue,.salta,.torna,.cerca,.esempi,.aiuto,.bandi-filtri{display:none!important}
+	.barra,.striscia,.testata,.piede,.articolo-lato:not(:has(.bando-scheda)),.lato-contatto,.percorso,.avviso-data,.sezione--tenue,.salta,.torna,.cerca,.esempi,.aiuto,.bandi-filtri{display:none!important}
 	.testa{background:none;color:#000}.testa::before{display:none}.testa h1,.testa-dati{color:#000}
 	.articolo{display:block;padding:0}.articolo-testo{max-width:none}
 	body{font-size:11pt}
