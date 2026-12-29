@@ -419,14 +419,17 @@ function istante(d) {
 	return new Date(`${giorno}T${ora}:00${scarto || "Z"}`);
 }
 scrivi("feed.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Emvas, circolari</title><link>${U}/circolari/</link><description>${x(studio.descrizione)}</description><language>it</language>\n${articoli.slice(0, 30).map((a) => `<item><title>${x(a.titolo)}</title><link>${U}${a.indirizzo}</link><guid>${U}${a.indirizzo}</guid><pubDate>${istante(a.data).toUTCString()}</pubDate><description>${x(a.riassunto)}</description></item>`).join("\n")}\n</channel></rss>\n`);
-// il podcast per le app (Apple Podcast, Spotify e le altre leggono questo file): ogni puntata con il suo audio
+// il podcast per le app (Apple Podcast, Spotify e le altre leggono questo file): ogni puntata con il suo audio.
+// «podcast.email» in studio.json è l'indirizzo del titolare del podcast: Spotify ci manda il codice con cui si dimostra che
+// il podcast è proprio; chiunque legga il file lo vede, e tolta la voce sparisce
 if (sito.podcast) {
 	const durata = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
 	scrivi("podcast.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
 <title>Podcast Emvas</title><link>${U}/podcast/</link><atom:link href="${U}/podcast.xml" rel="self" type="application/rss+xml"/>
 <description>Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare. A cura di ${x(studio.nome)}, ${x(studio.qualifica.toLowerCase())}.</description>
-<language>it</language><copyright>${x(studio.nome)}</copyright><itunes:author>Emvas</itunes:author><itunes:type>episodic</itunes:type><itunes:explicit>false</itunes:explicit>
+<language>it</language><copyright>${x(studio.nome)}</copyright><itunes:author>Emvas</itunes:author><itunes:type>episodic</itunes:type><itunes:explicit>false</itunes:explicit>${/^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(studio.podcast?.email ?? "") ? `
+<itunes:owner><itunes:name>Emvas</itunes:name><itunes:email>${x(studio.podcast.email)}</itunes:email></itunes:owner>` : ""}
 <itunes:category text="Business"/><itunes:category text="News"><itunes:category text="Business News"/></itunes:category>
 <itunes:image href="${U}/risorse/img/podcast.jpg"/><image><url>${U}/risorse/img/podcast.jpg</url><title>Podcast Emvas</title><link>${U}/podcast/</link></image>
 ${sito.podcast.puntate.slice(0, 300).map((p) => `<item><title>${x(p.titolo)}</title><link>${x(U + p.indirizzo)}</link><guid isPermaLink="false">emvas-podcast-${p.slug}-${p.data.slice(0, 4)}</guid><pubDate>${istante(p.data).toUTCString()}</pubDate><description>${x(p.descrizione)}</description><enclosure url="${x(U + p.audio)}" length="${p.peso}" type="audio/mpeg"/><itunes:duration>${durata(p.durata)}</itunes:duration><itunes:explicit>false</itunes:explicit></item>`).join("\n")}
