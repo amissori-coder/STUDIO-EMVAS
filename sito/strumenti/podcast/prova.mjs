@@ -32,6 +32,9 @@ else if (schede.length) {
 	// l'indirizzo del titolare, se studio.json ne indica uno: è quello a cui Spotify manda il codice di verifica
 	const email = (() => { try { return JSON.parse(leggi(radice, "contenuti/studio.json")).podcast?.email ?? ""; } catch { return ""; } })();
 	if (email && !perApp.includes(`<itunes:owner><itunes:name>Emvas</itunes:name><itunes:email>${email}</itunes:email></itunes:owner>`)) errori.push(`podcast.xml non porta l'indirizzo del titolare scritto in studio.json (${email})`);
+	// dove il podcast è iscritto: se studio.json indica Spotify o Apple Podcast, la pagina porta lì
+	const iscritto = (() => { try { const p = JSON.parse(leggi(radice, "contenuti/studio.json")).podcast ?? {}; return [p.spotify, p.apple].filter(Boolean); } catch { return []; } })();
+	for (const u of iscritto) if (!elenco.includes(`href="${u}"`)) errori.push(`la pagina /podcast/ non porta a ${u}, che studio.json indica`);
 	if (!email && perApp.includes("<itunes:owner>")) errori.push("podcast.xml porta un indirizzo email che studio.json non indica");
 	if (!lato || lato[0] !== lato[1] || lato[0] < 1400) errori.push(`la copertina risorse/img/podcast.jpg deve essere quadrata, di almeno 1400 punti${lato ? ` (è ${lato[0]}×${lato[1]})` : ""}`);
 

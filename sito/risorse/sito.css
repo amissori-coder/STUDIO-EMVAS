@@ -398,6 +398,9 @@ sup{font-size:.7em;line-height:0}
 .riga--puntata .lettore-via{width:46px;height:46px}
 .riga--puntata .lettore-via:hover{background:var(--blu-scuro)!important}
 .riga--puntata .lettore-sotto a{color:var(--blu);text-decoration:underline;text-underline-offset:3px}
+.piattaforme{display:grid;gap:8px;margin:0 0 30px}
+.piattaforme .bottone{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border:1px solid var(--blu)}
+.piattaforme .icona{width:18px;height:18px;flex:none}
 .abbonati-testo{margin:0 0 14px;font-size:.93rem;line-height:1.6}
 .abbonati{display:flex;gap:8px;margin:0 0 6px}
 .abbonati input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--linea);background:#fff;color:var(--inchiostro);font:400 .84rem var(--corpo)}

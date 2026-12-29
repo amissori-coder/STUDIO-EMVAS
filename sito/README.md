@@ -116,7 +116,9 @@ che leggono le app di podcast; la copertina è `risorse/img/podcast.jpg` (si rif
 - Il podcast non entra in `circolari.json` né nel feed delle circolari: non fa partire avvisi ai clienti.
 - **Apple Podcast e Spotify.** Per comparire nelle loro ricerche il podcast si iscrive una volta, con l'indirizzo di
   `podcast.xml`. Spotify manda un codice all'indirizzo scritto nel file: è `podcast.email` in `contenuti/studio.json`, che
-  chiunque legga il file vede. Dopo la verifica si può lasciare vuoto (`"email": ""`) e dal file sparisce.
+  chiunque legga il file vede. Dopo la verifica si può lasciare vuoto (`"email": ""`) e dal file sparisce. Gli indirizzi
+  del podcast sulle due piattaforme vanno in `podcast.spotify` e `podcast.apple`: la pagina `/podcast/` mostra un pulsante
+  per ognuno («Ascolta su Spotify»).
 - **Lo spazio.** Il sito pubblicato non può superare 1 GB e ogni puntata ne occupa circa 6 MB, anche nella storia dell'archivio.
   Per qualche mese non è un problema; `strumenti/podcast/prova.mjs` avvisa quando gli audio superano 450 MB. A quel punto si
   spostano su uno spazio a parte, oppure si tolgono i più vecchi.

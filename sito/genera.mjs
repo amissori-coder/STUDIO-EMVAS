@@ -340,6 +340,7 @@ if (sito.podcast) {
 		condivisa: { titolo: `Podcast Emvas – ${prima.titolo}`, immagine: immagine("podcast", { sopra: "Podcast", titolo: prima.titolo, sotto: `Da ascoltare · ${DOMINIO}` }) },
 		dati: [{
 			"@context": "https://schema.org", "@type": "PodcastSeries", name: "Podcast Emvas", description: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare.", url: `${U}/podcast/`, inLanguage: "it", webFeed: `${U}/podcast.xml`, image: `${U}/risorse/img/podcast.jpg`,
+			...([studio.podcast?.spotify, studio.podcast?.apple].some(Boolean) && { sameAs: [studio.podcast?.spotify, studio.podcast?.apple].filter(Boolean) }),
 			publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome },
 		}, briciole(["Podcast", "/podcast/"])],
 	}, M.podcast(sito));

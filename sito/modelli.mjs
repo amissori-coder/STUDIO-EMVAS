@@ -610,12 +610,16 @@ const ascolta = (p, { sopra = "Podcast", titolo = p.titolo, livello = "h2", anco
 /** La pagina del podcast: l'ultima puntata in evidenza, le precedenti in elenco, come abbonarsi dalle app. */
 export function podcast(sito) {
 	const P = sito.podcast, [prima, ...altre] = P.puntate, indirizzo = `${sito.studio.indirizzoSito}/podcast.xml`;
+	// dove il podcast è iscritto (studio.json, podcast.spotify e podcast.apple): si accettano solo i loro indirizzi veri
+	const dove = [["Spotify", /^https:\/\/open\.spotify\.com\/show\/[A-Za-z0-9]+$/, sito.studio.podcast?.spotify], ["Apple Podcast", /^https:\/\/podcasts\.apple\.com\/[\w\-/%.]+$/, sito.studio.podcast?.apple]].filter(([, forma, u]) => forma.test(u ?? ""));
 	const argomenti = (p) => se(p.argomenti.length > 1, `<ul class="ascolta-argomenti">${mappa(p.argomenti.slice(0, 12), (t) => `<li>${e(t)}</li>`)}</ul>`);
 	return `${testa({ titolo: "Podcast", testo: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: in macchina, in treno, tra un appuntamento e l’altro." })}
 <section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
 	<div class="fissa filtri">
-		<h2 class="filtro-titolo">Nelle app di podcast</h2>
-		<p class="abbonati-testo">Per ricevere ogni puntata nell’app che usate già (Apple Podcast, Pocket Casts, AntennaPod e le altre): scegliete «aggiungi per indirizzo» e incollate questo.</p>
+		${se(dove.length, `<h2 class="filtro-titolo">Dove ascoltarlo</h2>
+		<ul class="piattaforme">${mappa(dove, ([nome, , u]) => `<li><a class="bottone bottone--chiaro" href="${e(u)}" rel="noopener">${icona("cuffie")}Ascolta su ${nome}</a></li>`)}</ul>`)}
+		<h2 class="filtro-titolo">${dove.length ? "Nelle altre app" : "Nelle app di podcast"}</h2>
+		<p class="abbonati-testo">Per ricevere ogni puntata nell’app che usate già (${dove.some(([n]) => n === "Apple Podcast") ? "" : "Apple Podcast, "}Pocket Casts, AntennaPod e le altre): scegliete «aggiungi per indirizzo» e incollate questo.</p>
 		<p class="abbonati"><input type="text" readonly value="${e(indirizzo)}" aria-label="Indirizzo del podcast" onfocus="this.select()"><button type="button" class="bottone bottone--chiaro" data-copia="${e(indirizzo)}" hidden>Copia</button></p>
 		<a class="rimando" href="/notizie/">Le notizie del giorno, da leggere</a>
 	</div>
