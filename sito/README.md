@@ -78,6 +78,10 @@ copiano a mano:
 - `contenuti/bandi.json` lo scrive quindi l’archivio `emvas-sito`: chi lavora su una copia deve prima prendere quello aggiornato
   (`git pull`), non sovrascriverlo con uno vecchio.
 
+Il modulo «Richiedere un appuntamento» chiede nome, telefono ed email (a chi scrive arriva una copia) e ha la casella «Non sono un
+robot»: spuntandola, `risorse/sito.js` chiede alla piattaforma un calcolo, lo esegue nel browser e ne rimanda il risultato con la
+richiesta. Niente servizi esterni e niente cookie. Se la piattaforma non risponde, la casella dice che la verifica non è riuscita.
+
 Dalla scheda di un bando il modulo «Richiedere un appuntamento» arriva alla piattaforma con l’argomento «Bandi e agevolazioni» e
 il nome del bando.
 

@@ -259,11 +259,19 @@ async function main() {
   await anonimo.fill("#m-nome", "Vera Visitatrice");
   await anonimo.selectOption("#m-tema", "Intelligenza artificiale");
   await anonimo.fill("#m-telefono", "12");
+  const valido = () => anonimo.evaluate(() => (document.querySelector("form.appuntamento") as HTMLFormElement).checkValidity());
+  const senzaEmail = await valido();
+  await anonimo.fill("#m-email", "vera@sito.test");
+  const senzaSpunta = await valido();
+  await anonimo.check('.appuntamento [name="umano"]');
+  await anonimo.waitForSelector("text=Verifica riuscita");
+  verifica(!senzaEmail && !senzaSpunta && (await valido()), "senza email o senza la spunta «Non sono un robot» il modulo non parte; con la spunta il browser supera la prova da solo");
   await anonimo.click('.appuntamento input[type="submit"]');
   await anonimo.waitForSelector("text=Controllate il numero di telefono");
   await anonimo.fill("#m-telefono", "06 555 0190");
   await anonimo.click('.appuntamento input[type="submit"]');
-  await anonimo.waitForSelector("text=Richiesta inviata. Vi ricontatteremo");
+  await anonimo.waitForSelector("text=Richiesta inviata: ne trovate una copia nella vostra email");
+  verifica(!(await anonimo.isChecked('.appuntamento [name="umano"]')) && lettere.filter((l) => l.a === "vera@sito.test").length === 1, "chi corregge un errore non deve rifare la prova; dopo l'invio la spunta si toglie e la copia è partita");
   verifica((await prisma.task.count({ where: { titolo: "Richiamare Vera Visitatrice", descrizione: { contains: "Argomento: Intelligenza artificiale" } } })) === 1 && (await anonimo.inputValue("#m-nome")) === "", "il modulo del sito arriva in piattaforma, e spiega che cosa correggere");
   await foto(anonimo, "tel-sito-contatti");
   // dalla scheda di un bando: l'argomento è già scelto e la richiesta dice di quale bando si parla
@@ -274,6 +282,7 @@ async function main() {
   await anonimo.fill("#m-nome", "Bruno Bandi");
   await anonimo.fill("#m-telefono", "06 555 0191");
   await anonimo.fill("#m-email", "bruno@sito.test");
+  await anonimo.check('.appuntamento [name="umano"]');
   await anonimo.click('.appuntamento input[type="submit"]');
   await anonimo.waitForSelector("text=Richiesta inviata: ne trovate una copia nella vostra email");
   const copiaBruno = lettere.filter((l) => l.a === "bruno@sito.test");
@@ -282,24 +291,45 @@ async function main() {
   await foto(anonimo, "tel-sito-bando");
   const richiedi = (campi: Record<string, string>) =>
     anonimo.evaluate(([url, c]) => fetch(url as string, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(c as Record<string, string>) }).then(async (r) => ({ stato: r.status, ...(await r.json()) })), [`${BASE}/api/contatto`, campi] as const) as Promise<{ stato: number; ok: boolean; messaggio: string }>;
+  // la prova «Non sono un robot», fatta qui come la fa il browser: si chiede, si cerca il numero, si rimanda
+  let prove = 0;
+  const risolta = async () => {
+    const p = (await fetch(`${BASE}/api/contatto/sfida`, { headers: { "x-forwarded-for": `9.9.7.${++prove}` } }).then((r) => r.json())) as { sale: string; traguardo: string; massimo: number; codice: string };
+    let n = 0;
+    while (createHash("sha256").update(`${p.sale}${n}`).digest("hex") !== p.traguardo && n <= p.massimo) n++;
+    return { sfida: p.codice, sfida_numero: String(n) };
+  };
   const dal = { nome: "Rita  Richiesta", telefono: "06 555 0100", email: "rita@sito.test", argomento: "Lavoro" };
-  const esiti = [await richiedi(dal), await richiedi(dal), await richiedi({ ...dal, telefono: "06 555 0101", azienda_web: "x" }), await richiedi({ ...dal, telefono: "12" }), await richiedi({ ...dal, telefono: "06 555 0102", email: "rita@" })];
+  const esiti = [await richiedi({ ...dal, ...(await risolta()) }), await richiedi({ ...dal, ...(await risolta()) }), await richiedi({ ...dal, telefono: "06 555 0101", azienda_web: "x" }), await richiedi({ ...dal, telefono: "12", ...(await risolta()) }), await richiedi({ ...dal, telefono: "06 555 0102", email: "rita@", ...(await risolta()) })];
   verifica(uguali(esiti.map((e) => `${e.stato} ${e.ok}`), ["200 true", "200 true", "200 true", "400 false", "400 false"]), "la richiesta arriva da un altro sito; telefono ed email sbagliati si spiegano", esiti);
   const richieste = await prisma.task.findMany({ where: { titolo: { startsWith: "Richiamare Rita" } } });
   const avviso = await prisma.notification.findFirst({ where: { tipo: "RICHIESTA_SITO" }, orderBy: { createdAt: "desc" } });
   verifica(richieste.length === 1 && richieste[0]!.titolo === "Richiamare Rita Richiesta" && richieste[0]!.descrizione!.includes("Telefono: 06 555 0100") && avviso?.link === `/attivita/${richieste[0]!.id}`, "diventa una sola attività per oggi, anche con due clic, con l'avviso agli amministratori", [richieste, avviso]);
   verifica(lettere.some((l) => l.a === ADMIN.email && l.testo.includes("06 555 0100")) && (await contatto("rita@sito.test")) === null, "arriva anche per email, e chi chiede non finisce in rubrica", a());
-  verifica(esiti[0]!.messaggio.includes("copia nella vostra email") && !esiti[1]!.messaggio.includes("copia") && lettere.filter((l) => l.a === "rita@sito.test").length === 1 && !lettere.some((l) => l.a === "vera@sito.test" || l.a === "rita@"), "la copia parte una volta sola, anche con due clic; senza email, o con un'email sbagliata, niente copia", [esiti.map((e) => e.messaggio), a()]);
-  const terzo = await richiedi({ nome: "Vinci su www.premi.test", telefono: "06 555 0103", email: "terzo@sito.test", riferimento: "Bando: https://premi.test/vinci" });
+  verifica(esiti[0]!.messaggio.includes("copia nella vostra email") && !esiti[1]!.messaggio.includes("copia") && lettere.filter((l) => l.a === "rita@sito.test").length === 1 && !lettere.some((l) => l.a === "rita@"), "la copia parte una volta sola, anche con due clic; con un'email sbagliata niente copia", [esiti.map((e) => e.messaggio), a()]);
+  const terzo = await richiedi({ nome: "Vinci su www.premi.test", telefono: "06 555 0103", email: "terzo@sito.test", riferimento: "Bando: https://premi.test/vinci", ...(await risolta()) });
   const aTerzo = lettere.filter((l) => l.a === "terzo@sito.test");
   verifica(terzo.ok && aTerzo.length === 1 && aTerzo[0]!.testo.startsWith("Buongiorno,") && !aTerzo[0]!.grezza.includes("premi.test"), "un nome o un riferimento con dentro un collegamento non finiscono nella copia", aTerzo.map((l) => l.testo));
   await page.goto(`${BASE}/attivita/${richieste[0]!.id}`);
   verifica((await page.locator("h1").innerText()).includes("Rita Richiesta"), "l'attività si apre dall'avviso");
   await foto(page, "richiesta-sito");
-  const senzaScript = await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.1" }, body: new URLSearchParams({ nome: "Senza Script", telefono: "06 555 0199" }) });
-  verifica(senzaScript.status === 200 && (await senzaScript.text()).startsWith("Richiesta inviata"), "senza JavaScript risponde con una frase leggibile");
+  // chi non passa dal modulo: senza email, senza la prova, con una prova sbagliata o già usata non entra niente
+  const manda = (campi: Record<string, string>, ip: string) => fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": ip, Accept: "application/json" }, body: new URLSearchParams(campi) }).then(async (r) => ({ stato: r.status, ...((await r.json()) as { ok: boolean; messaggio: string }) }));
+  const robot = { nome: "Roberto Robot", telefono: "06 555 0300", email: "robot@sito.test" };
+  const buona = await risolta();
+  const prima = await prisma.task.count();
+  const respinte = [await manda({ nome: robot.nome, telefono: robot.telefono, ...(await risolta()) }, "9.9.6.1"), await manda(robot, "9.9.6.1"), await manda({ ...robot, sfida: buona.sfida, sfida_numero: String(Number(buona.sfida_numero) + 1) }, "9.9.6.1"), await manda({ ...robot, sfida: `${buona.sfida}x`, sfida_numero: buona.sfida_numero }, "9.9.6.1")];
+  verifica(uguali(respinte.map((e) => String(e.stato)), ["400", "400", "400", "400"]) && respinte[0]!.messaggio.includes("indirizzo email") && respinte.slice(1).every((e) => e.messaggio.includes("robot")) && (await prisma.task.count()) === prima, "senza email, senza la prova o con una prova sbagliata o ritoccata la richiesta non entra", respinte);
+  const unaVolta = [await manda({ ...robot, ...buona }, "9.9.6.2"), await manda({ ...robot, telefono: "06 555 0301", ...buona }, "9.9.6.3")];
+  verifica(uguali(unaVolta.map((e) => String(e.stato)), ["200", "400"]) && unaVolta[1]!.messaggio.includes("robot") && (await prisma.task.count()) === prima + 1, "una prova superata vale per una richiesta sola", unaVolta);
+  const senzaScript = await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.1" }, body: new URLSearchParams({ nome: "Senza Script", telefono: "06 555 0199", email: "senza@sito.test" }) });
+  const frase = await senzaScript.text();
+  verifica(senzaScript.status === 400 && frase.startsWith("Spuntate «Non sono un robot»") && frase.includes("Per tornare al sito"), "senza JavaScript la prova non si può fare: risponde con una frase leggibile", frase);
+  const troppe: number[] = [];
+  for (let i = 0; i < 31; i++) troppe.push(await fetch(`${BASE}/api/contatto/sfida`, { headers: { "x-forwarded-for": "9.9.5.1" } }).then((r) => r.status));
+  verifica(troppe.slice(0, 30).every((x) => x === 200) && troppe[30] === 429, "anche le prove hanno un limite: non più di trenta in dieci minuti dallo stesso posto", troppe.slice(28));
   const insistenti: number[] = [];
-  for (let i = 0; i < 7; i++) insistenti.push(await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.2", Accept: "application/json" }, body: new URLSearchParams({ nome: "Insiste", telefono: `06 555 02${i}0` }) }).then((r) => r.status));
+  for (let i = 0; i < 7; i++) insistenti.push(await fetch(`${BASE}/api/contatto`, { method: "POST", headers: { "x-forwarded-for": "9.9.9.2", Accept: "application/json" }, body: new URLSearchParams({ nome: "Insiste", telefono: `06 555 02${i}0`, email: `insiste${i}@sito.test`, ...(await risolta()) }) }).then((r) => r.status));
   verifica(uguali(insistenti.map(String), ["200", "200", "200", "200", "200", "429", "429"]), "dallo stesso posto non più di cinque richieste all'ora", insistenti);
   lettere.length = 0;
   const raffica = [];

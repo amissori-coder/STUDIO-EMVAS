@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { segretoDelServer } from "@/lib/auth/jwt";
 
 /**
@@ -61,3 +61,35 @@ export function iscrizioneDaCodice(codice: string, adesso = new Date()): { email
   const [email, nome, scade] = JSON.parse(testo) as [string, string | null, number];
   return scade > adesso.getTime() ? { email, nome } : null;
 }
+
+/**
+ * «Non sono un robot» del modulo del sito, senza servizi esterni: la piattaforma manda un calcolo (trovare il numero che,
+ * unito al sale, dà quell'impronta SHA-256), il browser lo esegue in meno di un secondo e rimanda il numero. Chi riempie
+ * i moduli senza un browser vero non lo fa; chi lo fa paga il calcolo a ogni invio. Il codice è firmato, vale dieci minuti
+ * e una volta sola (la memoria delle prove usate si azzera al riavvio: i limiti per provenienza restano).
+ */
+export const MASSIMO_SFIDA = 400_000;
+const MINUTI_SFIDA = 10;
+const impronta = (t: string) => createHash("sha256").update(t).digest("hex");
+const m = globalThis as unknown as { __emvasSfide?: Map<string, number> };
+const usate = (m.__emvasSfide ??= new Map<string, number>());
+
+export function nuovaSfida(adesso = new Date()) {
+  const sale = randomBytes(12).toString("hex");
+  const traguardo = impronta(`${sale}${randomInt(MASSIMO_SFIDA)}`);
+  return { sale, traguardo, massimo: MASSIMO_SFIDA, codice: firmato("sfida", JSON.stringify([sale, traguardo, adesso.getTime() + MINUTI_SFIDA * 60_000])) };
+}
+
+/** true se il numero risolve la prova, non è scaduta e non è già stata usata; con `consuma` da quel momento non vale più. */
+export function sfidaSuperata(codice: string, numero: string, consuma = true, adesso = new Date()): boolean {
+  if (!codice || !/^\d{1,7}$/.test(numero)) return false;
+  const testo = leggiFirmato("sfida", codice);
+  if (!testo) return false;
+  const [sale, traguardo, scade] = JSON.parse(testo) as [string, string, number];
+  const ora = adesso.getTime();
+  for (const [k, fine] of usate) if (fine <= ora) usate.delete(k);
+  if (scade <= ora || usate.has(sale) || impronta(`${sale}${Number(numero)}`) !== traguardo) return false;
+  if (consuma) usate.set(sale, scade);
+  return true;
+}
+

@@ -352,7 +352,10 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     una notifica agli amministratori. Oltre a nome, telefono, email e argomento il sito può mandare `riferimento`, una riga che finisce
     nell'attività così com'è (dalla scheda di un bando: «Bando: …»). Chi lascia un'email riceve una copia (`emailRichiestaRicevuta` in
     contatti-regole.ts): nome e riferimento con dentro un collegamento o un indirizzo non vi entrano, e allo stesso indirizzo non ne
-    partono più di due al giorno, perché chi compila può scrivere l'email di un altro. Non entrano nella rubrica: chi chiede un appuntamento non ha chiesto le circolari.
+    partono più di due al giorno, perché chi compila può scrivere l'email di un altro. L'email è obbligatoria. Prima di accettare
+    la richiesta la piattaforma vuole la prova «Non sono un robot»: `GET /api/contatto/sfida` dà un calcolo firmato (`nuovaSfida` e
+    `sfidaSuperata` in segreti.ts: trovare il numero che con il sale dà quell'impronta SHA-256; dieci minuti, una volta sola), il sito
+    lo risolve in `risorse/sito.js` e lo rimanda nei campi `sfida` e `sfida_numero`. Nessun servizio esterno e nessun cookie. Non entrano nella rubrica: chi chiede un appuntamento non ha chiesto le circolari.
   - *Contatti* (`Contatto`, `Categoria`). La rubrica **non è una copia**: `rubrica()` unisce al volo clienti, referenti, accessi
     al portale e `Contatto`, e la chiave è l'email in minuscolo. `Contatto` esiste solo per chi ha qualcosa di suo: viene dal
     sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `null`, `ISCRITTO`,

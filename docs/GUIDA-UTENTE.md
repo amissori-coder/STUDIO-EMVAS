@@ -347,8 +347,12 @@ Se la richiesta parte dalla scheda di un bando, nella pagina *Bandi e agevolazio
 nell'attività c'è una riga in più, **Riferimento**, con il nome del bando.
 
 Le email partono solo se la posta in uscita è collegata (*Contatti → Collegamenti*): agli amministratori arriva la richiesta, e
-**chi ha lasciato la sua email riceve una copia** con argomento, bando e telefono. Il sito glielo dice solo se la copia è partita
-davvero. Allo stesso indirizzo non ne arrivano più di due al giorno.
+**chi scrive riceve una copia** con argomento, bando e telefono (l'email nel modulo è obbligatoria). Il sito glielo dice solo se la
+copia è partita davvero. Allo stesso indirizzo non ne arrivano più di due al giorno.
+
+Per tenere fuori i programmi automatici il modulo ha la casella **Non sono un robot**: spuntandola, il browser di chi scrive
+esegue un breve calcolo dato dalla piattaforma, senza Google né altri servizi e senza cookie. Una prova superata vale dieci
+minuti e una richiesta sola.
 
 ### Portare qui gli iscritti raccolti finora
 

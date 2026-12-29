@@ -237,10 +237,13 @@ function modulo(sito, { argomento = ARGOMENTI[0], riferimento = "" } = {}) {
 	${se(riferimento, `<input type="hidden" name="riferimento" value="${e(riferimento)}">`)}
 	<label for="m-telefono">Numero di telefono</label>
 	<input id="m-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="40" required>
-	<label for="m-email">Email <span class="hint">facoltativa: vi mandiamo una copia della richiesta</span></label>
-	<input id="m-email" name="email" type="email" autocomplete="email" maxlength="254">
+	<label for="m-email">Email <span class="hint">vi mandiamo una copia della richiesta</span></label>
+	<input id="m-email" name="email" type="email" autocomplete="email" maxlength="254" required>
 	<input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" class="trappola">
 	<p class="modulo-nota">Useremo questi dati solo per ricontattarvi. <a class="rimando" href="/termini-duso-emvas-stp-s-r-l/">Privacy</a></p>
+	<p class="robot"><label><input type="checkbox" name="umano" value="1" required> Non sono un robot</label><span class="robot-stato" role="status"></span></p>
+	<input type="hidden" name="sfida"><input type="hidden" name="sfida_numero">
+	<noscript><p class="modulo-nota">Per inviare la richiesta da questa pagina serve JavaScript. In alternativa telefonate allo ${e(s.telefono)}.</p></noscript>
 	<input type="submit" value="Invia la richiesta">
 	<p class="modulo-esito" role="status" data-telefono="${e(s.telefono)}"></p>
 </form>`;

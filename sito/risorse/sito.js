@@ -30,18 +30,75 @@
 		chiudiTendine(null);
 		if (aperta) { aperta.focus(); } else if (menu && menu.classList.contains('aperto')) { menuAperto(false); apri.focus(); }
 	});
+	// «Non sono un robot», senza servizi esterni: la piattaforma manda un calcolo (trovare il numero che, unito al sale,
+	// dà quell'impronta SHA-256), il browser lo fa in meno di un secondo e rimanda il numero. I programmi che riempiono
+	// i moduli senza un browser vero si fermano qui.
+	var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+		0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+		0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+		0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+	var W = new Int32Array(64);
+	/** SHA-256 di un testo breve (fino a 55 caratteri semplici), in esadecimale. Con «primo», se le prime otto cifre non coincidono risponde subito ''. */
+	function impronta(testo, primo) {
+		var n = testo.length, i, a, b, t1, t2;
+		for (i = 0; i < 16; i++) { W[i] = 0; }
+		for (i = 0; i < n; i++) { W[i >> 2] |= testo.charCodeAt(i) << (24 - (i & 3) * 8); }
+		W[n >> 2] |= 0x80 << (24 - (n & 3) * 8); W[15] = n * 8;
+		for (i = 16; i < 64; i++) { a = W[i - 15]; b = W[i - 2]; W[i] = (W[i - 16] + ((a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3)) + W[i - 7] + ((b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10))) | 0; }
+		var A = 0x6a09e667, B = 0xbb67ae85 | 0, C = 0x3c6ef372, D = 0xa54ff53a | 0, E = 0x510e527f, F = 0x9b05688c | 0, G = 0x1f83d9ab, H = 0x5be0cd19;
+		for (i = 0; i < 64; i++) {
+			t1 = (H + ((E >>> 6 | E << 26) ^ (E >>> 11 | E << 21) ^ (E >>> 25 | E << 7)) + ((E & F) ^ (~E & G)) + K[i] + W[i]) | 0;
+			t2 = (((A >>> 2 | A << 30) ^ (A >>> 13 | A << 19) ^ (A >>> 22 | A << 10)) + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+			H = G; G = F; F = E; E = (D + t1) | 0; D = C; C = B; B = A; A = (t1 + t2) | 0;
+		}
+		if (primo !== undefined && ((0x6a09e667 + A) | 0) !== primo) { return ''; }
+		return [0x6a09e667 + A, 0xbb67ae85 + B, 0x3c6ef372 + C, 0xa54ff53a + D, 0x510e527f + E, 0x9b05688c + F, 0x1f83d9ab + G, 0x5be0cd19 + H].map(function (x) { return ((x >>> 0) + 0x100000000).toString(16).slice(1); }).join('');
+	}
+	/** Il numero che risolve la prova; a pezzi, perché la pagina resti viva mentre conta. */
+	function risolvi(s) {
+		return new Promise(function (fatto, errore) {
+			var primo = parseInt(s.traguardo.slice(0, 8), 16) | 0, n = 0;
+			(function pezzo() {
+				for (var fine = Math.min(n + 20000, s.massimo); n < fine; n++) { if (impronta(s.sale + n, primo) === s.traguardo) { fatto(String(n)); return; } }
+				if (n >= s.massimo) { errore(new Error('')); } else { setTimeout(pezzo, 0); }
+			})();
+		});
+	}
 	// il modulo si manda senza lasciare la pagina; se la piattaforma non risponde si dice come fare
 	document.querySelectorAll('form.appuntamento').forEach(function (f) {
-		var esito = f.querySelector('.modulo-esito'), invia = f.querySelector('[type=submit]');
+		var esito = f.querySelector('.modulo-esito'), invia = f.querySelector('[type=submit]'), casella = f.querySelector('[name=umano]'), stato = f.querySelector('.robot-stato'), prova = null;
 		function dice(testo, male) { esito.textContent = testo; esito.classList.toggle('modulo-esito--male', !!male); }
+		function diceRobot(testo, fatto) { stato.textContent = testo; stato.classList.toggle('robot-stato--fatto', !!fatto); }
+		function azzera() { prova = null; casella.checked = false; f.elements.sfida.value = ''; f.elements.sfida_numero.value = ''; diceRobot(''); }
+		// la prova vale dieci minuti e una richiesta: superata una volta, si riusa finché la piattaforma non l'ha consumata
+		function supera() {
+			if (prova && prova.scade > Date.now()) { return prova.promessa; }
+			diceRobot('Verifica in corso…');
+			var p = { scade: Date.now() + 9 * 60000 };
+			p.promessa = fetch(f.action + '/sfida', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (s) {
+				if (!s.ok) { throw new Error(s.messaggio || ''); }
+				return risolvi(s).then(function (n) { if (prova === p) { f.elements.sfida.value = s.codice; f.elements.sfida_numero.value = n; diceRobot('Verifica riuscita', true); } });
+			});
+			p.promessa.catch(function () { if (prova === p) { azzera(); diceRobot('Verifica non riuscita: riprovate fra poco.'); } });
+			prova = p;
+			return p.promessa;
+		}
+		casella.addEventListener('change', function () {
+			if (f.hasAttribute('data-anteprima')) { return; }
+			if (casella.checked) { supera().catch(function () {}); } else { azzera(); }
+		});
 		f.addEventListener('submit', function (e) {
 			e.preventDefault();
 			if (f.hasAttribute('data-anteprima')) { dice('Questa è un’anteprima: il modulo si attiva quando il sito viene pubblicato.'); return; }
 			invia.disabled = true; dice('Invio in corso…');
-			fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { Accept: 'application/json' } }).then(function (r) {
+			supera().then(function () {
+				return fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { Accept: 'application/json' } });
+			}).then(function (r) {
 				return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.messaggio || ''); } return j; });
-			}).then(function (j) { f.reset(); dice(j.messaggio || 'Richiesta inviata. Vi ricontatteremo al più presto.'); }).catch(function (x) {
+			}).then(function (j) { f.reset(); azzera(); dice(j.messaggio || 'Richiesta inviata. Vi ricontatteremo al più presto.'); }).catch(function (x) {
 				var nostro = x instanceof TypeError || x instanceof SyntaxError ? '' : x.message;
+				// se la piattaforma non riconosce la prova (scaduta, già usata) va rifatta: si toglie la spunta
+				if (/robot/i.test(nostro)) { azzera(); }
 				dice(nostro || 'Non siamo riusciti a inviare la richiesta. Telefonate allo ' + esito.getAttribute('data-telefono') + '.', true);
 			}).then(function () { invia.disabled = false; });
 		});
