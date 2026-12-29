@@ -5,6 +5,7 @@
 // file in contenuti/ e pretende le loro pagine. Non usa niente di genera.mjs, così non si guasta insieme a lui.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const radice = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, "../..")), sito = path.join(radice, "pubblico");
 const GIORNI_IN_STRISCIA = 7; // come in genera.mjs
@@ -44,8 +45,41 @@ if (inStriscia) {
 	for (const f of ["sito.css", "sito.js"]) if (!leggi(sito, "risorse", f).includes("striscia")) errori.push(`risorse/${f} non conosce più la striscia delle notizie`);
 }
 
+// 4. le notizie dei giorni passati si ritrovano: ogni giorno ha la sua pagina, da cui si va al giorno prima e a quello dopo;
+//    il calendario dell'elenco porta ai giorni dell'ultimo mese; ogni notizia rimanda al suo giorno
+const giorni = [...new Set(notizie.map((n) => n.slice(0, 10)))].sort(), delGiorno = new RegExp(`href="[^"]*notizie/(\\d{4}-\\d{2}-\\d{2})/"`, "g");
+const versoGiorni = (pagina) => new Set([...pagina.matchAll(delGiorno)].map((m) => m[1]));
+for (const [i, g] of giorni.entries()) {
+	const pagina = leggi(sito, "notizie", g, "index.html"), sueDelGiorno = notizie.filter((n) => n.startsWith(`${g}-`)), vicini = pagina.match(/<nav class="vicini"[\s\S]*?<\/nav>/)?.[0] ?? "";
+	if (!pagina.includes("<h1")) { errori.push(`manca la pagina del giorno ${g}`); continue; }
+	if (!sueDelGiorno.every((n) => porta(pagina, n))) errori.push(`nella pagina del giorno ${g} mancano delle notizie`);
+	for (const [altro, rel] of [[giorni[i - 1], "prev"], [giorni[i + 1], "next"]]) if (Boolean(altro) !== vicini.includes(`rel="${rel}"`) || (altro && !versoGiorni(vicini).has(altro))) errori.push(`dalla pagina del giorno ${g} non si passa bene al giorno ${rel === "prev" ? "prima" : "dopo"}`);
+}
+if (giorni.length) {
+	const elenco = leggi(sito, "notizie", "index.html"), calendario = elenco.match(/<div class="calendario">[\s\S]*?<\/table>/)?.[0] ?? "", ultimoMese = giorni.at(-1).slice(0, 7);
+	const fuori = giorni.filter((g) => g.startsWith(ultimoMese) && !versoGiorni(calendario).has(g));
+	if (fuori.length) errori.push(`nel calendario dell'elenco mancano dei giorni con notizie: ${fuori.length}, per esempio ${fuori.at(-1)}`);
+	const senzaGiorno = notizie.filter((n) => !versoGiorni(leggi(sito, "notizie", n, "index.html")).has(n.slice(0, 10)));
+	if (senzaGiorno.length) errori.push(`notizie che non rimandano alla pagina del loro giorno: ${senzaGiorno.length}, per esempio ${senzaGiorno.at(-1)}`);
+
+	// 5. la ricerca nelle notizie: i testi ci sono tutti, divisi per mese, separati da quelli delle circolari, e il motore
+	//    (lo stesso delle circolari) ritrova una notizia dal suo titolo
+	const dati = JSON.parse((elenco.match(/<div id="ricerca" data-archivio="notizie" data-testi="([^"]*)"/)?.[1] ?? "{}").replace(/&quot;/g, '"')), mesi = [...new Set(giorni.map((g) => g.slice(0, 7)))];
+	const attesi = ["parole-notizie", ...mesi.map((m) => `notizie-${m}`)].sort();
+	if (Object.keys(dati).sort().join() !== attesi.join()) errori.push(`l'elenco delle notizie non indica i testi giusti per la ricerca: ${Object.keys(dati).join(", ") || "nessuno"}`);
+	const diCircolari = leggi(sito, "circolari", "index.html").match(/data-testi="([^"]*)"/)?.[1] ?? "";
+	if (diCircolari.includes("notizie")) errori.push("la ricerca nelle circolari carica anche i testi delle notizie");
+	const motore = createRequire(import.meta.url)(path.join(radice, "risorse/cerca.js")), trovabili = [];
+	const EMVAS = { testi: (x) => trovabili.push(...x.map(motore.prepara)), parole: motore.parole };
+	for (const nome of attesi) { const testo = leggi(sito, "risorse/testi", `${nome}.js`); if (!testo) errori.push(`manca risorse/testi/${nome}.js`); else new Function("EMVAS", testo)(EMVAS); }
+	const mancanti = notizie.filter((n) => !trovabili.some((a) => a.slug === `notizie/${n}`));
+	if (mancanti.length) errori.push(`notizie che la ricerca non conosce: ${mancanti.length}, per esempio ${mancanti.at(-1)}`);
+	const nonTrovate = trovabili.filter((a) => motore.cerca(`"${a.titolo.replace(/["“”«»]/g, " ")}"`, trovabili).trovati[0]?.articolo.slug !== a.slug);
+	if (nonTrovate.length) errori.push(`notizie che la ricerca non ritrova dal loro titolo: ${nonTrovate.length}, per esempio «${nonTrovate.at(-1).titolo}»`);
+}
+
 for (const e of errori.slice(0, 20)) console.error(`KO  ${e}`);
 if (errori.length > 20) console.error(`KO  e altri ${errori.length - 20}`);
 if (errori.length) console.error("Se un file del sito è stato ricopiato da una versione vecchia, si riparte da origin/main e si rifà solo la propria modifica.");
-console.log(`Notizie: ${notizie.length} scritte${inStriscia ? `, ${sue.length} nella striscia del ${ultimo}` : ", striscia spenta"}, ${errori.length ? `errori: ${errori.length}` : "tutto a posto"}`);
+console.log(`Notizie: ${notizie.length} scritte in ${giorni.length} giorni${inStriscia ? `, ${sue.length} nella striscia del ${ultimo}` : ", striscia spenta"}, ${errori.length ? `errori: ${errori.length}` : "tutto a posto"}`);
 process.exit(errori.length ? 1 : 0);

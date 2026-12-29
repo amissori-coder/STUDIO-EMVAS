@@ -7,7 +7,9 @@ import { createRequire } from "node:module";
 const M = createRequire(import.meta.url)("./risorse/cerca.js");
 const sito = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, "pubblico")), testi = path.join(sito, "risorse/testi");
 const A = [], EMVAS = { testi: (x) => A.push(...x.map(M.prepara)), parole: M.parole };
-for (const f of fs.readdirSync(testi)) new Function("EMVAS", fs.readFileSync(path.join(testi, f), "utf8"))(EMVAS);
+// solo i testi delle circolari (un file per anno e il loro dizionario): quelli delle notizie sono un archivio a parte,
+// con le sue prove in strumenti/notizie/prova.mjs
+for (const f of fs.readdirSync(testi).filter((f) => /^(?:\d{4}|parole)\.js$/.test(f))) new Function("EMVAS", fs.readFileSync(path.join(testi, f), "utf8"))(EMVAS);
 const interi = new Map(A.map((a) => [a.slug, [a.piano, ...a.parti.flatMap((p) => [p.pianoTitolo, p.piano])].join("\n")]));
 const cerca = (q) => M.cerca(q, A).trovati, slug = (q) => new Set(cerca(q).map((x) => x.articolo.slug));
 const errori = [];

@@ -27,7 +27,8 @@ for (const [f, h] of testo) {
 	if (pila.length) guaio("contenitori aperti o chiusi male", f);
 	// il sito non chiama nessun altro: niente immagini, script o riquadri presi da fuori
 	for (const [, x] of h.matchAll(/<(?:img|script|iframe|source|video|audio|embed)\b[^>]*\bsrc="((?:https?:)?\/\/[^"]*)"/g)) guaio(`caricato da un altro sito: ${x.slice(0, 80)}`, f);
-	if ((h.match(/<table\b/g) ?? []).length > (h.match(/<div class="tabella/g) ?? []).length) guaio("tabella che non scorre sul telefono", f);
+	// il calendario delle notizie è una tabella di sette colonne strette, che sta sempre nello schermo: non ha bisogno di scorrere
+	if ((h.match(/<table\b(?! class="calendario-giorni")/g) ?? []).length > (h.match(/<div class="tabella/g) ?? []).length) guaio("tabella che non scorre sul telefono", f);
 	const id = [...h.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 	for (const x of new Set(id.filter((v, i) => id.indexOf(v) !== i))) guaio(`id ripetuto «${x}»`, f);
 	for (const [, u0] of h.matchAll(/\b(?:href|src|action)="([^"]*)"/g)) {

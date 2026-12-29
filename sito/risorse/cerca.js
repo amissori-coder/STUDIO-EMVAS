@@ -1,4 +1,4 @@
-/* Ricerca nel testo completo delle circolari, tutta nel browser: nessun dato esce dal computer di chi cerca.
+/* Ricerca nel testo completo delle circolari e, a parte, delle notizie del giorno, tutta nel browser: nessun dato esce dal computer di chi cerca.
    1 testo, 2 parole e varianti, 3 riferimenti di legge, date e importi, 4 la domanda, 5 il confronto, 6 la pagina. */
 (function () {
 	'use strict';
@@ -272,8 +272,8 @@
 	}
 	/** Gli articoli come arrivano da risorse/testi/<anno>.js: [slug, titolo, data, numero, pdf, riassunto, [[id, livello, titolo, testo]…]]. */
 	function prepara(x) {
-		const [slug, titolo, data, numero, pdf, riassunto, parti] = x;
-		return { slug, titolo, data, numero, pdf, riassunto, piano: piano(titolo), parti: parti.map(([id, livello, t, testo]) => ({ id, livello: Math.max(0, livello - 1), titolo: t, testo, sommario: id === '-', pianoTitolo: piano(t), piano: piano(testo) })) };
+		const [slug, titolo, data, numero, pdf, riassunto, parti, sopra] = x; // sopra = la riga sopra il titolo (la materia di una notizia)
+		return { slug, titolo, data, numero, pdf, riassunto, sopra: sopra || '', piano: piano(titolo), parti: parti.map(([id, livello, t, testo]) => ({ id, livello: Math.max(0, livello - 1), titolo: t, testo, sommario: id === '-', pianoTitolo: piano(t), piano: piano(testo) })) };
 	}
 	function cerca(q, articoli) {
 		const d = leggi(q), trovati = [];
@@ -294,21 +294,28 @@
 	const motore = { piano, leggi, trova, cerca, prepara, parole, senzaUna, forme };
 	if (!nelBrowser) { module.exports = motore; return; }
 
-	// 6. La pagina.
+	// 6. La pagina. Lo stesso motore serve due archivi, ognuno con i suoi testi e il suo dizionario: le circolari, divise per
+	// anno, e le notizie del giorno, divise per mese. La pagina dice quale con data-archivio; senza, sono le circolari.
+	const ARCHIVI = {
+		circolari: { pagina: 'circolari/', parole: 'parole', periodo: 'anno', nessuna: 'in nessuna circolare', una: 'Un’altra pubblicazione contiene', altre: 'pubblicazioni contengono', tutti: 'Cerca in tutti gli anni' },
+		notizie: { pagina: 'notizie/', parole: 'parole-notizie', periodo: 'mese', nessuna: 'in nessuna notizia', una: 'Un’altra notizia contiene', altre: 'notizie contengono', tutti: 'Cerca in tutti i mesi' }
+	};
+	let A = ARCHIVI.circolari;
 	const mio = document.currentScript, radice = new URL('..', mio.src).href, daFile = location.protocol === 'file:';
 	const EMVAS = window.EMVAS = window.EMVAS || {};
 	const chiedi = new URLSearchParams(location.search);
 	const nodo = (tipo, classe, ...dentro) => { const x = document.createElement(tipo); if (classe) { x.className = classe; } x.append(...dentro); return x; };
 	const carica = (file) => new Promise((si, no) => { const s = document.createElement('script'); s.src = radice + 'risorse/testi/' + file; s.onload = si; s.onerror = no; document.head.append(s); });
 	EMVAS.parole = parole;
-	const indirizzo = (q, anno, ordine) => { const p = new URLSearchParams(); if (q) { p.set('q', q); } if (anno) { p.set('anno', anno); } if (ordine) { p.set('ordine', ordine); } return radice + 'circolari/' + (daFile ? 'index.html' : '') + (String(p) ? '?' + p : ''); };
+	const indirizzo = (q, anno, ordine) => { const p = new URLSearchParams(); if (q) { p.set('q', q); } if (anno) { p.set(A.periodo, anno); } if (ordine) { p.set('ordine', ordine); } return radice + A.pagina + (daFile ? 'index.html' : '') + (String(p) ? '?' + p : ''); };
 
 	// 6a. Una circolare aperta dai risultati: le parole cercate restano evidenziate.
 	const testo = document.querySelector('.articolo-testo');
 	if (testo) {
 		const q = chiedi.get('q');
 		if (!q) { return; }
-		carica('parole.js?v=' + testo.getAttribute('data-parole')).catch(() => {}).then(() => {
+		A = ARCHIVI[testo.getAttribute('data-archivio')] || A;
+		carica(A.parole + '.js?v=' + testo.getAttribute('data-parole')).catch(() => {}).then(() => {
 			const d = leggi(q), pezzi = [], punti = [];
 			let intero = '';
 			const giro = document.createTreeWalker(testo, NodeFilter.SHOW_TEXT);
@@ -318,7 +325,7 @@
 			for (const [da, a] of trovate) { const r = document.createRange(); r.setStart(...posto(da)); r.setEnd(...posto(a, true)); punti.push(r); }
 			if (window.Highlight && CSS.highlights && punti.length) { CSS.highlights.set('cercate', new Highlight(...punti)); }
 			const torna = nodo('a', 'rimando', 'Torna ai risultati');
-			torna.href = indirizzo(q, chiedi.get('anno'), chiedi.get('ordine'));
+			torna.href = indirizzo(q, chiedi.get(A.periodo), chiedi.get('ordine'));
 			testo.prepend(nodo('p', 'torna', punti.length ? (punti.length === 1 ? '1 punto evidenziato' : punti.length + ' punti evidenziati') + ' per «' + q + '». ' : '', torna));
 			if (location.hash) { const p = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (p) { p.scrollIntoView(); } }
 		});
@@ -328,10 +335,13 @@
 	// 6b. L'archivio.
 	const qui = document.getElementById('ricerca');
 	if (!qui) { return; }
+	A = ARCHIVI[qui.getAttribute('data-archivio')] || A;
 	const campo = qui.querySelector('input[type=search]'), modulo = qui.querySelector('form'), stato = qui.querySelector('.esito-stato'), avvisi = qui.querySelector('.esito-avvisi');
 	const righe = qui.querySelector('.esito-righe'), ordini = qui.querySelector('.ordine'), anni = [...document.querySelectorAll('.anni a')], sfoglia = document.getElementById('sfoglia');
 	const file = JSON.parse(qui.getAttribute('data-testi')), PER_VOLTA = 20;
-	const annoDi = (x) => x.articolo.data.slice(0, 4);
+	// il periodo scelto a fianco: un anno («2026») per le circolari, un mese («2026-12») per le notizie
+	const nelPeriodo = (x, periodo) => !periodo || x.articolo.data.startsWith(periodo);
+	const quando = () => { const l = anni.find((a) => a.getAttribute('data-anno') === anno); return anno ? ' ' + ((l && l.getAttribute('data-quando')) || 'nel ' + anno) : ''; };
 	let articoli = [], pronti = null, ultima = '', esito = null, anno = '', ordine = '', timer = 0;
 	const contiAllInizio = anni.map((a) => a.querySelector('span').textContent);
 
@@ -372,12 +382,12 @@
 		return p.titolo;
 	}
 	function riga(x) {
-		const a = x.articolo, base = radice + a.slug + '/' + (daFile ? 'index.html' : '') + '?' + new URLSearchParams({ q: ultima, ...(anno && { anno }), ...(ordine && { ordine }) });
+		const a = x.articolo, base = radice + a.slug + '/' + (daFile ? 'index.html' : '') + '?' + new URLSearchParams({ q: ultima, ...(anno && { [A.periodo]: anno }), ...(ordine && { ordine }) });
 		const vai = (p) => base + (p.id && p.id !== '-' ? '#' + p.id : '');
 		// come le righe degli elenchi (modelli.mjs): il giorno in grande, mese e anno sotto, il PDF a destra
 		const [y, m, g] = a.data.split('-'), li = nodo('li', 'esito'), dentro = nodo('div', ''), quando = nodo('time', '', nodo('b', '', String(Number(g))), MESI[m - 1].slice(0, 3) + ' ' + y), titolo = nodo('a', '', ...evidenzia(a.titolo));
 		quando.dateTime = a.data; titolo.href = base;
-		if (a.numero) { dentro.append(nodo('p', 'riga-sopra', 'Circolare n. ' + a.numero)); }
+		if (a.numero) { dentro.append(nodo('p', 'riga-sopra', 'Circolare n. ' + a.numero)); } else if (a.sopra) { dentro.append(nodo('p', 'riga-sopra', a.sopra)); }
 		dentro.append(nodo('h3', '', titolo));
 		li.append(quando, dentro);
 		if (a.pdf) { const p = nodo('a', 'riga-pdf', 'PDF', nodo('span', 'nascosto', ': ' + a.titolo)); p.href = (daFile ? qui.getAttribute('data-sito') : radice.replace(/\/$/, '')) + a.pdf; p.target = '_blank'; p.rel = 'noopener'; li.append(p); }
@@ -423,12 +433,10 @@
 	const quanti = (n) => (n === 1 ? '1 risultato' : n.toLocaleString('it-IT') + ' risultati');
 	function collega(testoLink, q) { const l = nodo('a', 'rimando', testoLink); l.href = indirizzo(q, anno, ordine); l.addEventListener('click', (e) => { e.preventDefault(); campo.value = q; vai(true); }); return l; }
 	function disegna() {
-		const q = ultima, vivo = Boolean(q), scelti = vivo ? esito.trovati.filter((x) => !anno || annoDi(x) === anno) : [];
+		const q = ultima, vivo = Boolean(q), scelti = vivo ? esito.trovati.filter((x) => nelPeriodo(x, anno)) : [];
 		sfoglia.hidden = vivo; righe.textContent = avvisi.textContent = ''; ordini.hidden = true;
-		const conti = {};
-		if (vivo) { esito.trovati.forEach((x) => { if (x.livello > 1) { conti[annoDi(x)] = (conti[annoDi(x)] || 0) + 1; } }); }
 		anni.forEach((a, i) => {
-			const y = a.getAttribute('data-anno'), n = y ? conti[y] || 0 : esito && vivo ? esito.trovati.filter((x) => x.livello > 1).length : 0;
+			const y = a.getAttribute('data-anno'), n = esito && vivo ? esito.trovati.filter((x) => x.livello > 1 && nelPeriodo(x, y)).length : 0;
 			a.querySelector('span').textContent = vivo ? n.toLocaleString('it-IT') : contiAllInizio[i];
 			a.classList.toggle('vuoto', vivo && !n);
 			if ((vivo ? anno : '') === y) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); }
@@ -436,21 +444,21 @@
 		});
 		if (!vivo) { stato.textContent = ''; return; }
 		const buoni = scelti.filter((x) => x.livello > 1), sparsi = scelti.filter((x) => x.livello === 1), u = esito.domanda.unita;
-		stato.textContent = buoni.length ? quanti(buoni.length) + (anno ? ' nel ' + anno : '') : 'Nessun risultato' + (anno ? ' nel ' + anno : '') + ' per «' + q + '».';
+		stato.textContent = buoni.length ? quanti(buoni.length) + quando() : 'Nessun risultato' + quando() + ' per «' + q + '».';
 		u.filter((x) => x.anche).forEach((x) => { avvisi.append(nodo('p', '', '«' + x.testo + '» vale anche come ' + x.anche.map((y) => '«' + y + '»').join(' e ') + '. ', collega('Cerca solo «' + x.testo + '»', q.replace(new RegExp(ESC(x.testo), 'i'), '"' + x.testo + '"')))); });
 		u.filter((x) => x.incompleta).forEach((x) => { avvisi.append(nodo('p', '', '«' + x.testo.slice(0, -1) + '» da sola non compare: ecco le parole che iniziano così.')); });
-		u.filter((x) => x.manca).forEach((x) => { avvisi.append(nodo('p', '', '«' + x.testo + '» non compare in nessuna circolare. ', x.forse ? 'Forse cercavi ' : '', x.forse ? collega('«' + x.forse + '»', piano(q).replace(x.testo, x.forse)) : '', x.forse ? '?' : '')); });
+		u.filter((x) => x.manca).forEach((x) => { avvisi.append(nodo('p', '', '«' + x.testo + '» non compare ' + A.nessuna + '. ', x.forse ? 'Forse cercavi ' : '', x.forse ? collega('«' + x.forse + '»', piano(q).replace(x.testo, x.forse)) : '', x.forse ? '?' : '')); });
 		if (buoni.length) {
 			ordini.hidden = buoni.length < 2;
 			ordini.querySelectorAll('a').forEach((a) => { const o = a.getAttribute('data-ordine'); a.href = indirizzo(q, anno, o); if (o === ordine) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); } });
 			const elenco = ordine ? [...buoni].sort((x, y) => (x.articolo.data < y.articolo.data ? 1 : -1)) : buoni;
 			righe.append(lista(elenco, !ordine, 'h2'));
 		} else {
-			if (anno && esito.trovati.some((x) => x.livello > 1)) { const l = nodo('a', 'rimando', 'Cerca in tutti gli anni'); l.href = indirizzo(q, '', ordine); l.addEventListener('click', (e) => { e.preventDefault(); anno = ''; ricorda(true); disegna(); }); avvisi.append(nodo('p', '', l)); }
+			if (anno && esito.trovati.some((x) => x.livello > 1)) { const l = nodo('a', 'rimando', A.tutti); l.href = indirizzo(q, '', ordine); l.addEventListener('click', (e) => { e.preventDefault(); anno = ''; ricorda(true); disegna(); }); avvisi.append(nodo('p', '', l)); }
 			else { senzaUna(q, articoli).forEach((x) => { avvisi.append(nodo('p', '', 'Senza «' + x.tolta.replace(/…$/, '') + '»: ', collega(quanti(x.quanti), x.resta))); }); }
 		}
 		if (sparsi.length) {
-			const d = nodo('details', 'sparsi', nodo('summary', '', (sparsi.length === 1 ? 'Un’altra pubblicazione contiene' : 'Altre ' + sparsi.length + ' pubblicazioni contengono') + ' le stesse parole, ma in punti diversi'));
+			const d = nodo('details', 'sparsi', nodo('summary', '', (sparsi.length === 1 ? A.una : 'Altre ' + sparsi.length + ' ' + A.altre) + ' le stesse parole, ma in punti diversi'));
 			d.addEventListener('toggle', () => { if (d.open && d.children.length < 2) { d.append(lista(sparsi, false, 'h2')); } });
 			righe.append(d);
 			if (!buoni.length) { d.open = true; }
@@ -469,7 +477,7 @@
 			disegna();
 		}).catch(() => {});
 	}
-	function daIndirizzo() { const p = new URLSearchParams(location.search); campo.value = p.get('q') || ''; anno = p.get('anno') || ''; ordine = p.get('ordine') || ''; vai(null); }
+	function daIndirizzo() { const p = new URLSearchParams(location.search); campo.value = p.get('q') || ''; anno = p.get(A.periodo) || ''; ordine = p.get('ordine') || ''; vai(null); }
 	modulo.addEventListener('submit', (e) => { e.preventDefault(); vai(true); });
 	campo.addEventListener('focus', () => { archivio().catch(() => {}); }, { once: true });
 	campo.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => vai(false), 350); });

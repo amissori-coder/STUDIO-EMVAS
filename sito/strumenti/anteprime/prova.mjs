@@ -2,7 +2,7 @@
 // Le immagini di anteprima sono fatte bene e ci sono tutte? node strumenti/anteprime/prova.mjs [radice dell'archivio]
 // Prima parte: il disegno (il testo sta nel suo spazio, il PNG si rilegge uguale, i titoli lunghissimi e le lettere strane non
 // lo rompono). Seconda parte, dopo genera.mjs: ogni circolare, pubblicazione e notizia ha la sua immagine, quella delle notizie
-// del giorno porta la data dell'ultimo giorno, e non ne avanza nessuna. Con --solo-disegno si ferma alla prima parte.
+// del giorno e quella di ogni giorno passato portano la loro data, e non ne avanza nessuna. Con --solo-disegno si ferma alla prima parte.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -123,6 +123,9 @@ if (!argomenti.includes("--solo-disegno")) {
 		if (notizie.length) {
 			const ultimo = notizie.map((n) => n.giorno).sort().at(-1), html = leggi(sito, "notizie", "index.html"), [a, m, g] = ultimo.split("-").map(Number);
 			controlla("notizie", new RegExp(`^anteprime/notizie-${ultimo}-[0-9a-f]{10}\\.png$`));
+			// ogni giorno ha la sua pagina, con la sua data nell'immagine: le notizie di ieri si condividono con la data di ieri
+			const giorni = [...new Set(notizie.map((n) => n.giorno))], senzaGiorno = giorni.filter((g) => { controlla(`notizie/${g}`, new RegExp(`^anteprime/notizie-${g}-[0-9a-f]{10}\\.png$`)); return !new RegExp(`/anteprime/notizie-${g}-`).test(deiSocial(leggi(sito, "notizie", g, "index.html"), "image")); });
+			v("la pagina di ogni giorno ha l'immagine con la sua data", !senzaGiorno.length, `${senzaGiorno.length} senza, per esempio ${senzaGiorno.at(-1)}`);
 			v("l'immagine delle notizie del giorno porta la data dell'ultimo giorno", new RegExp(`/anteprime/notizie-${ultimo}-`).test(deiSocial(html, "image")), deiSocial(html, "image"));
 			v("anche il titolo dell'anteprima delle notizie porta quella data", new RegExp(`^Notizie del ${g === 1 ? "1°" : g} \\S+ ${a}$`).test(deiSocial(html, "title")) && m >= 1, deiSocial(html, "title"));
 		}

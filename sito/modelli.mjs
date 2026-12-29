@@ -579,39 +579,100 @@ export function articolo(a, sito, p) {
 // ---------------------------------------------------------------------------
 // Notizie del giorno
 // ---------------------------------------------------------------------------
-const GIORNI_IN_PAGINA = 5;
-/** Gli ultimi giorni, oppure un mese intero. */
-export function notizie(sito, mese) {
-	const N = sito.notizie, giorni = mese ? mese.giorni : N.giorni.slice(0, GIORNI_IN_PAGINA);
-	return `${testa({
-		percorso: mese ? [["Notizie del giorno", "/notizie/"]] : [], titolo: mese ? `Notizie, ${data(`${mese.mese}-01`, "mese")}` : "Notizie del giorno",
+const GIORNI_IN_PAGINA = 5, SETTIMANA = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
+const giornoDellaSettimana = (iso) => SETTIMANA[(new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay() + 6) % 7];
+const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
+
+/** Il campo di ricerca delle notizie. Con un mese cerca solo lì; i risultati stanno sempre in /notizie/. */
+const cercaNotizie = (id, mese) => `<form class="cerca" role="search" method="get" action="/notizie/">
+	<label class="nascosto" for="${id}">Cerca nelle notizie${mese ? ` di ${data(`${mese}-01`, "mese")}` : ""}</label>
+	<input id="${id}" type="search" name="q" placeholder="${mese ? `Cerca nelle notizie di ${data(`${mese}-01`, "mese")}` : "Cerca nelle notizie: argomento, norma, scadenza o data"}" autocomplete="off" required>
+	${mese ? `<input type="hidden" name="mese" value="${mese}">` : ""}
+	<button type="submit">${icona("cerca")}<span>Cerca</span></button>
+</form>`;
+
+/** Il calendario di un mese: i giorni che hanno notizie portano alla loro pagina. scelto = il giorno aperto. */
+function calendario(sito, mese, scelto) {
+	const N = sito.notizie, [a, m] = mese.split("-").map(Number), giorni = new Date(Date.UTC(a, m, 0)).getUTCDate(), vuoti = (new Date(Date.UTC(a, m - 1, 1)).getUTCDay() + 6) % 7;
+	const conNotizie = new Map(N.giorni.map((g) => [g.giorno, g])), k = N.mesi.findIndex((x) => x.mese === mese), dopo = N.mesi[k - 1], prima = N.mesi[k + 1]; // i mesi sono in ordine dal più recente
+	const caselle = [...Array(vuoti).fill(0), ...Array.from({ length: giorni }, (_, i) => i + 1)];
+	while (caselle.length % 7) caselle.push(0);
+	const casella = (n) => {
+		const iso = `${mese}-${String(n).padStart(2, "0")}`, g = conNotizie.get(iso);
+		if (!n) return "<td></td>";
+		return g ? `<td><a href="${g.indirizzo}" aria-label="${data(iso)}: ${alPlurale(g.sue.length, "notizia", "notizie")}"${attiva(iso === scelto, "date")}>${n}</a></td>` : `<td><span>${n}</span></td>`;
+	};
+	const verso = (x, segno, nome) => (x ? `<a href="${x.indirizzo}" aria-label="${nome}: ${data(`${x.mese}-01`, "mese")}">${segno}</a>` : "<span></span>");
+	return `<div class="calendario">
+		<p class="calendario-mese">${verso(prima, "‹", "Mese precedente")}<a href="/notizie/${mese}/">${data(`${mese}-01`, "mese")}</a>${verso(dopo, "›", "Mese successivo")}</p>
+		<table class="calendario-giorni">
+			<caption class="nascosto">Notizie di ${data(`${mese}-01`, "mese")}: i giorni con un collegamento hanno notizie</caption>
+			<thead><tr>${mappa(SETTIMANA, (g) => `<th scope="col"><span aria-hidden="true">${g[0].toUpperCase()}</span><span class="nascosto">${g}</span></th>`)}</tr></thead>
+			<tbody>${mappa(Array.from({ length: caselle.length / 7 }, (_, r) => caselle.slice(r * 7, r * 7 + 7)), (riga) => `<tr>${mappa(riga, casella)}</tr>`)}</tbody>
+		</table>
+	</div>`;
+}
+
+/** Le notizie in elenco: gli ultimi giorni con la ricerca (o = { testi }), un mese intero ({ mese }) oppure un giorno ({ giorno, prima, dopo }).
+ *  Nella prima i risultati della ricerca li scrive risorse/cerca.js, come per le circolari. */
+export function notizie(sito, o = {}) {
+	const N = sito.notizie, { mese, giorno, testi } = o, giorni = giorno ? [giorno] : mese ? mese.giorni : N.giorni.slice(0, GIORNI_IN_PAGINA);
+	const delMese = giorno ? giorno.giorno.slice(0, 7) : mese ? mese.mese : N.mesi[0].mese, nomeMese = data(`${delMese}-01`, "mese");
+	const vicino = (g, rel, prima) => (g ? `<a rel="${rel}" href="${g.indirizzo}">${prima ? "‹ " : ""}${maiuscola(giornoDellaSettimana(g.giorno))} ${data(g.giorno).replace(/ \d{4}$/, "")}${prima ? "" : " ›"}</a>` : "<span></span>");
+	const elenco = mappa(giorni, ({ giorno: d, sue, indirizzo }) => `<section class="mese giorno"><h2>${giorno ? `${maiuscola(giornoDellaSettimana(d))}, ${alPlurale(sue.length, "notizia", "notizie")}` : `<a href="${indirizzo}">${maiuscola(giornoDellaSettimana(d))} ${data(d)}</a>`}</h2>
+		<ul class="righe">${mappa(sue, (n) => `<li class="riga riga--notizia"><div><p class="riga-sopra">${e(n.materia)}</p><h3><a href="${n.indirizzo}">${e(n.titolo)}</a></h3><p>${e(n.riassunto)}</p></div></li>`)}</ul></section>`);
+	return `${testi ? `<div id="ricerca" data-archivio="notizie" data-testi="${e(JSON.stringify(testi))}" data-sito="${e(sito.studio.indirizzoSito)}">\n` : ""}${testa({
+		percorso: giorno ? [["Notizie del giorno", "/notizie/"], [nomeMese, `/notizie/${delMese}/`]] : mese ? [["Notizie del giorno", "/notizie/"]] : [],
+		titolo: giorno ? `Notizie del ${data(giorno.giorno)}` : mese ? `Notizie, ${nomeMese}` : "Notizie del giorno",
 		testo: "Le novità su fisco, lavoro e impresa spiegate in breve dallo studio. Per gli approfondimenti ci sono le circolari.",
+		dentro: `${cercaNotizie(giorno ? "cerca-giorno" : mese ? "cerca-mese" : "cerca-notizie", mese ? mese.mese : "")}${se(testi, `
+		<details class="aiuto"><summary>Come funziona la ricerca</summary>
+			<ul>
+				<li>Cerca nel testo completo delle notizie di tutti i giorni e mostra il punto in cui le parole compaiono insieme.</li>
+				<li>Singolare e plurale valgono allo stesso modo; le norme, le date e gli importi si possono scrivere come si vuole: DL 104/2023, 31 dicembre 2026, 5000 o 5.000.</li>
+				<li>Le virgolette cercano la frase esatta, il segno meno esclude una parola, l’asterisco la completa: rottam*.</li>
+				<li>Per le notizie di un giorno preciso basta sceglierlo dal calendario; i mesi a fianco restringono i risultati.</li>
+			</ul>
+		</details>`)}`,
 	})}
 <section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
 	<div class="fissa filtri">
+		<h2 class="filtro-titolo">Per giorno</h2>
+		${calendario(sito, delMese, giorno?.giorno)}
 		<h2 class="filtro-titolo">Per mese</h2>
-		<nav class="anni" aria-label="Notizie per mese"><ul>${mappa(N.mesi, (m) => `<li><a href="${m.indirizzo}"${attiva(m === mese, "page")}><b>${data(`${m.mese}-01`, "breve")}</b> <span>${m.quante}</span></a></li>`)}</ul></nav>
+		<nav class="anni" aria-label="Notizie per mese"><ul>
+			<li><a href="/notizie/" data-anno=""${attiva(!mese && !giorno, "page")}><b>Ultime</b> <span>${numero(N.elenco.length)}</span></a></li>
+			${mappa(N.mesi, (m) => `<li><a href="${m.indirizzo}" data-anno="${m.mese}" data-quando="a ${data(`${m.mese}-01`, "mese")}"${attiva(m === mese, "page")}><b>${data(`${m.mese}-01`, "breve")}</b> <span>${m.quante}</span></a></li>`)}
+		</ul></nav>
 		<a class="rimando" href="/circolari/">Le circolari dello studio</a>
 	</div>
-	<div>${mappa(giorni, ({ giorno, sue }) => `<section class="mese giorno"><h2>${data(giorno)}</h2>
-		<ul class="righe">${mappa(sue, (n) => `<li class="riga riga--notizia"><div><p class="riga-sopra">${e(n.materia)}</p><h3><a href="${n.indirizzo}">${e(n.titolo)}</a></h3><p>${e(n.riassunto)}</p></div></li>`)}</ul></section>`)}
+	<div>${se(testi, `
+		<div class="esito-testa"><p class="esito-stato" role="status"></p><p class="ordine" hidden>Ordine: <a href="/notizie/" data-ordine="">pertinenza</a> <a href="/notizie/" data-ordine="data">data</a></p></div>
+		<div class="esito-avvisi"></div>
+		<div class="esito-righe"></div>
+		<noscript><p>La ricerca ha bisogno di JavaScript. In alternativa si può scegliere un giorno dal calendario o un mese.</p></noscript>
+		<div id="sfoglia">`)}${se(giorno, `
+		<nav class="vicini" aria-label="Giorno precedente e successivo">${vicino(o.prima, "prev", true)}${vicino(o.dopo, "next", false)}</nav>`)}
+		${elenco}${!giorno && !mese && N.giorni.length > GIORNI_IN_PAGINA ? `
+		<p class="dopo-elenco"><a class="rimando" href="${N.giorni[GIORNI_IN_PAGINA].indirizzo}">Le notizie del giorno prima: ${data(N.giorni[GIORNI_IN_PAGINA].giorno)}</a></p>` : ""}${se(testi, `
+		</div>`)}
 	</div>
-</div></section>`;
+</div></section>${testi ? `\n</div>\n<script src="/risorse/cerca.js?v=${sito.versione}" defer></script>` : ""}`;
 }
 
-/** Una notizia; altre = quelle dello stesso giorno. */
-export function notizia(n, sito, altre) {
+/** Una notizia; altre = quelle dello stesso giorno; p.parole = l'impronta del dizionario, per chi arriva dalla ricerca. */
+export function notizia(n, sito, altre, p = {}) {
 	const mesi = (Date.parse(sito.oggi) - Date.parse(n.data)) / (30 * 864e5), fonte = sito.studio.notizie?.fonte, m = n.data.slice(0, 7);
 	return `<article>
 	<section class="testa testa--articolo">
 		<div class="largo">
-			<nav class="percorso" aria-label="Percorso"><a href="/">Home</a><a href="/notizie/">Notizie del giorno</a><a href="/notizie/${m}/">${data(n.data, "mese")}</a></nav>
+			<nav class="percorso" aria-label="Percorso"><a href="/">Home</a><a href="/notizie/">Notizie del giorno</a><a href="/notizie/${m}/">${data(n.data, "mese")}</a><a href="/notizie/${n.data}/">${data(n.data).replace(/ \d{4}$/, "")}</a></nav>
 			<h1>${e(n.titolo)}</h1>
 			<p class="testa-dati"><time datetime="${n.data}">${data(n.data)}</time> · ${e(n.materia)}</p>
 		</div>
 	</section>
 	<div class="largo articolo">
-		<div class="articolo-testo">
+		<div class="articolo-testo" data-archivio="notizie" data-parole="${p.parole ?? ""}">
 			${se(mesi > 3, `<p class="avviso-data">Questa notizia è del ${data(n.data)}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
 			<div class="sommario">${n.sommario}</div>
 			<div class="testo">${n.corpo}</div>
@@ -624,6 +685,7 @@ ${se(altre.length, `<section class="sezione sezione--tenue">
 	<div class="largo">
 		<h2 class="titolo-medio">Le altre notizie del ${data(n.data)}</h2>
 		<ul class="altre altre--notizie">${mappa(altre, (x) => `<li><a href="${x.indirizzo}"><span class="riga-sopra">${e(x.materia)}</span><h3>${e(x.titolo)}</h3></a></li>`)}</ul>
+		<p class="dopo-elenco"><a class="rimando" href="/notizie/${n.data}/">Tutte le notizie del ${data(n.data)}</a></p>
 	</div>
 </section>`)}`;
 }

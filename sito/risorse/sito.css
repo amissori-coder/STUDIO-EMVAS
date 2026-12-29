@@ -348,6 +348,26 @@ sup{font-size:.7em;line-height:0}
 .altre--notizie{grid-template-columns:repeat(3,1fr)}
 .altre--notizie h3{margin-top:0}
 .giorno h2{text-transform:none}
+.giorno h2 a:hover{color:var(--blu)}
+/* Notizie: il calendario per scegliere un giorno, e il passaggio al giorno prima e dopo */
+.calendario{max-width:340px;margin-bottom:30px;border:1px solid var(--linea);background:#fff}
+.calendario-mese{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0;border-bottom:1px solid var(--linea);font:600 .95rem/1.3 var(--titoli);text-align:center;text-transform:capitalize}
+.calendario-mese a{display:block;padding:11px 4px;color:var(--inchiostro)}
+.calendario-mese a:hover{color:var(--blu)}
+.calendario-mese a[aria-label]{color:var(--blu);font-size:1.3rem;line-height:1}
+.calendario-giorni{width:100%;border-collapse:collapse;table-layout:fixed}
+.calendario-giorni th{padding:9px 0 3px;color:var(--muto);font:500 .74rem var(--corpo);text-align:center}
+.calendario-giorni td{padding:2px;text-align:center}
+.calendario-giorni tbody tr:last-child td{padding-bottom:8px}
+.calendario-giorni td span,.calendario-giorni td a{display:block;min-height:38px;font-size:.9rem;line-height:38px}
+.calendario-giorni td span{color:var(--muto)}
+.calendario-giorni td a{background:var(--tenue);color:var(--blu);font-weight:600;transition:background-color .2s,color .2s}
+.calendario-giorni td a:hover{background:var(--blu);color:#fff}
+.calendario-giorni td a[aria-current]{background:var(--blu);color:#fff}
+.calendario+.filtro-titolo{margin-top:0}
+.vicini{display:flex;justify-content:space-between;gap:16px;margin:0 0 26px;font:600 .92rem var(--titoli)}
+.vicini a{padding:9px 14px;border:1px solid var(--linea);color:var(--inchiostro);transition:border-color .2s,color .2s}
+.vicini a:hover{border-color:var(--blu);color:var(--blu)}
 .riga--notizia{grid-template-columns:minmax(0,1fr)}
 .notizia-fonte{margin-top:36px;padding-top:22px;border-top:1px solid var(--linea)}
 .altre+.titolo-medio{margin-top:56px}

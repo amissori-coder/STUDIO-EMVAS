@@ -56,7 +56,15 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
 
 - Le scrive ogni mattina Claude dal giornale Eutekne.info: come, con quali regole e quali controlli è in
   `strumenti/notizie/ISTRUZIONI.md`. Sono sintesi originali: il giornale non si copia e non entra nell'archivio.
-- Non sono circolari: non compaiono in `circolari.json`, nel feed e nella ricerca, quindi non fanno partire avvisi ai clienti.
+- Non sono circolari: non compaiono in `circolari.json`, nel feed e nella ricerca delle circolari, quindi non fanno partire
+  avvisi ai clienti.
+- **Per ritrovare quelle dei giorni passati** ogni giorno ha la sua pagina, `/notizie/2026-12-28/`, con il passaggio al giorno
+  prima e a quello dopo e, quando la si condivide, la sua data nell'anteprima. In `/notizie/` e nelle pagine dei mesi un
+  calendario mostra i giorni che hanno notizie; ogni notizia rimanda al suo giorno.
+- **La ricerca nelle notizie** sta in `/notizie/` e usa lo stesso motore delle circolari (`risorse/cerca.js`), con testi e
+  dizionario suoi: `risorse/testi/notizie-2026-12.js`, uno per mese, e `parole-notizie.js`. I due archivi restano separati:
+  chi cerca nelle circolari non trova notizie. I mesi a fianco restringono i risultati; dalle pagine di un mese e di un giorno
+  la ricerca porta sempre a `/notizie/`.
 - Se per più di sette giorni non ne arrivano di nuove la striscia sparisce da sola, e torna con la prossima.
 - La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno

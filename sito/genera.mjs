@@ -156,12 +156,15 @@ function notiziaDa(file) {
 	if (!sommario) errori.push(`${dove}: manca il sommario`);
 	if (d.materia && !MATERIE.includes(d.materia)) errori.push(`${dove}: materia sconosciuta «${d.materia}» (${MATERIE.join(", ")})`);
 	if (!nome.startsWith(`${d.data}-`)) errori.push(`${dove}: il nome del file deve cominciare con la data`);
-	return { slug: nome, indirizzo: `/notizie/${nome}/`, titolo: d.titolo ?? "", data: d.data ?? "", materia: d.materia ?? "", ordine: Number(d.ordine) || 99, sommario, corpo: conTabelle(corpo), riassunto: accorcia(semplice(sommario), 230) };
+	// ogni titolo di paragrafo ha un indirizzo, così la ricerca porta al punto esatto
+	let k = 0;
+	const conIndirizzi = conTabelle(corpo).replace(/<h([2-4])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (_, livello, attributi, dentro) => `<h${livello} id="${attributi.match(/\bid="([^"]+)"/)?.[1] ?? `p${++k}-${slug(dentro)}`}">${dentro}</h${livello}>`);
+	return { slug: nome, indirizzo: `/notizie/${nome}/`, titolo: d.titolo ?? "", data: d.data ?? "", materia: d.materia ?? "", ordine: Number(d.ordine) || 99, sommario, corpo: conIndirizzi, riassunto: accorcia(semplice(sommario), 230) };
 }
 if (fs.existsSync(path.join(C, "notizie"))) {
 	const elenco = fs.readdirSync(path.join(C, "notizie"), { recursive: true }).filter((f) => String(f).endsWith(".html")).map((f) => notiziaDa(path.join(C, "notizie", String(f)))).filter((n) => n.data <= oggi)
 		.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.ordine - b.ordine || (a.slug < b.slug ? -1 : 1)));
-	const perGiorno = Object.entries(Object.groupBy(elenco, (n) => n.data)).map(([giorno, sue]) => ({ giorno, sue }));
+	const perGiorno = Object.entries(Object.groupBy(elenco, (n) => n.data)).map(([giorno, sue]) => ({ giorno, sue, indirizzo: `/notizie/${giorno}/` }));
 	const mesi = Object.entries(Object.groupBy(perGiorno, (g) => g.giorno.slice(0, 7))).map(([mese, giorni]) => ({ mese, giorni, quante: giorni.reduce((s, g) => s + g.sue.length, 0), indirizzo: `/notizie/${mese}/` }));
 	const ultimo = perGiorno[0];
 	if (ultimo) sito.notizie = { elenco, giorni: perGiorno, mesi, striscia: (Date.parse(oggi) - Date.parse(ultimo.giorno)) / 864e5 <= GIORNI_IN_STRISCIA ? ultimo : null };
@@ -247,26 +250,55 @@ if (sito.bandi) {
 }
 
 // ---------------------------------------------------------------------------
-// Notizie: gli ultimi giorni, un elenco per ogni mese, una pagina per notizia
+// La ricerca (risorse/cerca.js) lavora nel browser su file di testi in risorse/testi: quelli delle circolari, uno per anno, e
+// quelli delle notizie, uno per mese. I due archivi restano separati: chi cerca nelle circolari non trova le notizie.
+// ---------------------------------------------------------------------------
+const { piano } = createRequire(import.meta.url)("./risorse/cerca.js");
+const impronta = (t) => createHash("sha256").update(t).digest("hex").slice(0, 8);
+/** Scrive un file di testi; «dove» ne ricorda nome e impronta, così il browser prende sempre quello nuovo. */
+function ricerca(nome, testo, dove) {
+	scrivi(`risorse/testi/${nome}.js`, testo);
+	dove[nome] = impronta(testo);
+}
+/** Il dizionario di un archivio: ogni parola e in quanti testi compare. Dice al motore quali forme esistono davvero. */
+function dizionario(righe) {
+	const quante = new Map();
+	for (const [, titolo, , , , , p] of righe) for (const w of new Set(piano([titolo, ...p.flatMap((x) => [x[2], x[3]])].join(" ")).match(/[a-z0-9]*[a-z][a-z0-9]*/g))) quante.set(w, (quante.get(w) ?? 0) + 1);
+	return [...quante].sort().map(([w, n]) => `${w}:${n.toString(36)}`).join(" ");
+}
+
+// ---------------------------------------------------------------------------
+// Notizie: gli ultimi giorni, un elenco per ogni mese, una pagina per ogni giorno e una per notizia
 // ---------------------------------------------------------------------------
 if (sito.notizie) {
 	const N = sito.notizie;
+	// la ricerca nelle notizie: stesso motore delle circolari, testi e dizionario suoi; in più la materia, da mostrare nei risultati
+	const testiNotizie = N.elenco.map((n) => [n.indirizzo.slice(1, -1), n.titolo, n.data, 0, "", n.riassunto, parti(n), n.materia]), diNotizie = {};
+	ricerca("parole-notizie", `EMVAS.parole(${JSON.stringify(dizionario(testiNotizie))})`, diNotizie);
+	for (const m of N.mesi) ricerca(`notizie-${m.mese}`, `EMVAS.testi(${JSON.stringify(testiNotizie.filter((x) => x[2].startsWith(m.mese)))})`, diNotizie);
 	// «12 notizie su fisco, lavoro e impresa»: le materie sono quelle del giorno, nell'ordine di sempre
 	const quanteNotizie = (sue) => {
 		const materie = ["Fisco", "Lavoro", "Impresa"].filter((m) => sue.some((n) => n.materia === m)).map((m) => m.toLowerCase());
 		return `${sue.length === 1 ? "1 notizia" : `${sue.length} notizie`}${materie.length ? ` su ${materie.length > 1 ? `${materie.slice(0, -1).join(", ")} e ${materie.at(-1)}` : materie[0]}` : ""}`;
 	};
-	// chi condivide il collegamento vede di quale giorno sono le notizie: la pagina mostra la data dell'ultimo giorno e i suoi titoli
-	pagina("/notizie/", { titolo: "Notizie del giorno", sezione: "notizie", descrizione: "Le novità di ogni giorno su fisco, lavoro e impresa, spiegate in breve dallo studio.", aggiornata: N.giorni[0].giorno, condivisa: { titolo: `Notizie del ${M.data(N.giorni[0].giorno)}`, descrizione: accorcia(N.giorni[0].sue.map((n) => n.titolo).join(" · "), 200), immagine: immagine(`notizie-${N.giorni[0].giorno}`, { sopra: "Notizie del giorno", titolo: M.data(N.giorni[0].giorno), sotto: `${quanteNotizie(N.giorni[0].sue)} · ${DOMINIO}`, grande: true }) }, dati: [briciole(["Notizie del giorno", "/notizie/"])] }, M.notizie(sito));
-	for (const m of N.mesi) pagina(m.indirizzo, { titolo: `Notizie, ${M.data(`${m.mese}-01`, "mese")}`, sezione: "notizie", descrizione: `Le notizie su fisco, lavoro e impresa pubblicate dallo studio a ${M.data(`${m.mese}-01`, "mese")}, giorno per giorno.`, aggiornata: m.giorni[0].giorno }, M.notizie(sito, m));
+	// chi condivide il collegamento vede di quale giorno sono le notizie: titolo, descrizione e immagine portano la data e i titoli
+	const condivisaDel = (g) => ({ titolo: `Notizie del ${M.data(g.giorno)}`, descrizione: accorcia(g.sue.map((n) => n.titolo).join(" · "), 200), immagine: immagine(`notizie-${g.giorno}`, { sopra: "Notizie del giorno", titolo: M.data(g.giorno), sotto: `${quanteNotizie(g.sue)} · ${DOMINIO}`, grande: true }) });
+	pagina("/notizie/", { titolo: "Notizie del giorno", sezione: "notizie", descrizione: "Le novità di ogni giorno su fisco, lavoro e impresa, spiegate in breve dallo studio.", aggiornata: N.giorni[0].giorno, condivisa: condivisaDel(N.giorni[0]), dati: [briciole(["Notizie del giorno", "/notizie/"])] }, M.notizie(sito, { testi: diNotizie }));
+	for (const m of N.mesi) pagina(m.indirizzo, { titolo: `Notizie, ${M.data(`${m.mese}-01`, "mese")}`, sezione: "notizie", descrizione: `Le notizie su fisco, lavoro e impresa pubblicate dallo studio a ${M.data(`${m.mese}-01`, "mese")}, giorno per giorno.`, aggiornata: m.giorni[0].giorno }, M.notizie(sito, { mese: m }));
+	// un giorno, una pagina: così le notizie di ieri o di un mese fa si ritrovano e si condividono con la loro data. I giorni sono
+	// in ordine dal più recente: quello «dopo» sta prima nell'elenco.
+	for (const [i, g] of N.giorni.entries()) pagina(g.indirizzo, {
+		titolo: `Notizie del ${M.data(g.giorno)}`, sezione: "notizie", descrizione: accorcia(`${quanteNotizie(g.sue)}: ${g.sue.map((n) => n.titolo).join(" · ")}`, 158), aggiornata: g.giorno, condivisa: condivisaDel(g),
+		dati: [briciole(["Notizie del giorno", "/notizie/"], [M.data(g.giorno), g.indirizzo])],
+	}, M.notizie(sito, { giorno: g, dopo: N.giorni[i - 1], prima: N.giorni[i + 1] }));
 	for (const { sue } of N.giorni) for (const n of sue) {
 		pagina(n.indirizzo, {
 			titolo: n.titolo, sezione: "notizie", tipo: "article", descrizione: accorcia(n.riassunto, 158), aggiornata: n.data, condivisa: { titolo: `Notizie del ${M.data(n.data)} – ${n.titolo}`, immagine: immagine(n.slug, { sopra: `Notizie del ${M.data(n.data)}${n.materia ? ` · ${n.materia}` : ""}`, titolo: n.titolo, sotto: DOMINIO }) },
 			dati: [{
 				"@context": "https://schema.org", "@type": "Article", headline: accorcia(n.titolo, 110), description: n.riassunto, datePublished: n.data, dateModified: n.data, inLanguage: "it", mainEntityOfPage: U + n.indirizzo,
 				author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
-			}, briciole(["Notizie del giorno", "/notizie/"], [n.titolo, n.indirizzo])],
-		}, M.notizia(n, sito, sue.filter((x) => x !== n)));
+			}, briciole(["Notizie del giorno", "/notizie/"], [M.data(n.data), `/notizie/${n.data}/`], [n.titolo, n.indirizzo])],
+		}, M.notizia(n, sito, sue.filter((x) => x !== n), { parole: diNotizie["parole-notizie"] }));
 	}
 }
 
@@ -282,18 +314,10 @@ function parti(a) {
 	for (let i = 1; i < pezzi.length; i += 4) esce.push([pezzi[i + 1], Number(pezzi[i]), semplice(pezzi[i + 2]), righe(pezzi[i + 3])]);
 	return esce;
 }
-const { piano } = createRequire(import.meta.url)("./risorse/cerca.js");
 const testi = articoli.map((a) => [a.slug, a.titolo, a.data.slice(0, 10), a.numero, a.pdf[0]?.indirizzo ?? "", a.riassunto, parti(a)]);
-const impronta = (t) => createHash("sha256").update(t).digest("hex").slice(0, 8);
 const diRicerca = {};
-function ricerca(nome, testo) {
-	scrivi(`risorse/testi/${nome}.js`, testo);
-	diRicerca[nome] = impronta(testo);
-}
-const quante = new Map(); // parola → in quante circolari compare
-for (const [, titolo, , , , , p] of testi) for (const w of new Set(piano([titolo, ...p.flatMap((x) => [x[2], x[3]])].join(" ")).match(/[a-z0-9]*[a-z][a-z0-9]*/g))) quante.set(w, (quante.get(w) ?? 0) + 1);
-ricerca("parole", `EMVAS.parole(${JSON.stringify([...quante].sort().map(([w, n]) => `${w}:${n.toString(36)}`).join(" "))})`);
-for (const { anno } of sito.anni) ricerca(anno, `EMVAS.testi(${JSON.stringify(testi.filter((x) => x[2].startsWith(anno)))})`);
+ricerca("parole", `EMVAS.parole(${JSON.stringify(dizionario(testi))})`, diRicerca);
+for (const { anno } of sito.anni) ricerca(anno, `EMVAS.testi(${JSON.stringify(testi.filter((x) => x[2].startsWith(anno)))})`, diRicerca);
 
 /** Sullo stesso tema: le parole che due circolari hanno in comune nel titolo e nel sommario, e che le altre non hanno. */
 const COMUNI = new Set("novita principali disciplina chiarimenti agenzia entrate proroga termini decreto legge modalita materia presente circolare vengono analizzati particolare quale inoltre disposizioni ambito altre emergenza".split(" "));
