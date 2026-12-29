@@ -237,7 +237,7 @@ function modulo(sito, { argomento = ARGOMENTI[0], riferimento = "" } = {}) {
 	${se(riferimento, `<input type="hidden" name="riferimento" value="${e(riferimento)}">`)}
 	<label for="m-telefono">Numero di telefono</label>
 	<input id="m-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="40" required>
-	<label for="m-email">Email <span class="hint">facoltativa</span></label>
+	<label for="m-email">Email <span class="hint">facoltativa: vi mandiamo una copia della richiesta</span></label>
 	<input id="m-email" name="email" type="email" autocomplete="email" maxlength="254">
 	<input type="text" name="azienda_web" tabindex="-1" autocomplete="off" aria-hidden="true" class="trappola">
 	<p class="modulo-nota">Useremo questi dati solo per ricontattarvi. <a class="rimando" href="/termini-duso-emvas-stp-s-r-l/">Privacy</a></p>
