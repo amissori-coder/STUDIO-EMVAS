@@ -103,7 +103,8 @@ Le notizie del giorno, e quando c'è una circolare, da ascoltare. Una puntata è
 - l'audio, `file/podcast/2026/2026-12-29.mp3` (MP3 mono a 64 kbps, circa 6 MB per 13 minuti), che arriva nel sito con gli altri
   file di `file/`;
 - la scheda, `contenuti/podcast/2026/2026-12-29.html`, con `titolo`, `data`, `audio`, `durata` (secondi) e `peso` (byte); con
-  `circolare: 55` la puntata è quella della circolare n. 55 dell'anno. Sotto l'intestazione si possono scrivere due righe di
+  `circolare: 55` la puntata è quella della circolare n. 55 dell'anno (file `circolare-55.mp3` e `circolare-55.html`: li scrive
+  `prepara.mjs … --circolare=55`, che vuole la circolare già nell'archivio e ne prende il titolo). Sotto l'intestazione si possono scrivere due righe di
   presentazione; senza, il sito usa i titoli delle notizie di quel giorno.
 
 Li scrive tutti e due `strumenti/podcast/prepara.mjs` partendo dall'audio originale (serve `ffmpeg`): come e quando, è in

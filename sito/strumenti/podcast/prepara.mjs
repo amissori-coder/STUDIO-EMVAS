@@ -24,6 +24,17 @@ if (giorno > new Date(Date.now() + 36e5 * 26).toISOString().slice(0, 10)) fermo(
 const esegui = (programma, parametri) => { try { return execFileSync(programma, parametri, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 }); } catch (e) { return fermo(e.code === "ENOENT" ? `manca ${programma}: serve ffmpeg` : `${programma} non è riuscito: ${String(e.stderr ?? e.message).trim().split("\n").at(-1)}`); } };
 const misura = (file) => JSON.parse(esegui("ffprobe", ["-v", "error", "-show_entries", "format=duration,bit_rate:stream=codec_type,codec_name,channels", "-of", "json", file]));
 
+// 0. il podcast di una circolare vuole la circolare già nell'archivio: da lì prende il titolo
+let dellaCircolare = "";
+if (circolare) {
+	const cartella = path.join(QUI, "contenuti/articoli", giorno.slice(0, 4));
+	for (const f of fs.existsSync(cartella) ? fs.readdirSync(cartella).filter((x) => x.endsWith(".html")) : []) {
+		const testa = fs.readFileSync(path.join(cartella, f), "utf8").split(/^---\s*$/m)[1] ?? "";
+		if (new RegExp(`^numero:\\s*${Number(circolare)}\\s*$`, "m").test(testa)) dellaCircolare = /^titolo:\s*(.*)$/m.exec(testa)?.[1].trim() ?? "";
+	}
+	if (!dellaCircolare) fermo(`la circolare n. ${circolare}/${giorno.slice(0, 4)} non è nell'archivio: prima si pubblica la circolare, poi il suo podcast`);
+}
+
 // 1. è davvero un audio, di una durata sensata
 const prima = misura(origine), traccia = prima.streams?.find((s) => s.codec_type === "audio"), durata = Number(prima.format?.duration);
 if (!traccia) fermo("nel file non c'è una traccia audio");
@@ -46,7 +57,7 @@ fs.renameSync(provvisorio, audio);
 
 // 3. la scheda: quello che il sito non può sapere da solo
 const [, m, g] = giorno.split("-").map(Number), inLettere = `${g === 1 ? "1°" : g} ${MESI[m - 1]} ${anno}`;
-const titolo = opzione("titolo") ?? (circolare ? `Circolare n. ${circolare}/${anno}` : `Le notizie del ${inLettere}`);
+const titolo = opzione("titolo") ?? (circolare ? `Circolare n. ${circolare}/${anno} – ${dellaCircolare}` : `Le notizie del ${inLettere}`);
 const peso = fs.statSync(audio).size, vecchia = fs.existsSync(scheda) ? fs.readFileSync(scheda, "utf8") : "", note = vecchia.split(/^---\s*$/m).slice(2).join("---").trim();
 fs.writeFileSync(scheda, `---\ntitolo: ${titolo}\ndata: ${giorno}\naudio: /podcast/${anno}/${nome}.mp3\ndurata: ${Math.round(nuova)}\npeso: ${peso}\n${circolare ? `circolare: ${circolare}\n` : ""}---\n${note ? `${note}\n` : ""}`);
 console.log(`Puntata pronta: ${path.relative(QUI, audio)} · ${Math.floor(nuova / 60)} min ${String(Math.round(nuova % 60)).padStart(2, "0")} s · ${(peso / 1048576).toFixed(1)} MB (l'originale ne pesava ${(fs.statSync(origine).size / 1048576).toFixed(1)}) · scheda ${path.relative(QUI, scheda)}`);
