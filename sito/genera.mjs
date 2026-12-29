@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as M from "./modelli.mjs";
+import { anteprima as disegna, impronta as improntaAnteprima } from "./strumenti/anteprime/disegna.mjs";
 
 const QUI = path.dirname(fileURLToPath(import.meta.url));
 const opzione = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -198,6 +199,17 @@ function pagina(percorso, p, corpo) {
 }
 
 const U = studio.indirizzoSito;
+
+// Le immagini di anteprima (strumenti/anteprime): quelle che si vedono condividendo il collegamento di una circolare, di una
+// pubblicazione, di una notizia o delle notizie del giorno. Qui si prende nota di quali servono; si disegnano in fondo.
+// Il nome porta un'impronta del testo: se cambia il titolo cambia l'indirizzo, e nessuno resta con l'immagine vecchia.
+const DOMINIO = U.replace(/^https?:\/\//, ""), daDisegnare = new Map();
+function immagine(nome, v) {
+	if (ANTEPRIMA) return undefined; // nella copia da aprire sul computer non servono
+	const rel = `anteprime/${nome}-${improntaAnteprima(v)}.png`;
+	daDisegnare.set(rel, v);
+	return { indirizzo: `/${rel}`, testo: [v.sopra, v.titolo].filter(Boolean).join(": ") };
+}
 const organizzazione = {
 	"@context": "https://schema.org", "@type": ["AccountingService", "LegalService"], "@id": `${U}/#studio`, name: studio.nome, alternateName: "Emvas", url: `${U}/`, logo: `${U}/risorse/img/logo.png`, image: `${U}/risorse/img/condivisione.jpg`,
 	description: studio.descrizione, telephone: `+39 ${studio.telefono}`, ...(studio.email && { email: studio.email }), address: { "@type": "PostalAddress", streetAddress: studio.via, postalCode: studio.cap, addressLocality: studio.citta, addressCountry: "IT" },
@@ -239,12 +251,17 @@ if (sito.bandi) {
 // ---------------------------------------------------------------------------
 if (sito.notizie) {
 	const N = sito.notizie;
+	// «12 notizie su fisco, lavoro e impresa»: le materie sono quelle del giorno, nell'ordine di sempre
+	const quanteNotizie = (sue) => {
+		const materie = ["Fisco", "Lavoro", "Impresa"].filter((m) => sue.some((n) => n.materia === m)).map((m) => m.toLowerCase());
+		return `${sue.length === 1 ? "1 notizia" : `${sue.length} notizie`}${materie.length ? ` su ${materie.length > 1 ? `${materie.slice(0, -1).join(", ")} e ${materie.at(-1)}` : materie[0]}` : ""}`;
+	};
 	// chi condivide il collegamento vede di quale giorno sono le notizie: la pagina mostra la data dell'ultimo giorno e i suoi titoli
-	pagina("/notizie/", { titolo: "Notizie del giorno", sezione: "notizie", descrizione: "Le novità di ogni giorno su fisco, lavoro e impresa, spiegate in breve dallo studio.", aggiornata: N.giorni[0].giorno, condivisa: { titolo: `Notizie del ${M.data(N.giorni[0].giorno)}`, descrizione: accorcia(N.giorni[0].sue.map((n) => n.titolo).join(" · "), 200) }, dati: [briciole(["Notizie del giorno", "/notizie/"])] }, M.notizie(sito));
+	pagina("/notizie/", { titolo: "Notizie del giorno", sezione: "notizie", descrizione: "Le novità di ogni giorno su fisco, lavoro e impresa, spiegate in breve dallo studio.", aggiornata: N.giorni[0].giorno, condivisa: { titolo: `Notizie del ${M.data(N.giorni[0].giorno)}`, descrizione: accorcia(N.giorni[0].sue.map((n) => n.titolo).join(" · "), 200), immagine: immagine(`notizie-${N.giorni[0].giorno}`, { sopra: "Notizie del giorno", titolo: M.data(N.giorni[0].giorno), sotto: `${quanteNotizie(N.giorni[0].sue)} · ${DOMINIO}`, grande: true }) }, dati: [briciole(["Notizie del giorno", "/notizie/"])] }, M.notizie(sito));
 	for (const m of N.mesi) pagina(m.indirizzo, { titolo: `Notizie, ${M.data(`${m.mese}-01`, "mese")}`, sezione: "notizie", descrizione: `Le notizie su fisco, lavoro e impresa pubblicate dallo studio a ${M.data(`${m.mese}-01`, "mese")}, giorno per giorno.`, aggiornata: m.giorni[0].giorno }, M.notizie(sito, m));
 	for (const { sue } of N.giorni) for (const n of sue) {
 		pagina(n.indirizzo, {
-			titolo: n.titolo, sezione: "notizie", tipo: "article", descrizione: accorcia(n.riassunto, 158), aggiornata: n.data, condivisa: { titolo: `Notizie del ${M.data(n.data)} – ${n.titolo}` },
+			titolo: n.titolo, sezione: "notizie", tipo: "article", descrizione: accorcia(n.riassunto, 158), aggiornata: n.data, condivisa: { titolo: `Notizie del ${M.data(n.data)} – ${n.titolo}`, immagine: immagine(n.slug, { sopra: `Notizie del ${M.data(n.data)}${n.materia ? ` · ${n.materia}` : ""}`, titolo: n.titolo, sotto: DOMINIO }) },
 			dati: [{
 				"@context": "https://schema.org", "@type": "Article", headline: accorcia(n.titolo, 110), description: n.riassunto, datePublished: n.data, dateModified: n.data, inLanguage: "it", mainEntityOfPage: U + n.indirizzo,
 				author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
@@ -302,14 +319,16 @@ for (const x of sito.anni) pagina(x.indirizzo, { titolo: `Circolari ${x.anno}`, 
 for (const [i, a] of articoli.entries()) {
 	// nell'anteprima di chi condivide il collegamento: per una circolare il suo nome (numero, anno e titolo) e la data nella
 	// riga sotto; per le altre pubblicazioni, che spesso hanno titoli simili, la data davanti al titolo
+	// L'immagine dice le stesse cose: «Circolare n. 55/2026» sopra il titolo e la data in basso, oppure la data sopra il titolo.
 	const condivisa = a.numero
-		? { titolo: `Circolare n. ${a.numero}/${a.data.slice(0, 4)} – ${a.titolo}`, descrizione: accorcia(`${M.data(a.data)} · ${a.riassunto}`, 170) }
-		: { titolo: `${M.data(a.data)} – ${a.titolo}` };
+		? { titolo: `Circolare n. ${a.numero}/${a.data.slice(0, 4)} – ${a.titolo}`, descrizione: accorcia(`${M.data(a.data)} · ${a.riassunto}`, 170), immagine: immagine(a.slug, { sopra: `Circolare n. ${a.numero}/${a.data.slice(0, 4)}`, titolo: a.titolo, sotto: `${M.data(a.data)} · ${DOMINIO}` }) }
+		: { titolo: `${M.data(a.data)} – ${a.titolo}`, immagine: immagine(a.slug, { sopra: M.data(a.data), titolo: a.titolo, sotto: DOMINIO }) };
 	pagina(a.indirizzo, {
 		titolo: a.titolo, sezione: "circolari", tipo: "article", descrizione: accorcia(a.riassunto, 158), aggiornata: a.modificato, condivisa,
 		dati: [{
 			"@context": "https://schema.org", "@type": "Article", headline: accorcia(a.titolo, 110), description: a.riassunto, datePublished: a.data.slice(0, 10), dateModified: a.modificato.slice(0, 10), inLanguage: "it", mainEntityOfPage: U + a.indirizzo,
 			author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
+			...(condivisa.immagine && { image: U + condivisa.immagine.indirizzo }),
 			...(a.pdf.length && { encoding: a.pdf.map((p) => ({ "@type": "MediaObject", contentUrl: U + p.indirizzo, encodingFormat: "application/pdf", name: p.nome })) }),
 		}, briciole(["Circolari", "/circolari/"], [a.data.slice(0, 4), `/circolari/${a.data.slice(0, 4)}/`], [a.titolo, a.indirizzo])],
 	}, M.articolo(a, sito, { affini: affini(i), dopo: articoli[i - 1], prima: articoli[i + 1], parole: diRicerca.parole }));
@@ -342,6 +361,20 @@ scrivi(".nojekyll", "");
 
 fs.cpSync(risorse, path.join(USCITA, "risorse"), { recursive: true });
 if (!ANTEPRIMA && fs.existsSync(FILE)) fs.cpSync(FILE, USCITA, { recursive: true });
+
+// Le immagini di anteprima. Ognuna costa qualche centesimo di secondo: quelle già disegnate con lo stesso nome (stesso testo,
+// stesso disegno) si riprendono dalla cartella .anteprime, che resta sul computer di chi prova e non entra nell'archivio.
+if (daDisegnare.size) {
+	const tenute = path.join(QUI, ".anteprime");
+	fs.mkdirSync(tenute, { recursive: true }); fs.mkdirSync(path.join(USCITA, "anteprime"), { recursive: true });
+	for (const [rel, v] of daDisegnare) {
+		const f = path.join(tenute, path.basename(rel));
+		if (!fs.existsSync(f)) { fs.writeFileSync(`${f}.parte`, disegna(v)); fs.renameSync(`${f}.parte`, f); }
+		fs.copyFileSync(f, path.join(USCITA, rel));
+	}
+	const servono = new Set([...daDisegnare.keys()].map((r) => path.basename(r)));
+	for (const f of fs.readdirSync(tenute)) if (!servono.has(f)) fs.rmSync(path.join(tenute, f));
+}
 
 // un PDF o un'immagine che non c'è si vede subito qui, non dai visitatori
 if (!ANTEPRIMA) {

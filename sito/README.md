@@ -96,7 +96,20 @@ che si condividono più spesso `genera.mjs` passa a `pagina()` la voce `condivis
 - **circolari** (le pubblicazioni con `numero`): «Circolare n. 55/2026 – titolo», con la data all'inizio della riga sotto;
 - **altre pubblicazioni**: la data davanti al titolo.
 
-Il titolo della pagina, quello che vede Google e l'immagine dell'anteprima (`risorse/img/condivisione.jpg`) non cambiano.
+Il titolo della pagina e quello che vede Google non cambiano.
+
+Le stesse pagine hanno anche la **loro immagine** (1200×630, in `pubblico/anteprime/`), nello stile di quella dello studio: sopra
+«Circolare n. 55/2026» o «Notizie del 29 dicembre 2026», poi il titolo, in basso la data e l'indirizzo del sito; per la pagina
+delle notizie la data è scritta in grande. Tutte le altre pagine tengono l'immagine dello studio, `risorse/img/condivisione.jpg`.
+
+- Le disegna `strumenti/anteprime/disegna.mjs` a ogni pubblicazione, con il solo Node: sceglie la misura del titolo secondo la
+  lunghezza, va a capo, tronca con i puntini i titoli che non finiscono più. Il nome del file porta un'impronta del testo:
+  se il titolo cambia, cambia anche l'indirizzo dell'immagine.
+- Il fondo (blu, logo, la «V») e la forma delle lettere di Montserrat e Inter stanno in `strumenti/anteprime/disegno.bin`.
+  Si rifà solo se cambiano logo, colori o caratteri: `node strumenti/anteprime/prepara.cjs` (serve Playwright; legge
+  `prepara.html`). Una lettera che il carattere non ha perde l'accento o cade: la prova lo segnala senza fermare niente.
+- Sul computer di chi prova le immagini già disegnate restano in `.anteprime/` (fuori dall'archivio) e non si rifanno.
+- `strumenti/anteprime/prova.mjs` controlla il disegno e che ogni circolare e ogni notizia abbia la sua immagine.
 
 ## I bandi
 
@@ -129,6 +142,7 @@ Serve solo Node 22, senza installare altro:
 node genera.mjs && node prova.mjs          # le pagine finiscono in pubblico/
 node prova-cerca.mjs                       # precisione della ricerca, sull'archivio vero
 node strumenti/notizie/prova.mjs           # le notizie del giorno ci sono tutte
+node strumenti/anteprime/prova.mjs         # le immagini di anteprima ci sono tutte e sono fatte bene
 node genera.mjs --anteprima                # versione che si apre con un doppio clic, senza PDF
 ```
 

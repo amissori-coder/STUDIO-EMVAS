@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Il foglio da cui strumenti/anteprime/prepara.cjs ricava il fondo e i caratteri delle immagini di anteprima.
+     Non è una pagina del sito: si apre solo da quel programma. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Titoli;font-weight:100 900;src:url(../../risorse/font/montserrat-latin.woff2) format("woff2")}
+@font-face{font-family:Corpo;font-weight:300 800;src:url(../../risorse/font/inter-latin.woff2) format("woff2")}
+html,body{margin:0;background:transparent}
+/* la «V» in bianco su nero: dice quanto ogni punto ne è coperto; il colore e la sfumatura li calcola prepara.cjs */
+#fondo{position:relative;width:1200px;height:630px;overflow:hidden;background:#000}
+#fondo .v{position:absolute;left:747px;top:0;width:751px;height:821px}
+#logo{position:absolute;left:0;top:700px;width:330px;height:auto}
+#prova{position:absolute;left:0;top:0;font:600 20px Titoli}#prova b{font:400 20px Corpo}
+</style>
+<div id="fondo">
+	<svg class="v" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 700"><path fill="#fff" d="M0 0h168l182 456L526 0h114L388 700h-76z"/></svg>
+</div>
+<img id="logo" src="../../risorse/img/logo-bianco.png" alt="">
+<p id="prova">Titoli <b>Corpo</b></p>

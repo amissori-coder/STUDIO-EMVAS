@@ -34,7 +34,8 @@ export const telefono = (s) => `tel:+39${s.telefono.replace(/\D/g, "")}`;
 // Cornice
 // ---------------------------------------------------------------------------
 /** L'intera pagina. p: { percorso, titolo, descrizione, sezione, tipo, dati (JSON-LD), testa (HTML in più), indicizza,
- *  condivisa: { titolo, descrizione } = quello che compare nell'anteprima quando si condivide il collegamento, se diverso } */
+ *  condivisa: { titolo, descrizione, immagine: { indirizzo, testo } } = quello che compare nell'anteprima quando si condivide
+ *  il collegamento, se diverso dal titolo della pagina e dall'immagine dello studio } */
 export function cornice(sito, p, corpo) {
 	const s = sito.studio;
 	const assoluto = s.indirizzoSito + p.percorso;
@@ -52,8 +53,10 @@ ${se(p.descrizione, `<meta name="description" content="${e(p.descrizione)}">\n`)
 <meta property="og:locale" content="it_IT">
 <meta property="og:title" content="${e(p.condivisa?.titolo ?? p.titolo)}">
 ${se(p.condivisa?.descrizione ?? p.descrizione, `<meta property="og:description" content="${e(p.condivisa?.descrizione ?? p.descrizione)}">\n`)}<meta property="og:url" content="${e(assoluto)}">
-<meta property="og:image" content="${s.indirizzoSito}/risorse/img/condivisione.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="${s.indirizzoSito}${p.condivisa?.immagine?.indirizzo ?? "/risorse/img/condivisione.jpg"}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+${p.condivisa?.immagine ? `<meta property="og:image:type" content="image/png">\n<meta property="og:image:alt" content="${e(p.condivisa.immagine.testo)}">\n` : ""}<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05203d">
 <link rel="icon" href="/risorse/img/icona.svg" type="image/svg+xml">
 ${se(!sito.anteprima, `<link rel="preload" href="/risorse/font/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>`)}
