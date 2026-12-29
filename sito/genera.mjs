@@ -254,8 +254,13 @@ pagina("/circolari/", { titolo: "Circolari", sezione: "circolari", descrizione: 
 for (const x of sito.anni) pagina(x.indirizzo, { titolo: `Circolari ${x.anno}`, sezione: "circolari", descrizione: `Le ${x.quanti} pubblicazioni dello studio nel ${x.anno}, mese per mese, con il testo completo e il PDF.` }, M.anno(sito, x.anno));
 
 for (const [i, a] of articoli.entries()) {
+	// nell'anteprima di chi condivide il collegamento: per una circolare il suo nome (numero, anno e titolo) e la data nella
+	// riga sotto; per le altre pubblicazioni, che spesso hanno titoli simili, la data davanti al titolo
+	const condivisa = a.numero
+		? { titolo: `Circolare n. ${a.numero}/${a.data.slice(0, 4)} – ${a.titolo}`, descrizione: accorcia(`${M.data(a.data)} · ${a.riassunto}`, 170) }
+		: { titolo: `${M.data(a.data)} – ${a.titolo}` };
 	pagina(a.indirizzo, {
-		titolo: a.titolo, sezione: "circolari", tipo: "article", descrizione: accorcia(a.riassunto, 158), aggiornata: a.modificato,
+		titolo: a.titolo, sezione: "circolari", tipo: "article", descrizione: accorcia(a.riassunto, 158), aggiornata: a.modificato, condivisa,
 		dati: [{
 			"@context": "https://schema.org", "@type": "Article", headline: accorcia(a.titolo, 110), description: a.riassunto, datePublished: a.data.slice(0, 10), dateModified: a.modificato.slice(0, 10), inLanguage: "it", mainEntityOfPage: U + a.indirizzo,
 			author: { "@type": "Organization", name: studio.nome, url: `${U}/` }, publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome, logo: `${U}/risorse/img/logo.png` },
