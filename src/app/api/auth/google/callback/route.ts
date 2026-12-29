@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { exchangeCodeForTokens, fetchGoogleUserInfo, isGoogleConfigured } from "@/lib/auth/google";
-import { apriSessione, richiedeCodice } from "@/lib/auth/accesso";
+import { apriSessione, preparaAttivazione, richiedeCodice } from "@/lib/auth/accesso";
+import { deveAttivareDuePassaggi } from "@/lib/auth/protezioni";
 import { avviaSecondoPasso } from "@/lib/auth/secondo-passo";
 import { getCurrentUser, isStaff } from "@/lib/auth/guards";
 import { isSafeInternalPath } from "@/lib/auth/redirect";
@@ -60,6 +61,7 @@ export async function GET(request: NextRequest) {
     let user;
     let sessionVersion = 0;
     let serveCodice = false;
+    let deveAttivare = false;
     if (state.mode === "connect") {
       user = await getCurrentUser();
       if (!user || !isStaff(user)) return fail("google-utente", "connect");
@@ -71,6 +73,8 @@ export async function GET(request: NextRequest) {
       // Google sostituisce la password, non il codice: con la verifica in due passaggi attiva si passa
       // comunque dalla pagina del codice
       serveCodice = richiedeCodice(found);
+      // e chi non l'ha ancora, se per lo studio è obbligatoria, la configura prima di entrare
+      deveAttivare = deveAttivareDuePassaggi(found);
     }
 
     // I permessi possono essere deselezionati nella schermata di consenso: un servizio richiesto ma non
@@ -124,6 +128,14 @@ export async function GET(request: NextRequest) {
       await avviaSecondoPasso({ sub: user.id, sv: sessionVersion, metodo: "google", next: state.next ?? "" });
       await audit({ userId: user.id, azione: "LOGIN_ATTESA_CODICE", entita: "User", entitaId: user.id, dettagli: { metodo: "google" } });
       const res = NextResponse.redirect(new URL("/login/codice", request.url));
+      res.cookies.delete(STATE_COOKIE);
+      return res;
+    }
+    if (state.mode === "login" && deveAttivare) {
+      await preparaAttivazione(user.id);
+      await avviaSecondoPasso({ sub: user.id, sv: sessionVersion, metodo: "google", next: state.next ?? "" });
+      await audit({ userId: user.id, azione: "LOGIN_ATTESA_ATTIVAZIONE", entita: "User", entitaId: user.id, dettagli: { metodo: "google" } });
+      const res = NextResponse.redirect(new URL("/login/attiva", request.url));
       res.cookies.delete(STATE_COOKIE);
       return res;
     }

@@ -135,6 +135,7 @@ npm run lint        # eslint
 npm run build       # build di produzione
 npm run test:unit   # test unitari (calendario fiscale, regole adempimenti, parsing Gmail, sicurezza)
 npm run test:e2e    # smoke test con browser su tutte le pagine (richiede server avviato e dati demo, BASE_URL)
+npm run test:e2e:accesso # accesso protetto: «Non sono un robot» e verifica in due passaggi obbligatoria per lo studio
 npm run test:e2e:flussi  # flussi chiave: filtri scadenze, pratiche a passaggi, invalidazione sessioni, upload/download dal portale
                          # entrambi entrano con ADMIN_EMAIL e ADMIN_PASSWORD letti dal file .env
 npm run db:studio   # Prisma Studio per ispezionare i dati

@@ -617,8 +617,10 @@ Se a non poter entrare è l'unico amministratore, la si azzera dal server:
 cd /opt/studio-emvas && docker compose exec app npx tsx scripts/azzera-2fa.ts nome@studio.it
 ```
 
-L'account viene disconnesso ovunque e al prossimo accesso basta la password: riattiva subito la
-verifica da Impostazioni. L'operazione resta nel registro delle operazioni.
+L'account viene disconnesso ovunque. Per chi lavora nello studio la verifica in due passaggi è obbligatoria: al
+prossimo accesso, dopo la password, la piattaforma chiede di collegare di nuovo l'app sul telefono. (Se l'obbligo è
+stato tolto con `DUE_PASSAGGI_STAFF=facoltativi` basta la password, e la verifica si riattiva da Impostazioni.)
+L'operazione resta nel registro delle operazioni.
 
 ---
 

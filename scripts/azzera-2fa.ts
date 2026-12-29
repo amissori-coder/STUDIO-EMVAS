@@ -38,7 +38,7 @@ async function main() {
     await prisma.auditLog.create({
       data: { azione: "TOTP_AZZERATA_DA_SERVER", entita: "User", entitaId: user.id, dettagli: JSON.stringify({ nome: user.nome, email }) },
     });
-    console.log(`Verifica in due passaggi di ${user.nome} (${email}) azzerata. Ora si accede con la sola password: riattivala subito da Impostazioni.`);
+    console.log(`Verifica in due passaggi di ${user.nome} (${email}) azzerata. Al prossimo accesso, dopo la password, la piattaforma chiede di collegare di nuovo l'app (se l'obbligo è stato tolto dal file .env basta la password: riattivala da Impostazioni).`);
   } finally {
     await prisma.$disconnect();
   }

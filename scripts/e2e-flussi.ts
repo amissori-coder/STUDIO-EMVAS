@@ -9,7 +9,7 @@
 // Uso: BASE_URL=http://localhost:3000 npx tsx scripts/e2e-flussi.ts
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import fs from "node:fs";
-import { accedi, attendiPassoSuccessivo, codiceAdesso, inserisciCodice } from "./accesso-e2e";
+import { accedi, attendiPassoSuccessivo, codiceAdesso, inserisciCodice, spuntaRobot } from "./accesso-e2e";
 import { codiceDelPasso, generaCodiciRecupero, generaSegreto, impronta, passoDi } from "../src/lib/auth/totp";
 import path from "node:path";
 import os from "node:os";
@@ -59,6 +59,7 @@ async function soloPassword(page: Page, email: string, password: string) {
   await page.goto(`${BASE}/login`);
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
+  await spuntaRobot(page);
   await Promise.all([page.waitForURL((u) => u.pathname !== "/login", { timeout: 20000 }).catch(() => null), page.click('button[type="submit"]')]);
 }
 

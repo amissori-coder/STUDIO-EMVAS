@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
-import { apriSessione, richiedeCodice } from "@/lib/auth/accesso";
+import { apriSessione, preparaAttivazione, richiedeCodice } from "@/lib/auth/accesso";
+import { antirobotAttivo, deveAttivareDuePassaggi } from "@/lib/auth/protezioni";
+import { sfidaSuperata } from "@/lib/segreti";
 import { destinazioneDopoAccesso } from "@/lib/auth/redirect";
 import { avviaSecondoPasso } from "@/lib/auth/secondo-passo";
 import {
@@ -45,6 +47,12 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return { error: `Troppi tentativi di accesso. Riprova tra ${minuti(attesa)}.` };
   }
 
+  // «Non sono un robot»: il calcolo fatto dal browser quando si spunta la casella. Vale per un solo tentativo, giusto o
+  // sbagliato: chi prova molte password paga il calcolo ogni volta. Non conta tra i tentativi falliti.
+  if (antirobotAttivo() && !sfidaSuperata(String(formData.get("sfida") ?? ""), String(formData.get("sfida_numero") ?? ""))) {
+    return { error: "Spunta «Non sono un robot» e riprova." };
+  }
+
   const user = await prisma.user.findUnique({ where: { email } });
   const ok = user && user.attivo && (await verifyPassword(password, user.passwordHash));
   if (!ok) {
@@ -60,6 +68,14 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     await avviaSecondoPasso({ sub: user.id, sv: user.sessionVersion, metodo: "password", next });
     await audit({ userId: user.id, azione: "LOGIN_ATTESA_CODICE", entita: "User", entitaId: user.id, dettagli: { metodo: "password", ip } });
     redirect("/login/codice");
+  }
+
+  if (deveAttivareDuePassaggi(user)) {
+    // per lo studio la verifica in due passaggi è obbligatoria: chi non l'ha la configura adesso, prima di entrare
+    await preparaAttivazione(user.id);
+    await avviaSecondoPasso({ sub: user.id, sv: user.sessionVersion, metodo: "password", next });
+    await audit({ userId: user.id, azione: "LOGIN_ATTESA_ATTIVAZIONE", entita: "User", entitaId: user.id, dettagli: { metodo: "password", ip } });
+    redirect("/login/attiva");
   }
 
   resetRateLimit(keyEmail);

@@ -35,7 +35,7 @@ function CampoCodice({ id, recupero = false }: { id: string; recupero?: boolean 
 }
 
 /** I codici di recupero appena generati: si vedono una volta sola, quindi si copiano o si scaricano subito. */
-function CodiciRecupero({ codici, onChiudi }: { codici: string[]; onChiudi: () => void }) {
+export function CodiciRecupero({ codici, onChiudi, etichettaChiudi = "Li ho salvati" }: { codici: string[]; onChiudi: () => void; etichettaChiudi?: string }) {
   const [copiati, setCopiati] = useState(false);
   const testo = `Studio EMVAS - codici di recupero della verifica in due passaggi\nOgni codice vale una volta sola.\n\n${codici.join("\n")}\n`;
   return (
@@ -73,14 +73,14 @@ function CodiciRecupero({ codici, onChiudi }: { codici: string[]; onChiudi: () =
           Scarica
         </a>
         <Button type="button" size="sm" onClick={onChiudi}>
-          Li ho salvati
+          {etichettaChiudi}
         </Button>
       </div>
     </div>
   );
 }
 
-export function DuePassaggiCard({ dati, hasPassword, avvisoRecupero }: { dati: StatoDuePassaggi; hasPassword: boolean; avvisoRecupero: number | null }) {
+export function DuePassaggiCard({ dati, hasPassword, avvisoRecupero, obbligatoria = false }: { dati: StatoDuePassaggi; hasPassword: boolean; avvisoRecupero: number | null; obbligatoria?: boolean }) {
   // tutti gli stati delle azioni stanno qui in cima: il componente resta montato quando la pagina si
   // aggiorna dopo l'azione, quindi i codici appena generati e le conferme non spariscono
   const [avvio, avvia] = useActionState<DuePassaggiState, FormData>(() => avviaConfigurazioneAction(), {});
@@ -176,8 +176,13 @@ export function DuePassaggiCard({ dati, hasPassword, avvisoRecupero }: { dati: S
           </details>
 
           <details className="rounded-lg border border-slate-200 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-slate-800">Disattiva la verifica in due passaggi</summary>
-            <p className="mt-2 text-xs text-slate-500">Se hai perso il telefono puoi usare un codice di recupero al posto del codice dell&apos;app.</p>
+            <summary className="cursor-pointer text-sm font-medium text-slate-800">{obbligatoria ? "Cambia telefono o app" : "Disattiva la verifica in due passaggi"}</summary>
+            <p className="mt-2 text-xs text-slate-500">
+              {obbligatoria
+                ? "Per lo studio la verifica in due passaggi è obbligatoria. Disattivandola esci dalla piattaforma: al prossimo accesso, dopo la password, colleghi la nuova app. "
+                : ""}
+              Se hai perso il telefono puoi usare un codice di recupero al posto del codice dell&apos;app.
+            </p>
             {disattiva.error && (
               <Alert kind="error" className="mt-2">
                 {disattiva.error}
@@ -194,7 +199,7 @@ export function DuePassaggiCard({ dati, hasPassword, avvisoRecupero }: { dati: S
               </Field>
               <div className="sm:col-span-2">
                 <SubmitButton variant="danger" pendingText="Disattivazione…">
-                  Disattiva
+                  {obbligatoria ? "Disattiva ed esci" : "Disattiva"}
                 </SubmitButton>
               </div>
             </form>

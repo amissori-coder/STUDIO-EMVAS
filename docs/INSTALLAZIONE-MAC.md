@@ -441,12 +441,17 @@ bash ~/StudioEMVAS/deploy/verifica.sh
 
 ### Telefono perso con la verifica in due passaggi attiva
 
-Vale quanto scritto in [`INSTALLAZIONE.md`](INSTALLAZIONE.md), punto 12. Se a non poter entrare è
-l'unico amministratore, dal Mac:
+Per lo studio la verifica in due passaggi è obbligatoria: chi perde il telefono entra con un codice di recupero, oppure
+un amministratore gliela azzera da **Team** e al prossimo accesso la riconfigura. Vale quanto scritto in
+[`INSTALLAZIONE.md`](INSTALLAZIONE.md), punto 12. Se a non poter entrare è l'unico amministratore, dal Mac:
 
 ```bash
 cd ~/StudioEMVAS && docker compose exec app npx tsx scripts/azzera-2fa.ts nome@studio.it
 ```
+
+Dopo l'azzeramento si entra con la password e si collega di nuovo l'app. Le due protezioni dell'accesso si possono
+spegnere dal file `.env` (poi `docker compose up -d`): `DUE_PASSAGGI_STAFF=facoltativi` toglie l'obbligo,
+`ACCESSO_ANTIROBOT=spento` toglie la casella «Non sono un robot». Senza quelle righe sono attive tutte e due.
 
 ---
 

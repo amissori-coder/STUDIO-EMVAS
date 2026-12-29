@@ -2,6 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { createSession } from "@/lib/auth/session";
 import { chiudiSecondoPasso } from "@/lib/auth/secondo-passo";
+import { generaSegreto } from "@/lib/auth/totp";
+import { haDuePassaggi } from "@/lib/auth/protezioni";
 import type { Ruolo } from "@/lib/constants";
 
 /**
@@ -16,5 +18,13 @@ export async function apriSessione(user: { id: string; email: string; nome: stri
 
 /** La verifica in due passaggi è attiva e completa (un segreto in configurazione non conta). */
 export function richiedeCodice(user: { totpAttivo: boolean; totpSecret: string | null }) {
-  return user.totpAttivo && !!user.totpSecret;
+  return haDuePassaggi(user);
+}
+
+/**
+ * Prima di mandare a /login/attiva chi deve ancora configurare la verifica in due passaggi: una chiave nuova da
+ * collegare all'app. Sempre nuova: quella di un tentativo lasciato a metà potrebbe averla vista qualcun altro.
+ */
+export async function preparaAttivazione(userId: string) {
+  await prisma.user.updateMany({ where: { id: userId, totpAttivo: false }, data: { totpSecret: generaSegreto(), totpUltimoPasso: null } });
 }

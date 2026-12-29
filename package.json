@@ -22,6 +22,7 @@
     "test:e2e:google": "tsx scripts/e2e-google.ts",
     "test:e2e:circolari": "tsx scripts/e2e-circolari.ts",
     "test:e2e:contatti": "tsx scripts/e2e-contatti.ts",
+    "test:e2e:accesso": "tsx scripts/e2e-accesso.ts",
     "google:finto": "tsx scripts/google-finto.ts",
     "db:migrate:nuova": "prisma migrate dev",
     "db:migrate:stato": "prisma migrate status"

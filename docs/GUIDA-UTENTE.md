@@ -5,8 +5,23 @@ configurazione tecnica vedi il [README](../README.md).
 
 ## 1. Accesso e installazione sul telefono
 
-- Vai all'indirizzo dell'app e accedi con email e password (oppure con **Accedi con Google** se abilitato
-  per lo staff).
+- Vai all'indirizzo dell'app (dal sito: **Area riservata**, in alto a destra) e accedi con email e password,
+  oppure con **Accedi con Google** se abilitato per lo staff.
+- Prima di premere *Accedi* spunta **Non sono un robot**: il browser esegue da solo un breve calcolo (meno di un
+  secondo) e compare «Verifica riuscita». Serve a tenere fuori i programmi automatici che provano password a
+  raffica; non usa Google né altri servizi. Dopo 10 password sbagliate l'account resta bloccato per 15 minuti.
+- **Chi lavora nello studio entra con due passaggi**: la password e un codice dal telefono. È obbligatorio per
+  amministratori e collaboratori; i clienti entrano con email e password.
+  - *La prima volta*, dopo la password, la piattaforma chiede di collegare un'app di autenticazione (Google
+    Authenticator, Microsoft Authenticator o simili): si inquadra il codice sullo schermo e si scrive il codice di
+    6 cifre che l'app mostra. Subito dopo compaiono i **codici di recupero**: vanno salvati o stampati, perché non
+    vengono mostrati di nuovo. Finché l'app non è collegata non si entra.
+  - *Dalla volta dopo*, password e poi il codice a 6 cifre dell'app.
+  - *Telefono nuovo*: **Impostazioni → Verifica in due passaggi → Cambia telefono o app**. Si esce dalla piattaforma
+    e al rientro, dopo la password, si collega la nuova app.
+  - *Telefono perso*: nella pagina del codice scegli «Usa un codice di recupero». Senza telefono né codici, un
+    amministratore azzera la verifica da **Team** e al prossimo accesso la riconfiguri. Se a restare fuori è
+    l'unico amministratore, la si azzera dal Mac dello studio (vedi la guida all'installazione).
 - **Android (Chrome)**: menu ⋮ → *Installa app* / *Aggiungi a schermata Home*.
 - **iPhone/iPad (Safari)**: pulsante *Condividi* → *Aggiungi alla schermata Home*. Le notifiche push su iOS
   funzionano solo se l'app è stata aggiunta alla schermata Home.

@@ -20,6 +20,7 @@ import { SystemCard } from "@/modules/impostazioni/SystemCard";
 import { statoJob } from "@/lib/cron/registro";
 import { pianificatoreInternoAttivo } from "@/lib/cron/stato";
 import { DuePassaggiCard, type StatoDuePassaggi } from "@/modules/sicurezza/DuePassaggiCard";
+import { duePassaggiObbligatori } from "@/lib/auth/protezioni";
 import { qrSvg } from "@/modules/sicurezza/qr";
 import { indirizzoOtpauth, leggiImpronte, segretoLeggibile } from "@/lib/auth/totp";
 import pkg from "../../../../package.json";
@@ -130,7 +131,7 @@ export default async function ImpostazioniPage(props: PageProps<"/impostazioni">
             description="Un codice dal telefono, oltre alla password, a ogni accesso."
           />
           <CardBody>
-            <DuePassaggiCard dati={duePassaggi} hasPassword={!!db?.passwordHash} avvisoRecupero={recupero ? Number(recupero[1]) : null} />
+            <DuePassaggiCard dati={duePassaggi} hasPassword={!!db?.passwordHash} avvisoRecupero={recupero ? Number(recupero[1]) : null} obbligatoria={duePassaggiObbligatori()} />
           </CardBody>
         </Card>
 

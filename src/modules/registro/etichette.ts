@@ -35,6 +35,7 @@ export const AZIONI: Record<string, DescrizioneAzione> = {
   PROFILO_MODIFICATO: { label: "Profilo modificato", gruppo: "accessi", colore: "blue" },
   INVITO_ACCETTATO: { label: "Invito accettato", gruppo: "accessi", colore: "green" },
   LOGIN_ATTESA_CODICE: { label: "Password corretta, in attesa del codice", gruppo: "accessi", colore: "slate" },
+  LOGIN_ATTESA_ATTIVAZIONE: { label: "Password corretta, verifica in due passaggi da configurare", gruppo: "accessi", colore: "slate" },
   LOGIN_CON_CODICE: { label: "Accesso effettuato con il codice", gruppo: "accessi", colore: "slate" },
   LOGIN_CON_CODICE_RECUPERO: { label: "Accesso con un codice di recupero", gruppo: "accessi", colore: "orange" },
   CODICE_FALLITO: { label: "Codice di verifica errato", gruppo: "accessi", colore: "yellow" },

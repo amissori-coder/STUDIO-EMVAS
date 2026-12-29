@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { isGoogleConfigured } from "@/lib/auth/google";
+import { antirobotAttivo } from "@/lib/auth/protezioni";
 import { AuthShell } from "@/components/layout/AuthShell";
 import { LoginForm } from "./LoginForm";
 
@@ -19,7 +20,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
 
   return (
     <AuthShell titolo="Accedi a Studio EMVAS" sottotitolo="Area riservata allo studio e ai clienti" nota="Se sei un cliente e non hai le credenziali, contatta lo studio.">
-      <LoginForm next={next} googleEnabled={isGoogleConfigured()} errore={errore} messaggio={messaggio} />
+      <LoginForm next={next} googleEnabled={isGoogleConfigured()} errore={errore} messaggio={messaggio} antirobot={antirobotAttivo()} />
     </AuthShell>
   );
 }

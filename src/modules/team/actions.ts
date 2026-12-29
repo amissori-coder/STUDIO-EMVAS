@@ -6,7 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { AuthError, requireAdminAction, requireStaffAction, type CurrentUser } from "@/lib/auth/guards";
 import { hashPassword, validatePasswordStrength } from "@/lib/auth/password";
-import { apriSessione, richiedeCodice } from "@/lib/auth/accesso";
+import { apriSessione, preparaAttivazione, richiedeCodice } from "@/lib/auth/accesso";
+import { deveAttivareDuePassaggi } from "@/lib/auth/protezioni";
 import { avviaSecondoPasso } from "@/lib/auth/secondo-passo";
 import { audit } from "@/lib/audit";
 import { postaConfigurata, sendEmail } from "@/lib/mailer";
@@ -355,6 +356,13 @@ export async function acceptInviteAction(token: string, _prev: InviteState, form
     await avviaSecondoPasso({ sub: user.id, sv: aggiornato.sessionVersion, metodo: "invito", next: "" });
     await audit({ userId: user.id, azione: "LOGIN_ATTESA_CODICE", entita: "User", entitaId: user.id, dettagli: { metodo: "invito" } });
     redirect("/login/codice");
+  }
+  // un collaboratore appena invitato sceglie la password e subito dopo collega l'app di autenticazione
+  if (deveAttivareDuePassaggi(user)) {
+    await preparaAttivazione(user.id);
+    await avviaSecondoPasso({ sub: user.id, sv: aggiornato.sessionVersion, metodo: "invito", next: "" });
+    await audit({ userId: user.id, azione: "LOGIN_ATTESA_ATTIVAZIONE", entita: "User", entitaId: user.id, dettagli: { metodo: "invito" } });
+    redirect("/login/attiva");
   }
   await apriSessione(user);
   redirect(user.ruolo === "CLIENTE" ? "/portale" : "/dashboard");

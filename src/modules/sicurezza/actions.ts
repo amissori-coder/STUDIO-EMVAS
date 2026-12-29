@@ -1,11 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { AuthError, requireAdminAction, requireStaffAction } from "@/lib/auth/guards";
 import { verifyPassword } from "@/lib/auth/password";
-import { createSession } from "@/lib/auth/session";
+import { createSession, destroySession } from "@/lib/auth/session";
+import { duePassaggiObbligatori } from "@/lib/auth/protezioni";
 import { checkRateLimit, recordAttempt, resetRateLimit } from "@/lib/auth/rate-limit";
 import { generaCodiciRecupero, generaSegreto, impronta, verificaTotp } from "@/lib/auth/totp";
 import { MESSAGGI_CODICE, verificaCodiceUtente } from "@/lib/auth/verifica-codice";
@@ -133,8 +135,11 @@ export async function rigeneraCodiciAction(_prev: DuePassaggiState, formData: Fo
 /**
  * Disattivazione: password (se l'account ne ha una) e codice, dell'app o di recupero. Con il solo
  * telefono rubato o la sola sessione lasciata aperta non si spegne la protezione.
+ * Se per lo studio la verifica è obbligatoria, disattivarla serve a cambiare telefono: la persona esce da ogni
+ * dispositivo e al prossimo accesso, dopo la password, collega la nuova app (/login/attiva).
  */
 export async function disattivaAction(_prev: DuePassaggiState, formData: FormData): Promise<DuePassaggiState> {
+  let esci = false;
   try {
     const user = await requireStaffAction();
     const chiave = `totp:gestione:${user.id}`;
@@ -151,20 +156,28 @@ export async function disattivaAction(_prev: DuePassaggiState, formData: FormDat
       if (esito.motivo === "errato") recordAttempt(chiave, QUINDICI_MINUTI);
       return { error: MESSAGGI_CODICE[esito.motivo] };
     }
-    await prisma.user.update({ where: { id: user.id }, data: SPENTA });
+    const obbligatoria = duePassaggiObbligatori();
+    await prisma.user.update({ where: { id: user.id }, data: obbligatoria ? { ...SPENTA, sessionVersion: { increment: 1 } } : SPENTA });
     resetRateLimit(chiave);
     await audit({ userId: user.id, azione: "TOTP_DISATTIVATA", entita: "User", entitaId: user.id, dettagli: { con: esito.tipo === "recupero" ? "codice di recupero" : "codice dell'app" } });
     revalidatePath("/impostazioni");
     revalidatePath("/team");
-    return { message: "Verifica in due passaggi disattivata: da ora per entrare basta la password. Puoi riattivarla quando vuoi.", nonce: Date.now() };
+    if (obbligatoria) {
+      await destroySession();
+      esci = true;
+    } else return { message: "Verifica in due passaggi disattivata: da ora per entrare basta la password. Puoi riattivarla quando vuoi.", nonce: Date.now() };
   } catch (e) {
     return errore(e);
   }
+  // fuori dal try: redirect() funziona lanciando un'eccezione, che qui dentro verrebbe scambiata per un errore
+  if (esci) redirect("/login?messaggio=" + encodeURIComponent("Verifica in due passaggi disattivata. Accedi di nuovo: dopo la password colleghi la nuova app."));
+  return {};
 }
 
 /**
  * Un amministratore azzera la verifica di un collega che ha perso il telefono e i codici di recupero.
- * La persona viene disconnessa ovunque e avvisata; al prossimo accesso basterà la password.
+ * La persona viene disconnessa ovunque e avvisata; al prossimo accesso basterà la password oppure, se per lo
+ * studio la verifica è obbligatoria, dopo la password collegherà di nuovo l'app.
  */
 export async function azzeraDuePassaggiAction(userId: string): Promise<DuePassaggiState> {
   try {
@@ -180,12 +193,19 @@ export async function azzeraDuePassaggiAction(userId: string): Promise<DuePassag
       userId: id,
       tipo: "SISTEMA",
       titolo: "Verifica in due passaggi azzerata",
-      corpo: `${admin.nome} ha azzerato la verifica in due passaggi del tuo account. Accedi con la password e riattivala da Impostazioni.`,
+      corpo: duePassaggiObbligatori()
+        ? `${admin.nome} ha azzerato la verifica in due passaggi del tuo account. Al prossimo accesso, dopo la password, colleghi di nuovo l'app sul telefono.`
+        : `${admin.nome} ha azzerato la verifica in due passaggi del tuo account. Accedi con la password e riattivala da Impostazioni.`,
       link: "/impostazioni#verifica-due-passaggi",
       email: true,
     });
     revalidatePath("/team");
-    return { message: `Verifica in due passaggi di ${target.nome} azzerata: ora si accede con la sola password e la persona ha ricevuto un avviso.`, nonce: Date.now() };
+    return {
+      message: duePassaggiObbligatori()
+        ? `Verifica in due passaggi di ${target.nome} azzerata: al prossimo accesso, dopo la password, collegherà di nuovo l'app. La persona ha ricevuto un avviso.`
+        : `Verifica in due passaggi di ${target.nome} azzerata: ora si accede con la sola password e la persona ha ricevuto un avviso.`,
+      nonce: Date.now(),
+    };
   } catch (e) {
     return errore(e);
   }

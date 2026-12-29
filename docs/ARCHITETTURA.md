@@ -60,6 +60,14 @@ src/lib/
                        destinazioneDopoAccesso(next, ruolo)
   auth/accesso.ts      apriSessione(user): UNICO punto in cui un accesso si completa (lastLoginAt + sessione), dopo tutti i
                        passaggi; richiedeCodice(user)
+  auth/protezioni.ts   (puro) le due protezioni dell'accesso che si spengono dal .env e la regola dell'obbligo:
+                       duePassaggiObbligatori (DUE_PASSAGGI_STAFF=facoltativi la toglie), antirobotAttivo
+                       (ACCESSO_ANTIROBOT=spento la toglie), deveAttivareDuePassaggi(user): staff senza verifica attiva.
+                       Per lo studio la verifica in due passaggi è OBBLIGATORIA: password (o Google, o invito) giusta →
+                       preparaAttivazione (chiave nuova a ogni tentativo) + cookie del passaggio intermedio → /login/attiva;
+                       la sessione si apre solo in POST /api/auth/attiva, dopo il primo codice giusto. Chi disattiva la
+                       verifica (per cambiare telefono) o viene azzerato da un amministratore esce da ogni dispositivo e
+                       al rientro la riconfigura. La migrazione 20261229160000 ha chiuso le sessioni dello staff senza verifica.
   auth/totp.ts         (puro) codici a tempo RFC 6238 e codici di recupero (solo impronte SHA-256 nel DB)
   auth/secondo-passo.ts cookie del passaggio intermedio password→codice: firmato con una chiave diversa dalla sessione,
                        quindi non apre nessuna pagina. Password, Google e invito passano tutti da /login/codice se la
@@ -203,7 +211,13 @@ src/modules/<modulo>/  componenti e actions riutilizzabili di ciascun modulo:
   portale/       service (cliente corrente, cartelle visibili) e componenti del portale clienti; PortalRichieste
                  («Lo studio ti chiede», con il caricamento dentro ogni richiesta), PortalDocumentList (con anteprima),
                  PortalNav (sezioni), PortalCircolari, PortalAvvisiForm (che cosa vuole ricevere il cliente)
-src/app/(auth)/login   login (password + Google)
+src/app/(auth)/login   login (password + Google) con la casella «Non sono un robot»: LoginForm chiede la prova a
+                       /api/contatto/sfida?per=accesso (limite a parte da quello del modulo del sito) e la risolve con lib/sfida-browser.ts (SHA-256 scritto a mano: crypto.subtle è
+                       asincrono, troppo lento per centinaia di migliaia di tentativi); loginAction la pretende prima di
+                       guardare la password (segreti.ts sfidaSuperata: una prova, un tentativo) e il modulo ne prepara
+                       subito un'altra dopo ogni risposta. /login/codice: il codice; /login/attiva: collegare l'app
+                       (AttivaForm chiama /api/auth/attiva con fetch, non con una Server Action: una action che apre la
+                       sessione fa ridisegnare la pagina, che rimanda dentro prima che si vedano i codici di recupero)
 src/app/(studio)/...   area staff (layout con AppShell, richiede staff)
 src/app/(portale)/portale/...  portale clienti (richiede ruolo CLIENTE)
 src/app/circolare/[id]  pubblico: segna letto l'avviso (se c'è una sessione) e rimanda all'articolo sul sito
@@ -212,6 +226,8 @@ sito/                  il sito pubblico dello studio (www.emvas.tax), indipenden
                        ricerca nel testo completo in risorse/cerca.js, provata da prova-cerca.mjs
 src/app/api/...        route handler:
   auth/google, auth/google/callback, auth/logout [solo POST]     accesso Google e uscita
+  auth/attiva [solo POST, JSON + intestazione X-Emvas-Richiesta]  primo codice dell'app durante l'accesso: attiva la
+                       verifica in due passaggi, apre la sessione e rende i codici di recupero (una volta sola)
   cron/daily, cron/gmail, cron/circolari, cron/comunicazioni    job (Bearer CRON_SECRET o admin via POST)
   push/subscribe, push/config                                   sottoscrizioni push e chiave VAPID
   notifiche, notifiche/unread, notifiche/[id]/apri              elenco/contatore/apertura notifiche (solo proprie)
@@ -430,6 +446,11 @@ npm run dev            # http://localhost:3000
 npm run typecheck && npm run lint && npm run build
 npm run test:unit      # test unitari (node:test via tsx) in tests/unit
 BASE_URL=http://localhost:3000 npm run test:e2e   # smoke test Playwright (server avviato, dati demo)
+# Tutte le prove nel browser entrano con scripts/accesso-e2e.ts, che spunta «Non sono un robot» e, se serve, collega
+# «l'app» leggendo la chiave dalla pagina. Con la verifica obbligatoria ogni accesso dello studio chiede un codice, e
+# un codice vale una volta ogni 30 secondi: per le prove che non riguardano l'accesso il server si avvia con
+# DUE_PASSAGGI_STAFF=facoltativi. Quella dell'accesso protetto vuole invece le impostazioni predefinite:
+BASE_URL=http://localhost:3000 npm run test:e2e:accesso
 # Integrazione Google contro un server finto locale (nessun account Google necessario):
 PORTA=4010 npm run google:finto                  # in un terminale
 # la piattaforma va avviata con GOOGLE_CLIENT_ID=finto GOOGLE_CLIENT_SECRET=finto GOOGLE_API_BASE=http://127.0.0.1:4010

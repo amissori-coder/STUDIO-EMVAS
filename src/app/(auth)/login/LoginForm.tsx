@@ -1,6 +1,7 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import { loginAction, type LoginState } from "./actions";
+import { risolviSfida, type Sfida } from "@/lib/sfida-browser";
 import { Input, Field } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Alert } from "@/components/ui/Alert";
@@ -15,15 +16,66 @@ const ERRORI: Record<string, string> = {
   "codice-scaduto": "La richiesta di accesso è scaduta (dura 10 minuti): inserisci di nuovo email e password.",
 };
 
-export function LoginForm({ next, googleEnabled, errore, messaggio }: { next: string; googleEnabled: boolean; errore?: string; messaggio?: string }) {
-  const [state, action] = useActionState<LoginState, FormData>(loginAction, {});
+type Robot = "" | "calcolo" | "fatto" | "errore";
+const STATO_ROBOT: Record<Robot, string> = { "": "", calcolo: "Verifica in corso…", fatto: "Verifica riuscita", errore: "Verifica non riuscita: togli e rimetti la spunta" };
+
+export function LoginForm({ next, googleEnabled, errore, messaggio, antirobot }: { next: string; googleEnabled: boolean; errore?: string; messaggio?: string; antirobot: boolean }) {
   const erroreUrl = errore ? ERRORI[errore] ?? "Si è verificato un errore." : null;
+
+  // «Non sono un robot»: spuntando la casella il browser chiede un calcolo alla piattaforma e lo esegue (meno di un
+  // secondo); il risultato parte con email e password. Ogni prova vale per un solo tentativo: dopo una risposta
+  // della piattaforma, se la casella è ancora spuntata, se ne prepara subito un'altra senza chiedere niente.
+  const [spuntata, setSpuntata] = useState(false);
+  const spuntataOra = useRef(false);
+  const [robot, setRobot] = useState<Robot>("");
+  const [prova, setProva] = useState<{ codice: string; numero: string } | null>(null);
+  const giro = useRef(0);
+  const supera = useCallback(async () => {
+    const mio = ++giro.current;
+    setProva(null);
+    setRobot("calcolo");
+    try {
+      const r = await fetch("/api/contatto/sfida?per=accesso", { cache: "no-store" });
+      const s = (await r.json()) as Partial<Sfida> & { ok?: boolean };
+      if (!r.ok || !s.ok || !s.sale || !s.traguardo || !s.codice || !s.massimo) throw new Error("prova non disponibile");
+      const numero = await risolviSfida({ sale: s.sale, traguardo: s.traguardo, massimo: s.massimo });
+      if (numero === null) throw new Error("prova senza soluzione");
+      if (mio !== giro.current) return; // nel frattempo la casella è stata tolta o ne è partita un'altra
+      setProva({ codice: s.codice, numero: String(numero) });
+      setRobot("fatto");
+    } catch {
+      if (mio === giro.current) setRobot("errore");
+    }
+  }, []);
+  const spunta = (si: boolean) => {
+    setSpuntata(si);
+    spuntataOra.current = si;
+    if (si) void supera();
+    else {
+      giro.current++;
+      setProva(null);
+      setRobot("");
+    }
+  };
+  const [state, action] = useActionState<LoginState, FormData>(async (prima, dati) => {
+    const esito = await loginAction(prima, dati);
+    // la piattaforma ha risposto a un tentativo (password sbagliata, per esempio): la prova usata non vale più
+    if (antirobot && spuntataOra.current) void supera();
+    return esito;
+  }, {});
 
   return (
     <div className="w-full rounded-xl border border-slate-200 bg-white p-6">
       {messaggio && <Alert kind="success" className="mb-4">{messaggio}</Alert>}
       {(state.error || erroreUrl) && <Alert kind="error" className="mb-4">{state.error ?? erroreUrl}</Alert>}
-      <form action={action} className="space-y-4">
+      <form
+        action={action}
+        className="space-y-4"
+        onSubmit={(e) => {
+          // la casella è spuntata ma il calcolo non è ancora finito: si aspetta, senza mandare un tentativo a vuoto
+          if (antirobot && !prova) e.preventDefault();
+        }}
+      >
         <input type="hidden" name="next" value={next} />
         <Field label="Email" htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="username" required placeholder="nome@studio.it" />
@@ -31,7 +83,23 @@ export function LoginForm({ next, googleEnabled, errore, messaggio }: { next: st
         <Field label="Password" htmlFor="password">
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
-        <SubmitButton className="w-full" size="lg" pendingText="Accesso in corso…">
+        {antirobot && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-800">
+              <input type="checkbox" name="umano" value="1" required checked={spuntata} onChange={(e) => spunta(e.target.checked)} className="h-[18px] w-[18px] shrink-0 rounded border-slate-300" />
+              Non sono un robot
+              <span role="status" className={`ml-auto text-right text-xs ${robot === "errore" ? "text-red-700" : robot === "fatto" ? "text-emerald-700" : "text-slate-500"}`}>
+                {STATO_ROBOT[robot]}
+              </span>
+            </label>
+            <input type="hidden" name="sfida" value={prova?.codice ?? ""} />
+            <input type="hidden" name="sfida_numero" value={prova?.numero ?? ""} />
+            <noscript>
+              <p className="mt-2 text-xs text-slate-600">Per entrare serve JavaScript attivo nel browser: la casella esegue un breve calcolo che distingue le persone dai programmi automatici.</p>
+            </noscript>
+          </div>
+        )}
+        <SubmitButton className="w-full" size="lg" pendingText="Accesso in corso…" disabled={antirobot && spuntata && !prova && robot === "calcolo"}>
           Accedi
         </SubmitButton>
       </form>
