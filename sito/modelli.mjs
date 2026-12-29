@@ -94,13 +94,19 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 				</li>
 				<li class="con-tendina">
 					<a href="/circolari/"${attiva(p.sezione === "circolari")}>Circolari</a>
-					<button type="button" aria-expanded="false" aria-controls="tendina-circolari">${icona("giu")}<span class="nascosto">Circolari per anno</span></button>
-					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a>${se(sito.notizie, `<a href="/notizie/">Notizie del giorno</a>`)}${se(sito.podcast, `<a href="/podcast/">Podcast</a>`)}<ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
+					<button type="button" aria-expanded="false" aria-controls="tendina-circolari">${icona("giu")}<span class="nascosto">Circolari: archivio e anni</span></button>
+					<div id="tendina-circolari" class="tendina tendina--anni">
+						<a class="tendina-voce" href="/circolari/"><b>Tutte le circolari</b><span>L’archivio completo, con la ricerca nel testo</span></a>
+						<p class="tendina-titolo" id="tendina-anni">Per anno</p>
+						<ul aria-labelledby="tendina-anni">${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul>
+					</div>
 				</li>
+				${se(sito.notizie, `<li><a href="/notizie/"${attiva(p.sezione === "notizie")}>Notizie</a></li>`)}
+				${se(sito.podcast, `<li><a href="/podcast/"${attiva(p.sezione === "podcast")}>Podcast</a></li>`)}
 				${se(sito.bandi, `<li><a href="/bandi/"${attiva(p.sezione === "bandi")}>Bandi</a></li>`)}
 				<li><a href="/contattaci/"${attiva(p.sezione === "contatti")}>Contatti</a></li>
 			</ul>
-			<a class="bottone" href="/#appuntamento">Richiedi un appuntamento</a>
+			<a class="bottone" href="/#appuntamento"><span class="voce-lunga">Richiedi un appuntamento</span><span class="voce-corta">Appuntamento</span></a>
 		</nav>
 	</div>
 </header>

@@ -335,7 +335,7 @@ if (sito.notizie) {
 if (sito.podcast) {
 	const P = sito.podcast, prima = P.puntate[0];
 	pagina("/podcast/", {
-		titolo: "Podcast", sezione: "circolari", descrizione: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: una puntata per ogni giorno di notizie.", aggiornata: prima.data,
+		titolo: "Podcast", sezione: "podcast", descrizione: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: una puntata per ogni giorno di notizie.", aggiornata: prima.data,
 		testa: `<link rel="alternate" type="application/rss+xml" title="Podcast Emvas" href="/podcast.xml">\n`,
 		condivisa: { titolo: `Podcast Emvas – ${prima.titolo}`, immagine: immagine("podcast", { sopra: "Podcast", titolo: prima.titolo, sotto: `Da ascoltare · ${DOMINIO}` }) },
 		dati: [{

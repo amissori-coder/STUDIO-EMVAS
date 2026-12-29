@@ -192,6 +192,11 @@ soci e, sotto, le cifre dello studio. I servizi sono schede numerate, le circola
 destra. Nel titolo della pagina iniziale la parte in azzurro è `apertura.risalto` di `studio.json`; la riga sotto è
 `apertura.motto`. Il testo è sempre giustificato e senza parole spezzate a fine riga; titoli, dati, menu e celle strette no.
 
+Il menu ha otto voci: Lo studio, Professionisti, Servizi, Circolari, Notizie, Podcast, Bandi, Contatti. Sotto «Circolari» ci
+sono solo «Tutte le circolari» e gli anni; notizie e podcast sono voci a sé. Perché tutto stia su una riga, sotto i 1360 punti
+si stringono spazi e carattere e sotto i 1160 il pulsante della testata dice solo «Appuntamento»; sotto i 1000 c'è il menu a
+scomparsa. Aggiungendo una voce, queste misure (in `risorse/sito.css`, al punto 13) vanno riprovate a tutte le larghezze.
+
 ## Come è fatto
 
 - `genera.mjs` legge i contenuti e scrive le pagine, gli elenchi per anno, i testi per la ricerca,
