@@ -180,6 +180,78 @@
 		motore.src = document.querySelector('script[src*="sito.js"]').src.replace('sito.js', 'cerca.js');
 		document.head.append(motore);
 	}
+	// Podcast: il lettore. Senza questo script restano i comandi del browser; qui diventano quelli del sito: avvio e
+	// pausa, posizione, quindici secondi indietro, velocità. L'audio si scarica solo quando si preme «Ascolta».
+	var VELOCITA = [1, 1.25, 1.5, 2];
+	function minuti(s) {
+		s = Math.max(0, Math.floor(s));
+		var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60;
+		return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (r < 10 ? '0' : '') + r;
+	}
+	document.querySelectorAll('[data-lettore]').forEach(function (casa) {
+		var audio = casa.querySelector('audio');
+		if (!audio || !audio.canPlayType || !audio.canPlayType('audio/mpeg')) { return; }
+		var durata = Number(casa.getAttribute('data-durata')) || 0, titolo = casa.getAttribute('data-titolo') || 'la puntata', daFare = null, passo = 0;
+		var comandi = document.createElement('div');
+		comandi.className = 'lettore-comandi';
+		comandi.innerHTML = '<button type="button" class="lettore-via"><svg class="parti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg><svg class="ferma" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>' +
+			'<div class="lettore-corsa"><input type="range" min="0" step="1" value="0"><p class="lettore-tempi"><span class="lettore-ora">0:00</span><span class="lettore-fine"></span></p></div>' +
+			'<button type="button" class="lettore-indietro" aria-label="Indietro di 15 secondi">−15</button><button type="button" class="lettore-passo"></button>';
+		var via = comandi.querySelector('.lettore-via'), corsa = comandi.querySelector('input'), ora = comandi.querySelector('.lettore-ora'), fine = comandi.querySelector('.lettore-fine'), veloce = comandi.querySelector('.lettore-passo'), sotto = casa.querySelector('.lettore-sotto');
+		function segna(t) {
+			corsa.value = t; ora.textContent = minuti(t);
+			corsa.style.setProperty('--fatto', (durata ? Math.min(100, t / durata * 100) : 0) + '%');
+			corsa.setAttribute('aria-valuetext', minuti(t) + ' di ' + minuti(durata));
+		}
+		function lunga(d) { durata = d; corsa.max = Math.floor(d); fine.textContent = minuti(d); }
+		function stato() {
+			var inAscolto = !audio.paused && !audio.ended;
+			casa.classList.toggle('in-ascolto', inAscolto);
+			via.setAttribute('aria-label', (inAscolto ? 'Pausa: ' : 'Ascolta: ') + titolo);
+		}
+		function velocita() { veloce.textContent = String(VELOCITA[passo]).replace('.', ',') + '×'; veloce.setAttribute('aria-label', 'Velocità di ascolto: ' + (passo ? String(VELOCITA[passo]).replace('.', ',') + ' volte' : 'normale') + '. Premere per cambiarla'); }
+		corsa.setAttribute('aria-label', 'Posizione nella puntata');
+		lunga(durata); segna(0); stato(); velocita();
+		audio.removeAttribute('controls');
+		casa.insertBefore(comandi, audio);
+		casa.classList.add('lettore--pronto');
+		via.addEventListener('click', function () {
+			if (!audio.paused) { audio.pause(); return; }
+			document.querySelectorAll('[data-lettore] audio').forEach(function (a) { if (a !== audio) { a.pause(); } });
+			var parte = audio.play();
+			if (parte && parte.catch) { parte.catch(function () { stato(); }); }
+		});
+		corsa.addEventListener('input', function () {
+			var t = Number(corsa.value);
+			segna(t);
+			if (audio.readyState > 0) { audio.currentTime = t; } else { daFare = t; }
+		});
+		comandi.querySelector('.lettore-indietro').addEventListener('click', function () {
+			var t = Math.max(0, (audio.readyState > 0 ? audio.currentTime : Number(corsa.value)) - 15);
+			segna(t);
+			if (audio.readyState > 0) { audio.currentTime = t; } else { daFare = t; }
+		});
+		veloce.addEventListener('click', function () { passo = (passo + 1) % VELOCITA.length; audio.playbackRate = VELOCITA[passo]; velocita(); });
+		audio.addEventListener('loadedmetadata', function () {
+			if (isFinite(audio.duration) && audio.duration > 0) { lunga(audio.duration); }
+			audio.playbackRate = VELOCITA[passo];
+			if (daFare !== null) { audio.currentTime = daFare; daFare = null; }
+		});
+		audio.addEventListener('timeupdate', function () { if (daFare === null) { segna(audio.currentTime); } });
+		['play', 'playing', 'pause', 'ended'].forEach(function (e) { audio.addEventListener(e, stato); });
+		audio.addEventListener('error', function () {
+			stato();
+			if (sotto && !sotto.querySelector('.lettore-guasto')) { var g = document.createElement('span'); g.className = 'lettore-guasto'; g.setAttribute('role', 'alert'); g.textContent = 'L’audio non si è caricato: riprovare tra poco. '; sotto.prepend(g); }
+		});
+	});
+	// l'indirizzo del podcast da incollare nelle app
+	document.querySelectorAll('[data-copia]').forEach(function (b) {
+		if (!navigator.clipboard) { return; }
+		b.hidden = false;
+		b.addEventListener('click', function () {
+			navigator.clipboard.writeText(b.getAttribute('data-copia')).then(function () { b.textContent = 'Copiato'; setTimeout(function () { b.textContent = 'Copia'; }, 2500); });
+		});
+	});
 	// quanto tempo assorbe oggi un processo
 	document.querySelectorAll('form.conto').forEach(function (f) {
 		var esito = f.querySelector('output');

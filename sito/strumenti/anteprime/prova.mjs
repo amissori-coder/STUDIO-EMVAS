@@ -129,6 +129,8 @@ if (!argomenti.includes("--solo-disegno")) {
 			v("l'immagine delle notizie del giorno porta la data dell'ultimo giorno", new RegExp(`/anteprime/notizie-${ultimo}-`).test(deiSocial(html, "image")), deiSocial(html, "image"));
 			v("anche il titolo dell'anteprima delle notizie porta quella data", new RegExp(`^Notizie del ${g === 1 ? "1°" : g} \\S+ ${a}$`).test(deiSocial(html, "title")) && m >= 1, deiSocial(html, "title"));
 		}
+		// la pagina del podcast, se c'è, ha la sua immagine con il titolo dell'ultima puntata
+		if (leggi(sito, "podcast", "index.html")) { const prima = senza.length; controlla("podcast", /^anteprime\/podcast-[0-9a-f]{10}\.png$/); v("la pagina del podcast ha la sua immagine di anteprima", senza.length === prima); }
 		const cartella = path.join(sito, "anteprime"), presenti = fs.existsSync(cartella) ? fs.readdirSync(cartella) : [];
 		v("non avanzano immagini che nessuna pagina usa", presenti.every((f) => usate.has(f)), `${presenti.filter((f) => !usate.has(f)).length} in più`);
 		// tutte le altre pagine indicano un'immagine che esiste (quella dello studio); le pagine di solo rimando non hanno anteprima

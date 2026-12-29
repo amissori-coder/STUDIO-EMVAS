@@ -22,6 +22,7 @@ const ICONE = {
 	pausa: '<path d="M9 5v14M15 5v14"/>',
 	avanti: '<path d="M8 5l11 7-11 7z"/>',
 	lucchetto: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+	cuffie: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
 };
 const icona = (n) => `<svg class="icona" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${ICONE[n]}</svg>`;
 
@@ -94,7 +95,7 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 				<li class="con-tendina">
 					<a href="/circolari/"${attiva(p.sezione === "circolari")}>Circolari</a>
 					<button type="button" aria-expanded="false" aria-controls="tendina-circolari">${icona("giu")}<span class="nascosto">Circolari per anno</span></button>
-					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a>${se(sito.notizie, `<a href="/notizie/">Notizie del giorno</a>`)}<ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
+					<div id="tendina-circolari" class="tendina tendina--anni"><a href="/circolari/">Cerca nell’archivio</a>${se(sito.notizie, `<a href="/notizie/">Notizie del giorno</a>`)}${se(sito.podcast, `<a href="/podcast/">Podcast</a>`)}<ul>${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul></div>
 				</li>
 				${se(sito.bandi, `<li><a href="/bandi/"${attiva(p.sezione === "bandi")}>Bandi</a></li>`)}
 				<li><a href="/contattaci/"${attiva(p.sezione === "contatti")}>Contatti</a></li>
@@ -153,6 +154,7 @@ function piede(sito) {
 				<li><a href="/i-professionisti/">I professionisti</a></li>
 				<li><a href="/circolari/">Circolari</a></li>
 				${se(sito.notizie, `<li><a href="/notizie/">Notizie del giorno</a></li>`)}
+				${se(sito.podcast, `<li><a href="/podcast/">Podcast</a></li>`)}
 				${se(sito.bandi, `<li><a href="/bandi/">Bandi e agevolazioni</a></li>`)}
 				${se(s.areaClienti, `<li><a href="${e(s.areaClienti)}" rel="noopener">Area riservata</a></li>`)}
 				<li><a href="/contattaci/">Contatti</a></li>
@@ -555,6 +557,7 @@ export function articolo(a, sito, p) {
 	<div class="largo articolo">
 		<div class="articolo-testo" data-parole="${p.parole}">
 			${se(mesi > 18, `<p class="avviso-data">Questa pubblicazione è di ${data(a.data, "mese")}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
+			${p.puntata ? ascolta(p.puntata, { sopra: "Podcast", titolo: "La circolare da ascoltare", livello: "h2" }) : ""}
 			${se(a.sommario, `<div class="sommario">${a.sommario}</div>`)}
 			<div class="testo">${a.corpo}</div>
 		</div>
@@ -581,6 +584,55 @@ export function articolo(a, sito, p) {
 // ---------------------------------------------------------------------------
 // Notizie del giorno
 // ---------------------------------------------------------------------------
+/** «12 minuti», «1 minuto», «1 ora e 5 minuti». */
+function durataInParole(secondi) {
+	const minuti = Math.max(1, Math.round(secondi / 60)), ore = Math.floor(minuti / 60), resto = minuti % 60;
+	const m = (n) => (n === 1 ? "1 minuto" : `${n} minuti`);
+	return ore ? `${ore === 1 ? "1 ora" : `${ore} ore`}${resto ? ` e ${m(resto)}` : ""}` : m(minuti);
+}
+const megabyte = (byte) => `${(byte / 1048576).toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0MB`;
+
+/** Il lettore di una puntata. Senza JavaScript restano i comandi del browser; risorse/sito.js li sostituisce con i propri
+ *  (avvio, posizione, quindici secondi indietro, velocità). L'audio si scarica solo quando si preme «Ascolta». */
+const lettore = (p) => `<div class="lettore" data-lettore data-durata="${p.durata}" data-titolo="${e(p.titolo)}">
+	<audio controls preload="none" src="${p.audio}"></audio>
+	<p class="lettore-sotto">${durataInParole(p.durata)} · <a href="${p.audio}" download>Scarica l’audio</a> <span>(MP3, ${megabyte(p.peso)})</span></p>
+</div>`;
+
+/** Il riquadro «da ascoltare»: sopra che cos'è, il titolo, il lettore. livello = il titolo giusto per la pagina (h2, h3). */
+const ascolta = (p, { sopra = "Podcast", titolo = p.titolo, livello = "h2", ancora = "podcast", tutte = true } = {}) => `<section class="ascolta" id="${ancora}" aria-label="Podcast: ${e(p.titolo)}">
+	<p class="ascolta-sopra">${icona("cuffie")}${e(sopra)}</p>
+	<${livello} class="ascolta-titolo">${e(titolo)}</${livello}>
+	${lettore(p)}
+	${se(tutte, `<p class="ascolta-tutte"><a href="/podcast/">Tutte le puntate</a></p>`)}
+</section>`;
+
+/** La pagina del podcast: l'ultima puntata in evidenza, le precedenti in elenco, come abbonarsi dalle app. */
+export function podcast(sito) {
+	const P = sito.podcast, [prima, ...altre] = P.puntate, indirizzo = `${sito.studio.indirizzoSito}/podcast.xml`;
+	const argomenti = (p) => se(p.argomenti.length > 1, `<ul class="ascolta-argomenti">${mappa(p.argomenti.slice(0, 12), (t) => `<li>${e(t)}</li>`)}</ul>`);
+	return `${testa({ titolo: "Podcast", testo: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: in macchina, in treno, tra un appuntamento e l’altro." })}
+<section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
+	<div class="fissa filtri">
+		<h2 class="filtro-titolo">Nelle app di podcast</h2>
+		<p class="abbonati-testo">Per ricevere ogni puntata nell’app che usate già (Apple Podcast, Pocket Casts, AntennaPod e le altre): scegliete «aggiungi per indirizzo» e incollate questo.</p>
+		<p class="abbonati"><input type="text" readonly value="${e(indirizzo)}" aria-label="Indirizzo del podcast" onfocus="this.select()"><button type="button" class="bottone bottone--chiaro" data-copia="${e(indirizzo)}" hidden>Copia</button></p>
+		<a class="rimando" href="/notizie/">Le notizie del giorno, da leggere</a>
+	</div>
+	<div>
+		${ascolta(prima, { sopra: `Ultima puntata · ${data(prima.data)}`, livello: "h2", ancora: prima.slug, tutte: false })}
+		${argomenti(prima)}
+		<p class="dopo-elenco"><a class="rimando" href="${prima.indirizzo.replace(/#.*/, "")}">${prima.circolareDi ? "Leggere la circolare" : `Leggere le notizie del ${data(prima.data)}`}</a></p>
+		${se(altre.length, `<h2 class="titolo-medio titolo-puntate">Le puntate precedenti</h2>
+		<ul class="righe puntate">${mappa(altre, (p) => `<li class="riga riga--puntata" id="${p.slug}">
+			<time datetime="${p.data}"><b>${Number(p.data.slice(8, 10))}</b>${data(p.data, "breve")}</time>
+			<div><h3><a href="${p.indirizzo.replace(/#.*/, "")}">${e(p.titolo)}</a></h3>${se(p.argomenti.length > 1, `<p>${e(p.argomenti.slice(0, 4).join(" · "))}${p.argomenti.length > 4 ? "…" : ""}</p>`)}${lettore(p)}</div>
+		</li>`)}</ul>`)}
+		<p class="fonte">Sintesi a cura dello studio. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
+	</div>
+</div></section>`;
+}
+
 const GIORNI_IN_PAGINA = 5, SETTIMANA = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
 const giornoDellaSettimana = (iso) => SETTIMANA[(new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay() + 6) % 7];
 const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
@@ -620,6 +672,7 @@ function calendario(sito, mese, scelto) {
 export function notizie(sito, o = {}) {
 	const N = sito.notizie, { mese, giorno, testi } = o, giorni = giorno ? [giorno] : mese ? mese.giorni : N.giorni.slice(0, GIORNI_IN_PAGINA);
 	const delMese = giorno ? giorno.giorno.slice(0, 7) : mese ? mese.mese : N.mesi[0].mese, nomeMese = data(`${delMese}-01`, "mese");
+	const puntata = mese ? null : sito.podcast?.delGiorno(giorno ? giorno.giorno : N.giorni[0].giorno);
 	const vicino = (g, rel, prima) => (g ? `<a rel="${rel}" href="${g.indirizzo}">${prima ? "‹ " : ""}${maiuscola(giornoDellaSettimana(g.giorno))} ${data(g.giorno).replace(/ \d{4}$/, "")}${prima ? "" : " ›"}</a>` : "<span></span>");
 	const elenco = mappa(giorni, ({ giorno: d, sue, indirizzo }) => `<section class="mese giorno"><h2>${giorno ? `${maiuscola(giornoDellaSettimana(d))}, ${alPlurale(sue.length, "notizia", "notizie")}` : `<a href="${indirizzo}">${maiuscola(giornoDellaSettimana(d))} ${data(d)}</a>`}</h2>
 		<ul class="righe">${mappa(sue, (n) => `<li class="riga riga--notizia"><div><p class="riga-sopra">${e(n.materia)}</p><h3><a href="${n.indirizzo}">${e(n.titolo)}</a></h3><p>${e(n.riassunto)}</p></div></li>`)}</ul></section>`);
@@ -655,6 +708,7 @@ export function notizie(sito, o = {}) {
 		<noscript><p>La ricerca ha bisogno di JavaScript. In alternativa si può scegliere un giorno dal calendario o un mese.</p></noscript>
 		<div id="sfoglia">`)}${se(giorno, `
 		<nav class="vicini" aria-label="Giorno precedente e successivo">${vicino(o.prima, "prev", true)}${vicino(o.dopo, "next", false)}</nav>`)}
+		${puntata ? ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare` }) : ""}
 		${elenco}${!giorno && !mese && N.giorni.length > GIORNI_IN_PAGINA ? `
 		<p class="dopo-elenco"><a class="rimando" href="${N.giorni[GIORNI_IN_PAGINA].indirizzo}">Le notizie del giorno prima: ${data(N.giorni[GIORNI_IN_PAGINA].giorno)}</a></p>` : ""}${se(testi, `
 		</div>`)}
@@ -678,6 +732,7 @@ export function notizia(n, sito, altre, p = {}) {
 			${se(mesi > 3, `<p class="avviso-data">Questa notizia è del ${data(n.data)}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
 			<div class="sommario">${n.sommario}</div>
 			<div class="testo">${n.corpo}</div>
+			${sito.podcast?.delGiorno(n.data) ? `<p class="ascolta-rimando">${icona("cuffie")}<a href="/notizie/${n.data}/#podcast">Ascolta il podcast del ${data(n.data)}</a>, ${durataInParole(sito.podcast.delGiorno(n.data).durata)}</p>` : ""}
 			<p class="fonte notizia-fonte">Sintesi a cura dello studio${se(fonte, `, dalle notizie di ${e(fonte)} del ${data(n.data)}`)}. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
 		</div>
 		<div class="articolo-lato">${invito.replace("Parlarne con lo studio", "Vi riguarda?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione per capire che cosa cambia per voi.</p>")}</div>

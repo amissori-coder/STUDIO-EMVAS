@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- La copertina del podcast per le app (risorse/img/podcast.jpg, quadrata, 1400 punti): si rifà aprendo questo foglio
+     in un browser largo almeno 1400 punti e fotografando il riquadro. Non è una pagina del sito. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Titoli;font-weight:100 900;src:url(../../risorse/font/montserrat-latin.woff2) format("woff2")}
+@font-face{font-family:Corpo;font-weight:300 800;src:url(../../risorse/font/inter-latin.woff2) format("woff2")}
+html,body{margin:0;background:#fff}
+#copertina{position:relative;width:1400px;height:1400px;overflow:hidden;background:linear-gradient(115deg,#04182f 0%,#063058 100%);color:#fff}
+#copertina .v{position:absolute;left:560px;top:0;width:1280px;height:1400px}
+#copertina img{position:absolute;left:120px;top:120px;width:520px;height:auto}
+#copertina p{position:absolute;left:120px;margin:0}
+.sopra{top:640px;color:#8cc3f7;font:600 44px Corpo;letter-spacing:.14em;text-transform:uppercase}
+.titolo{top:720px;font:600 150px/1.05 Titoli;letter-spacing:-.025em}
+.sotto{top:1150px;right:120px;color:#c5ddf5;font:400 50px/1.35 Corpo}
+</style>
+<div id="copertina">
+	<svg class="v" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 700"><path fill="#2f7fd0" opacity=".16" d="M0 0h168l182 456L526 0h114L388 700h-76z"/></svg>
+	<img src="../../risorse/img/logo-bianco.png" alt="">
+	<p class="sopra">Podcast</p>
+	<p class="titolo">Le notizie<br>del giorno</p>
+	<p class="sotto">Fisco, lavoro e impresa,<br>da ascoltare</p>
+</div>

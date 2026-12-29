@@ -352,6 +352,70 @@ sup{font-size:.7em;line-height:0}
 .altre--notizie h3{margin-top:0}
 .giorno h2{text-transform:none}
 .giorno h2 a:hover{color:var(--blu)}
+/* Podcast: il riquadro «da ascoltare» e il lettore. Senza script si vedono i comandi del browser; con lo script i propri. */
+.ascolta{position:relative;margin:0 0 44px;padding:26px 28px 20px;background:var(--sfumato);color:#c9d6e3;overflow:hidden;scroll-margin-top:calc(var(--testata) + 24px)}
+.ascolta::before{content:"";position:absolute;inset:0;background:url(img/v.svg) no-repeat right -40px center/auto 150%;pointer-events:none}
+.ascolta>*{position:relative}
+.ascolta-sopra{display:flex;align-items:center;gap:9px;margin:0 0 8px;color:var(--azzurro);font:600 .76rem/1.4 var(--corpo);letter-spacing:.12em;text-transform:uppercase}
+.ascolta-sopra .icona{width:17px;height:17px;flex:none}
+.ascolta-titolo{margin:0 0 18px;color:#fff;font-size:clamp(1.25rem,2.1vw,1.55rem);line-height:1.25;text-wrap:balance}
+.ascolta :focus-visible{outline-color:var(--azzurro)}
+.ascolta-tutte{margin:10px 0 0;font-size:.86rem;text-align:right}
+.ascolta-tutte a,.ascolta .lettore-sotto a{color:#fff;text-decoration:underline;text-decoration-color:rgb(255 255 255/.5);text-underline-offset:4px}
+.ascolta-tutte a:hover,.ascolta .lettore-sotto a:hover{text-decoration-color:#fff}
+.lettore{--penna:#fff;--pista:rgb(255 255 255/.28);--tenue-lettore:#b9c9d9;--tasto:#fff;--tasto-segno:var(--notte)}
+.lettore audio{display:block;width:100%;height:40px}
+.lettore--pronto audio{display:none}
+.lettore-sotto{margin:12px 0 0;color:var(--tenue-lettore);font-size:.84rem;line-height:1.5}
+.lettore-comandi{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px 16px}
+.lettore-comandi button{display:grid;place-items:center;border:0;background:none;color:var(--penna);font:600 .82rem var(--corpo);font-variant-numeric:tabular-nums}
+.lettore-via{width:56px;height:56px;border-radius:50%;background:var(--tasto)!important;color:var(--tasto-segno)!important;transition:transform .15s,background-color .2s}
+.lettore-via:hover{background:var(--azzurro)!important}
+.lettore-via:active{transform:scale(.96)}
+.lettore-via svg{width:22px;height:22px;fill:currentColor}
+.lettore-via .ferma,.in-ascolto .lettore-via .parti{display:none}
+.in-ascolto .lettore-via .ferma{display:block}
+.lettore-indietro,.lettore-passo{min-width:46px;height:36px;padding:0 8px;border:1px solid var(--pista)!important;border-radius:18px;transition:border-color .2s}
+.lettore-indietro:hover,.lettore-passo:hover{border-color:var(--penna)!important}
+.lettore-corsa{min-width:0}
+.lettore-corsa input{display:block;width:100%;height:22px;margin:0;padding:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.lettore-corsa input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--penna) var(--fatto,0%),var(--pista) var(--fatto,0%))}
+.lettore-corsa input::-moz-range-track{height:4px;border-radius:2px;background:var(--pista)}
+.lettore-corsa input::-moz-range-progress{height:4px;border-radius:2px;background:var(--penna)}
+.lettore-corsa input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border:0;border-radius:50%;background:var(--penna)}
+.lettore-corsa input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--penna)}
+.lettore-tempi{display:flex;justify-content:space-between;margin:2px 0 0;color:var(--tenue-lettore);font-size:.78rem;line-height:1.3;font-variant-numeric:tabular-nums}
+.lettore-guasto{color:#ffd9a8}
+/* la pagina del podcast: gli argomenti dell'ultima puntata, le precedenti in elenco, l'indirizzo per le app */
+.ascolta-argomenti{margin:-44px 0 0;padding:20px 28px 22px;border:1px solid var(--linea);border-top:0;columns:2;column-gap:36px;font-size:.93rem;line-height:1.5}
+.ascolta-argomenti li{position:relative;margin-bottom:.55em;padding-left:16px;break-inside:avoid;text-align:left}
+.ascolta-argomenti li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--blu)}
+.titolo-puntate{margin:56px 0 20px}
+.riga--puntata{grid-template-columns:84px minmax(0,1fr)}
+.riga--puntata h3 a::after{content:none}
+.riga--puntata h3 a:hover{color:var(--blu)}
+.riga--puntata .lettore{--penna:var(--inchiostro);--pista:var(--linea);--tenue-lettore:var(--muto);--tasto:var(--blu);--tasto-segno:#fff;margin-top:16px}
+.riga--puntata .lettore-via{width:46px;height:46px}
+.riga--puntata .lettore-via:hover{background:var(--blu-scuro)!important}
+.riga--puntata .lettore-sotto a{color:var(--blu);text-decoration:underline;text-underline-offset:3px}
+.abbonati-testo{margin:0 0 14px;font-size:.93rem;line-height:1.6}
+.abbonati{display:flex;gap:8px;margin:0 0 6px}
+.abbonati input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--linea);background:#fff;color:var(--inchiostro);font:400 .84rem var(--corpo)}
+.abbonati .bottone{min-height:44px;padding:0 16px;border:1px solid var(--blu);font-size:.86rem}
+.ascolta-rimando{display:flex;align-items:center;gap:9px;margin:30px 0 0;padding:14px 18px;background:var(--tenue);font-size:.95rem;line-height:1.5;text-align:left}
+.ascolta-rimando .icona{flex:none;color:var(--blu)}
+.ascolta-rimando a{color:var(--blu);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.articolo-testo .ascolta{margin-bottom:36px}
+@media (max-width:640px){
+	.ascolta{padding:22px 20px 18px}
+	.lettore-comandi{grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px}
+	.lettore-corsa{grid-column:1/-1;grid-row:2}
+	.lettore-via{grid-column:1}
+	.lettore-indietro{grid-column:2;justify-self:end}
+	.ascolta-argomenti{columns:1;padding:18px 20px}
+	.abbonati{flex-wrap:wrap}
+}
+@media print{.ascolta,.ascolta-rimando,.lettore{display:none!important}}
 /* Notizie: il calendario per scegliere un giorno, e il passaggio al giorno prima e dopo */
 .calendario{max-width:340px;margin-bottom:30px;border:1px solid var(--linea);background:#fff}
 .calendario-mese{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:0;border-bottom:1px solid var(--linea);font:600 .95rem/1.3 var(--titoli);text-align:center;text-transform:capitalize}

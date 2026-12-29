@@ -52,6 +52,8 @@ jobs:
       - run: node strumenti/notizie/prova.mjs
       # ogni circolare e ogni notizia ha la sua immagine di anteprima, con il testo dentro il suo spazio
       - run: node strumenti/anteprime/prova.mjs
+      # ogni puntata del podcast ha il suo audio, il lettore nelle pagine e la voce nel file per le app
+      - run: node strumenti/podcast/prova.mjs
       # i bandi letti entrano nell'archivio solo dopo che le pagine hanno superato i controlli
       - name: Salva i bandi letti
         if: steps.bandi.outcome == 'success'

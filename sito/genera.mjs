@@ -170,6 +170,32 @@ if (fs.existsSync(path.join(C, "notizie"))) {
 	if (ultimo) sito.notizie = { elenco, giorni: perGiorno, mesi, striscia: (Date.parse(oggi) - Date.parse(ultimo.giorno)) / 864e5 <= GIORNI_IN_STRISCIA ? ultimo : null };
 }
 
+// Podcast (contenuti/podcast): le puntate preparate da strumenti/podcast/prepara.mjs, una per il giorno di notizie e,
+// quando c'è, una per circolare (riga «circolare: 55»). L'audio sta in file/podcast/ANNO/ e arriva nel sito con gli altri
+// file. Ogni puntata vive nella pagina di quello che racconta: il giorno delle notizie o la circolare.
+function puntataDa(file) {
+	const d = leggi(file), dove = path.relative(QUI, file), sulDisco = path.join(FILE, d.audio ?? "");
+	for (const k of ["titolo", "data", "audio", "durata", "peso"]) if (!d[k]) errori.push(`${dove}: manca «${k}»`);
+	if (d.audio && !/^\/podcast\/\d{4}\/[a-z0-9-]+\.mp3$/.test(d.audio)) errori.push(`${dove}: l'audio deve essere /podcast/ANNO/nome.mp3`);
+	// in una copia dell'archivio senza gli audio (la cartella sito/ di STUDIO-EMVAS non li porta con sé) non si controlla: lo fa strumenti/podcast/prova.mjs
+	else if (d.audio && !ANTEPRIMA && fs.existsSync(path.join(FILE, "podcast")) && (!fs.existsSync(sulDisco) || fs.statSync(sulDisco).size !== Number(d.peso))) errori.push(`${dove}: ${d.audio} manca in «file» o non pesa ${d.peso} byte (rifare strumenti/podcast/prepara.mjs)`);
+	return { slug: path.basename(file, ".html"), titolo: d.titolo ?? "", data: d.data ?? "", audio: d.audio ?? "", durata: Number(d.durata) || 0, peso: Number(d.peso) || 0, circolare: Number(d.circolare) || 0, note: d.corpo };
+}
+if (fs.existsSync(path.join(C, "podcast"))) {
+	const puntate = fs.readdirSync(path.join(C, "podcast"), { recursive: true }).filter((f) => String(f).endsWith(".html")).map((f) => puntataDa(path.join(C, "podcast", String(f)))).filter((p) => p.data <= oggi)
+		.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.slug < b.slug ? -1 : 1));
+	for (const p of puntate) {
+		const circolare = p.circolare ? articoli.find((a) => a.numero === p.circolare && a.data.slice(0, 4) === p.data.slice(0, 4)) : null, giorno = p.circolare ? null : sito.notizie?.giorni.find((g) => g.giorno === p.data);
+		if (p.circolare && !circolare) errori.push(`contenuti/podcast: la puntata ${p.slug} è della circolare n. ${p.circolare}/${p.data.slice(0, 4)}, che non c'è`);
+		// dove si ascolta, che cosa racconta
+		p.indirizzo = circolare ? `${circolare.indirizzo}#podcast` : giorno ? `${giorno.indirizzo}#podcast` : `/podcast/#${p.slug}`;
+		p.circolareDi = circolare ?? null;
+		p.argomenti = circolare ? [circolare.titolo] : (giorno?.sue.map((n) => n.titolo) ?? []);
+		p.descrizione = accorcia(semplice(p.note) || (circolare ? circolare.riassunto : p.argomenti.join(" · ")) || p.titolo, 600);
+	}
+	if (puntate.length) sito.podcast = { puntate, delGiorno: (giorno) => puntate.find((p) => !p.circolare && p.data === giorno), dellaCircolare: (a) => puntate.find((p) => p.circolareDi === a) };
+}
+
 // ---------------------------------------------------------------------------
 // Scrittura
 // ---------------------------------------------------------------------------
@@ -183,7 +209,7 @@ function scrivi(rel, testo) {
 	scritte.add(rel);
 }
 
-const DEI_FILE = /^\/(wp-content|documenti)\//;
+const DEI_FILE = /^\/(wp-content|documenti|podcast\/\d{4})\//;
 /** Gli indirizzi dalla radice diventano relativi alla pagina: il sito funziona in qualunque cartella e anche senza server. */
 function relativi(html, percorso, assoluti = false) {
 	const su = "../".repeat(percorso.split("/").filter(Boolean).length);
@@ -303,6 +329,23 @@ if (sito.notizie) {
 }
 
 // ---------------------------------------------------------------------------
+// Podcast: una pagina con tutte le puntate; ognuna si ascolta anche nella pagina del suo giorno o della sua circolare.
+// Il flusso per le app di podcast (podcast.xml) si scrive più sotto, con gli altri.
+// ---------------------------------------------------------------------------
+if (sito.podcast) {
+	const P = sito.podcast, prima = P.puntate[0];
+	pagina("/podcast/", {
+		titolo: "Podcast", sezione: "circolari", descrizione: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: una puntata per ogni giorno di notizie.", aggiornata: prima.data,
+		testa: `<link rel="alternate" type="application/rss+xml" title="Podcast Emvas" href="/podcast.xml">\n`,
+		condivisa: { titolo: `Podcast Emvas – ${prima.titolo}`, immagine: immagine("podcast", { sopra: "Podcast", titolo: prima.titolo, sotto: `Da ascoltare · ${DOMINIO}` }) },
+		dati: [{
+			"@context": "https://schema.org", "@type": "PodcastSeries", name: "Podcast Emvas", description: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare.", url: `${U}/podcast/`, inLanguage: "it", webFeed: `${U}/podcast.xml`, image: `${U}/risorse/img/podcast.jpg`,
+			publisher: { "@id": `${U}/#studio`, "@type": "Organization", name: studio.nome },
+		}, briciole(["Podcast", "/podcast/"])],
+	}, M.podcast(sito));
+}
+
+// ---------------------------------------------------------------------------
 // Circolari: un archivio con la ricerca, un registro per ogni anno, una pagina per circolare
 // ---------------------------------------------------------------------------
 /** Il testo diviso in paragrafi con il loro titolo: la ricerca risponde con il punto esatto, non solo con la pagina. */
@@ -355,7 +398,7 @@ for (const [i, a] of articoli.entries()) {
 			...(condivisa.immagine && { image: U + condivisa.immagine.indirizzo }),
 			...(a.pdf.length && { encoding: a.pdf.map((p) => ({ "@type": "MediaObject", contentUrl: U + p.indirizzo, encodingFormat: "application/pdf", name: p.nome })) }),
 		}, briciole(["Circolari", "/circolari/"], [a.data.slice(0, 4), `/circolari/${a.data.slice(0, 4)}/`], [a.titolo, a.indirizzo])],
-	}, M.articolo(a, sito, { affini: affini(i), dopo: articoli[i - 1], prima: articoli[i + 1], parole: diRicerca.parole }));
+	}, M.articolo(a, sito, { affini: affini(i), dopo: articoli[i - 1], prima: articoli[i + 1], parole: diRicerca.parole, puntata: sito.podcast?.dellaCircolare(a) }));
 }
 
 // indirizzi del vecchio sito che ora stanno altrove
@@ -376,6 +419,19 @@ function istante(d) {
 	return new Date(`${giorno}T${ora}:00${scarto || "Z"}`);
 }
 scrivi("feed.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Emvas, circolari</title><link>${U}/circolari/</link><description>${x(studio.descrizione)}</description><language>it</language>\n${articoli.slice(0, 30).map((a) => `<item><title>${x(a.titolo)}</title><link>${U}${a.indirizzo}</link><guid>${U}${a.indirizzo}</guid><pubDate>${istante(a.data).toUTCString()}</pubDate><description>${x(a.riassunto)}</description></item>`).join("\n")}\n</channel></rss>\n`);
+// il podcast per le app (Apple Podcast, Spotify e le altre leggono questo file): ogni puntata con il suo audio
+if (sito.podcast) {
+	const durata = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+	scrivi("podcast.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>Podcast Emvas</title><link>${U}/podcast/</link><atom:link href="${U}/podcast.xml" rel="self" type="application/rss+xml"/>
+<description>Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare. A cura di ${x(studio.nome)}, ${x(studio.qualifica.toLowerCase())}.</description>
+<language>it</language><copyright>${x(studio.nome)}</copyright><itunes:author>Emvas</itunes:author><itunes:type>episodic</itunes:type><itunes:explicit>false</itunes:explicit>
+<itunes:category text="Business"/><itunes:category text="News"><itunes:category text="Business News"/></itunes:category>
+<itunes:image href="${U}/risorse/img/podcast.jpg"/><image><url>${U}/risorse/img/podcast.jpg</url><title>Podcast Emvas</title><link>${U}/podcast/</link></image>
+${sito.podcast.puntate.slice(0, 300).map((p) => `<item><title>${x(p.titolo)}</title><link>${x(U + p.indirizzo)}</link><guid isPermaLink="false">emvas-podcast-${p.slug}-${p.data.slice(0, 4)}</guid><pubDate>${istante(p.data).toUTCString()}</pubDate><description>${x(p.descrizione)}</description><enclosure url="${x(U + p.audio)}" length="${p.peso}" type="audio/mpeg"/><itunes:duration>${durata(p.durata)}</itunes:duration><itunes:explicit>false</itunes:explicit></item>`).join("\n")}
+</channel></rss>\n`);
+}
 // le ultime circolari per la piattaforma dello studio, che da qui sa che cosa c'è di nuovo e avvisa i clienti
 scrivi("circolari.json", JSON.stringify(articoli.filter((a) => a.avviso && a.categorie.includes("circolari-di-studio")).slice(0, 100).map((a) => ({
 	id: a.id, titolo: a.titolo, data: istante(a.data).toISOString(), numero: a.numero || null, testo: semplice(a.sommario || a.corpo.match(/<p>[\s\S]*?<\/p>/)?.[0] || a.corpo).slice(0, 600), indirizzo: U + a.indirizzo, pdf: a.pdf[0] ? U + a.pdf[0].indirizzo : null,

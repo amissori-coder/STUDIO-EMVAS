@@ -96,6 +96,28 @@ appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede;
 **`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
 indicizzate: si aggiunge quando `www.emvas.tax` porta qui, non prima, altrimenti Google vedrebbe due siti uguali.
 
+## Il podcast
+
+Le notizie del giorno, e quando c'è una circolare, da ascoltare. Una puntata è due file:
+
+- l'audio, `file/podcast/2026/2026-12-29.mp3` (MP3 mono a 64 kbps, circa 6 MB per 13 minuti), che arriva nel sito con gli altri
+  file di `file/`;
+- la scheda, `contenuti/podcast/2026/2026-12-29.html`, con `titolo`, `data`, `audio`, `durata` (secondi) e `peso` (byte); con
+  `circolare: 55` la puntata è quella della circolare n. 55 dell'anno. Sotto l'intestazione si possono scrivere due righe di
+  presentazione; senza, il sito usa i titoli delle notizie di quel giorno.
+
+Li scrive tutti e due `strumenti/podcast/prepara.mjs` partendo dall'audio originale (serve `ffmpeg`): come e quando, è in
+`strumenti/notizie/ISTRUZIONI.md`. Il sito mostra la puntata nella pagina del suo giorno (`/notizie/2026-12-29/#podcast`), in
+cima a `/notizie/` se è dell'ultimo giorno, nella pagina della circolare, e tutte insieme in `/podcast/`. `podcast.xml` è il file
+che leggono le app di podcast; la copertina è `risorse/img/podcast.jpg` (si rifà da `strumenti/podcast/copertina.html`).
+
+- Il lettore (`risorse/sito.js`, `risorse/sito.css`) ha avvio e pausa, posizione, quindici secondi indietro e velocità; senza
+  JavaScript restano i comandi del browser. L'audio si scarica solo quando si preme «Ascolta».
+- Il podcast non entra in `circolari.json` né nel feed delle circolari: non fa partire avvisi ai clienti.
+- **Lo spazio.** Il sito pubblicato non può superare 1 GB e ogni puntata ne occupa circa 6 MB, anche nella storia dell'archivio.
+  Per qualche mese non è un problema; `strumenti/podcast/prova.mjs` avvisa quando gli audio superano 450 MB. A quel punto si
+  spostano su uno spazio a parte, oppure si tolgono i più vecchi.
+
 ## L'anteprima dei collegamenti condivisi
 
 Quando si incolla un collegamento in WhatsApp, LinkedIn o in un'email, l'anteprima prende il titolo da `og:title`. Per le pagine
@@ -153,6 +175,7 @@ node genera.mjs && node prova.mjs          # le pagine finiscono in pubblico/
 node prova-cerca.mjs                       # precisione della ricerca, sull'archivio vero
 node strumenti/notizie/prova.mjs           # le notizie del giorno ci sono tutte
 node strumenti/anteprime/prova.mjs         # le immagini di anteprima ci sono tutte e sono fatte bene
+node strumenti/podcast/prova.mjs           # ogni puntata del podcast ha audio, lettore e voce nel file per le app
 node genera.mjs --anteprima                # versione che si apre con un doppio clic, senza PDF
 ```
 
