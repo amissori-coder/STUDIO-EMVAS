@@ -74,6 +74,9 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 .barra .barra-orari{padding:10px 0}
 .barra a{display:block;padding:10px 0;color:#fff}
 .barra a:hover{color:var(--azzurro)}
+.barra .barra-area{display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+@media (max-width:359px){.barra .barra-rete{display:none}} /* sui telefoni più stretti il telefono e l'area riservata stanno su una riga; LinkedIn resta nel piede */
+.barra-area .icona{width:15px;height:15px;flex:none}
 .testata{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--linea-tenue)}
 .testata .largo{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:var(--testata)}
 .logo{display:block;padding:6px 0}

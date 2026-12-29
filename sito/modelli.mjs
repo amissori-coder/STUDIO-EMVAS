@@ -21,6 +21,7 @@ const ICONE = {
 	scarica: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
 	pausa: '<path d="M9 5v14M15 5v14"/>',
 	avanti: '<path d="M8 5l11 7-11 7z"/>',
+	lucchetto: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
 };
 const icona = (n) => `<svg class="icona" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${ICONE[n]}</svg>`;
 
@@ -72,8 +73,8 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 		<ul>
 			<li class="barra-orari">${e(s.orari)}</li>
 			<li><a href="${telefono(s)}">Tel. ${e(s.telefono)}</a></li>
-			${se(s.linkedin, `<li><a href="${e(s.linkedin)}" rel="noopener">LinkedIn</a></li>`)}
-			${se(s.areaClienti, `<li><a href="${e(s.areaClienti)}">Area clienti</a></li>`)}
+			${se(s.linkedin, `<li class="barra-rete"><a href="${e(s.linkedin)}" rel="noopener">LinkedIn</a></li>`)}
+			${se(s.areaClienti, `<li><a class="barra-area" href="${e(s.areaClienti)}" rel="noopener">${icona("lucchetto")}Area riservata</a></li>`)}
 		</ul>
 	</div>
 </section>
@@ -153,6 +154,7 @@ function piede(sito) {
 				<li><a href="/circolari/">Circolari</a></li>
 				${se(sito.notizie, `<li><a href="/notizie/">Notizie del giorno</a></li>`)}
 				${se(sito.bandi, `<li><a href="/bandi/">Bandi e agevolazioni</a></li>`)}
+				${se(s.areaClienti, `<li><a href="${e(s.areaClienti)}" rel="noopener">Area riservata</a></li>`)}
 				<li><a href="/contattaci/">Contatti</a></li>
 			</ul>
 		</nav>

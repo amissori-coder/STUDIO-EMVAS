@@ -88,7 +88,9 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
 | Bandi | Non si scrivono qui: `contenuti/bandi.json` lo riscrive il sito da solo ogni martedì mattina (vedi sotto, *I bandi*). L’indirizzo da cui si leggono è `bandi` in `contenuti/studio.json`; togliendo quella voce spariscono pagine e voce di menu |
 | Rimando dal sito vecchio | `strumenti/rimando/htaccess-emvas-it.txt`: le righe da mettere in cima al file `.htaccess` di www.emvas.it perché ogni vecchio indirizzo porti alla pagina giusta di www.emvas.tax. Come usarle: `docs/PUBBLICARE-IL-SITO.md` nella piattaforma, passaggio 6. |
 
-In `studio.json` i campi vuoti non compaiono. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
+In `studio.json` i campi vuoti non compaiono. `areaClienti` è l'indirizzo dell'area riservata (la piattaforma dello studio,
+`https://app.emvas.cloud/`): compare come «Area riservata», con il lucchetto, nella barra in alto e nel piede di ogni pagina; chi
+non ha già una sessione aperta arriva alla pagina di accesso. Due servono alla piattaforma: `moduloAppuntamento` (dove arrivano le richieste di
 appuntamento) e `moduloIscrizione` (la newsletter: vuoto, il modulo non si vede; lo accende la piattaforma).
 
 **`"pubblicato": true`** dice ai motori di ricerca che il sito è quello buono. Finché manca, le pagine chiedono di non essere
