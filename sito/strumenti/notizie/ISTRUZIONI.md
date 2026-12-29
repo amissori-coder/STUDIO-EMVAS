@@ -87,7 +87,7 @@ si toglie solo se lo chiede il titolare. Le notizie in `circolari.json` non ci e
 ## 4. Prove e pubblicazione
 
 ```bash
-node genera.mjs && node prova.mjs && node prova-cerca.mjs && node strumenti/bandi/prova.mjs
+node genera.mjs && node prova.mjs && node prova-cerca.mjs && node strumenti/bandi/prova.mjs && node strumenti/notizie/prova.mjs
 ```
 
 Se tutto passa, un commit in italiano. Il titolare ha autorizzato la pubblicazione automatica (29 dicembre 2026), di notizie e

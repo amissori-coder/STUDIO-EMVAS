@@ -48,6 +48,8 @@ jobs:
       - run: node genera.mjs
       - run: node prova.mjs
       - run: node prova-cerca.mjs
+      # le notizie scritte ci sono tutte e scorrono in cima; ai clienti non parte niente che non deve partire
+      - run: node strumenti/notizie/prova.mjs
       # i bandi letti entrano nell'archivio solo dopo che le pagine hanno superato i controlli
       - name: Salva i bandi letti
         if: steps.bandi.outcome == 'success'

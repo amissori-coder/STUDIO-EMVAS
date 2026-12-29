@@ -61,6 +61,10 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
 - La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
   animazioni resta ferma e si scorre con il dito.
+- Se le notizie spariscono il sito non si pubblica e resta in linea quello di prima: lo controlla `strumenti/notizie/prova.mjs`,
+  dopo che il 29 dicembre 2026 una modifica fatta su una copia vecchia dei file le aveva tolte. **Prima di modificare il sito si
+  parte sempre da `origin/main` aggiornato**, senza ricopiare file interi da una versione precedente.
+  La cartella `sito/` di STUDIO-EMVAS è solo una copia di questo archivio: si aggiorna da qui, mai il contrario.
 
 ## Cambiare un testo o un dato
 
@@ -94,13 +98,6 @@ che si condividono più spesso `genera.mjs` passa a `pagina()` la voce `condivis
 
 Il titolo della pagina, quello che vede Google e l'immagine dell'anteprima (`risorse/img/condivisione.jpg`) non cambiano.
 
-## Chi scrive in questo archivio
-
-All'archivio `emvas-sito` lavorano in più: il giro del mattino (notizie e circolari), i bandi del martedì, la piattaforma dello
-studio. Chi tiene una copia di lavoro altrove, come la cartella `sito/` di STUDIO-EMVAS, prima di toccare qualcosa la allinea a
-questo archivio, e pubblica solo i file che ha cambiato: **mai copiare la cartella intera sopra l'archivio**, perché riporterebbe
-indietro il lavoro degli altri.
-
 ## I bandi
 
 Le pagine `/bandi/` mostrano le schede dei bandi curate da Next Generation Business (nextgenerationbusiness.it/bandi/). Non si
@@ -131,6 +128,7 @@ Serve solo Node 22, senza installare altro:
 ```bash
 node genera.mjs && node prova.mjs          # le pagine finiscono in pubblico/
 node prova-cerca.mjs                       # precisione della ricerca, sull'archivio vero
+node strumenti/notizie/prova.mjs           # le notizie del giorno ci sono tutte
 node genera.mjs --anteprima                # versione che si apre con un doppio clic, senza PDF
 ```
 
