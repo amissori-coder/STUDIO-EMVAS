@@ -24,5 +24,6 @@ export async function POST(request: NextRequest) {
   // campo nascosto: le persone non lo vedono, i programmi che riempiono i moduli sì
   if (campo("azienda_web", 10)) return rispondi(true, fatto);
   const e = await riceviRichiesta({ nome: campo("nome", 120), telefono: campo("telefono", 40), email: campo("email", 254), argomento: campo("argomento", 40), riferimento: campo("riferimento", 160), ip: clientIpFromHeaders(request.headers) });
-  return e.ok ? rispondi(true, fatto) : rispondi(false, e.messaggio, e.stato);
+  if (!e.ok) return rispondi(false, e.messaggio, e.stato);
+  return rispondi(true, e.copia ? "Richiesta inviata: ne trovate una copia nella vostra email. Vi ricontatteremo al più presto." : fatto);
 }

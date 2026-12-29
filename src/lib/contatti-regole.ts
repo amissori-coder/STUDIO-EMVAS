@@ -297,6 +297,33 @@ export function emailComunicazione(c: { oggetto: string; testo: string }, d: { n
   };
 }
 
+/**
+ * La copia che riceve chi compila «Richiedi un appuntamento» sul sito e lascia la sua email. Nome e riferimento li scrive
+ * chi compila, e l'indirizzo potrebbe essere di un altro: se dentro c'è un collegamento o un indirizzo non si riportano,
+ * così il modulo non può servire a far arrivare a terzi un messaggio a nome dello studio.
+ */
+export function emailRichiestaRicevuta(r: { nome: string; argomento: string; riferimento?: string; telefono: string }) {
+  const pulito = (t: string | undefined) => {
+    const v = (t ?? "").replace(/\s+/g, " ").trim();
+    return v && v.length <= 160 && !/https?:|:\/\/|www\.|@|\.[a-z]{2,}\//i.test(v) ? v : "";
+  };
+  const nome = pulito(r.nome), riferimento = pulito(r.riferimento), telefono = r.telefono.replace(/[^\d+ ./()-]/g, "").trim();
+  const saluto = nome ? `Gentile ${nome},` : "Buongiorno,";
+  const righe = [`Argomento: ${r.argomento}`, riferimento, `Telefono: ${telefono}`].filter(Boolean);
+  const fine = "Se non avete fatto voi questa richiesta potete ignorare questa email: non ne riceverete altre.";
+  return {
+    oggetto: "Abbiamo ricevuto la vostra richiesta di appuntamento",
+    testo: `${saluto}\n\nabbiamo ricevuto la vostra richiesta di appuntamento: vi richiameremo al più presto al numero che ci avete lasciato.\n\nLa vostra richiesta\n${righe.join("\n")}\n\n${fine}\n\nStudio EMVAS`,
+    html: `<div style="max-width:600px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222">
+<p>${h(saluto)}</p>
+<p>abbiamo ricevuto la vostra richiesta di appuntamento: vi richiameremo al più presto al numero che ci avete lasciato.</p>
+<p style="margin:22px 0;padding:14px 18px;border-left:3px solid #0355a3;background:#f3f5f7"><strong>La vostra richiesta</strong><br>${righe.map(h).join("<br>")}</p>
+<p style="font-size:12px;color:#666666">${fine}</p>
+<p>Studio EMVAS</p>
+</div>`,
+  };
+}
+
 /** A chi compila «Iscriviti»: finché non apre il collegamento e conferma, non è iscritto. */
 export function emailIscrizione(collegamento: string) {
   return {

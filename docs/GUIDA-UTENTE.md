@@ -346,6 +346,10 @@ eventuale email. Gli amministratori ricevono una notifica. Finisce in **Attivit�
 Se la richiesta parte dalla scheda di un bando, nella pagina *Bandi e agevolazioni* del sito, l'argomento è «Bandi e agevolazioni» e
 nell'attività c'è una riga in più, **Riferimento**, con il nome del bando.
 
+Le email partono solo se la posta in uscita è collegata (*Contatti → Collegamenti*): agli amministratori arriva la richiesta, e
+**chi ha lasciato la sua email riceve una copia** con argomento, bando e telefono. Il sito glielo dice solo se la copia è partita
+davvero. Allo stesso indirizzo non ne arrivano più di due al giorno.
+
 ### Portare qui gli iscritti raccolti finora
 
 **Contatti → Importa** (solo amministratori) legge un file CSV: quello scaricato da Mailchimp o un foglio di Excel. In

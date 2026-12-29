@@ -350,7 +350,9 @@ Le notifiche create dai job usano questi link (`/attivita/[id]`, `/email/[id]`, 
     rimasti dal sito di prima.
   - *Richieste dal sito* (`POST /api/contatto`, pubblico, con limiti per telefono, indirizzo e giorno): diventano un'attività per oggi e
     una notifica agli amministratori. Oltre a nome, telefono, email e argomento il sito può mandare `riferimento`, una riga che finisce
-    nell'attività così com'è (dalla scheda di un bando: «Bando: …»). Non entrano nella rubrica: chi chiede un appuntamento non ha chiesto le circolari.
+    nell'attività così com'è (dalla scheda di un bando: «Bando: …»). Chi lascia un'email riceve una copia (`emailRichiestaRicevuta` in
+    contatti-regole.ts): nome e riferimento con dentro un collegamento o un indirizzo non vi entrano, e allo stesso indirizzo non ne
+    partono più di due al giorno, perché chi compila può scrivere l'email di un altro. Non entrano nella rubrica: chi chiede un appuntamento non ha chiesto le circolari.
   - *Contatti* (`Contatto`, `Categoria`). La rubrica **non è una copia**: `rubrica()` unisce al volo clienti, referenti, accessi
     al portale e `Contatto`, e la chiave è l'email in minuscolo. `Contatto` esiste solo per chi ha qualcosa di suo: viene dal
     sito, è stato aggiunto a mano, ha una categoria o ha detto basta. `iscrizione`: `null`, `ISCRITTO`,

@@ -39,8 +39,8 @@
 			if (f.hasAttribute('data-anteprima')) { dice('Questa è un’anteprima: il modulo si attiva quando il sito viene pubblicato.'); return; }
 			invia.disabled = true; dice('Invio in corso…');
 			fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), headers: { Accept: 'application/json' } }).then(function (r) {
-				return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.messaggio || ''); } });
-			}).then(function () { f.reset(); dice('Richiesta inviata. Vi ricontatteremo al più presto.'); }).catch(function (x) {
+				return r.json().then(function (j) { if (!r.ok || !j.ok) { throw new Error(j.messaggio || ''); } return j; });
+			}).then(function (j) { f.reset(); dice(j.messaggio || 'Richiesta inviata. Vi ricontatteremo al più presto.'); }).catch(function (x) {
 				var nostro = x instanceof TypeError || x instanceof SyntaxError ? '' : x.message;
 				dice(nostro || 'Non siamo riusciti a inviare la richiesta. Telefonate allo ' + esito.getAttribute('data-telefono') + '.', true);
 			}).then(function () { invia.disabled = false; });

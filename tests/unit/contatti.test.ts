@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { conNome, descriviFiltro, emailComunicazione, emailValida, filtroDaParametri, FILTRO_TUTTI, leggiFiltro, parametriDaFiltro, perCuiNo, rientra, testoInHtml, unisciRubrica, type DatiRubrica } from "../../src/lib/contatti-regole";
+import { conNome, descriviFiltro, emailComunicazione, emailRichiestaRicevuta, emailValida, filtroDaParametri, FILTRO_TUTTI, leggiFiltro, parametriDaFiltro, perCuiNo, rientra, testoInHtml, unisciRubrica, type DatiRubrica } from "../../src/lib/contatti-regole";
 
 const cliente = (id: string, email: string | null, altro: Partial<DatiRubrica["clienti"][number]> = {}) => ({ id, denominazione: `Ditta ${id}`, attivo: true, tipoSoggetto: "SRL", regimeFiscale: "ORDINARIO", periodicitaIva: "MENSILE", haDipendenti: false, referenteId: null, email, telefono: null, ...altro });
 const contatto = (email: string, altro: Partial<DatiRubrica["contatti"][number]> = {}) => ({ id: `c-${email}`, email, nome: null, azienda: null, telefono: null, origine: "SITO", iscrizione: "ISCRITTO", iscrittoIl: null, disiscrittoIl: null, categorie: [], ...altro });
@@ -99,5 +99,23 @@ describe("email", () => {
     assert.equal(m.testo, "Ciao Anna, importante\n\n--\nRicevi questa email perché ti sei iscritto alle comunicazioni dello studio. Per non riceverne più: https://app.test/d/1");
     assert.ok(m.html.includes('<a href="https://app.test/d/1"'));
     assert.ok(emailComunicazione({ oggetto: "a", testo: "b" }, { nome: null, cliente: true, disiscrizione: null }).testo.includes("comunicazione di servizio"));
+  });
+});
+
+describe("copia della richiesta di appuntamento", () => {
+  it("riporta argomento, bando e telefono, e saluta per nome", () => {
+    const m = emailRichiestaRicevuta({ nome: "Rita  Richiesta", argomento: "Bandi e agevolazioni", riferimento: "Bando: Voucher <2027>", telefono: "06 555 0100" });
+    assert.equal(m.oggetto, "Abbiamo ricevuto la vostra richiesta di appuntamento");
+    assert.ok(m.testo.startsWith("Gentile Rita Richiesta,\n\nabbiamo ricevuto"));
+    assert.ok(m.testo.includes("Argomento: Bandi e agevolazioni\nBando: Voucher <2027>\nTelefono: 06 555 0100"));
+    assert.ok(m.html.includes("Bando: Voucher &lt;2027&gt;") && !m.html.includes("<2027>"));
+  });
+  it("non riporta nomi e riferimenti che contengono un collegamento o un indirizzo: il modulo non serve a scrivere a terzi", () => {
+    for (const nome of ["Vinci su www.premi.test", "apri https://x.test/a", "scrivi a tizio@x.test", "vai su premi.test/vinci"]) {
+      const m = emailRichiestaRicevuta({ nome, argomento: "Altro", riferimento: "Bando: http://x.test", telefono: "06 555 0100 <b>" });
+      assert.ok(m.testo.startsWith("Buongiorno,"), nome);
+      assert.ok(!/x\.test|premi/.test(m.testo + m.html), nome);
+      assert.ok(m.testo.includes("Telefono: 06 555 0100") && !m.html.includes("<b>"));
+    }
   });
 });

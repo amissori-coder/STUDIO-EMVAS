@@ -273,8 +273,11 @@ async function main() {
   const bando = (await anonimo.locator("h1").innerText()).replace(/\s+/g, " ").trim().slice(0, 60);
   await anonimo.fill("#m-nome", "Bruno Bandi");
   await anonimo.fill("#m-telefono", "06 555 0191");
+  await anonimo.fill("#m-email", "bruno@sito.test");
   await anonimo.click('.appuntamento input[type="submit"]');
-  await anonimo.waitForSelector("text=Richiesta inviata. Vi ricontatteremo");
+  await anonimo.waitForSelector("text=Richiesta inviata: ne trovate una copia nella vostra email");
+  const copiaBruno = lettere.filter((l) => l.a === "bruno@sito.test");
+  verifica(copiaBruno.length === 1 && copiaBruno[0]!.testo.includes("Gentile Bruno Bandi") && copiaBruno[0]!.testo.includes("Argomento: Bandi e agevolazioni") && copiaBruno[0]!.testo.includes(`Bando: ${bando}`) && copiaBruno[0]!.testo.includes("06 555 0191"), "chi lascia l'email riceve una copia della richiesta, e il sito glielo dice", copiaBruno.map((l) => l.testo));
   verifica((await prisma.task.count({ where: { titolo: "Richiamare Bruno Bandi", AND: [{ descrizione: { contains: "Argomento: Bandi e agevolazioni" } }, { descrizione: { contains: `Riferimento: Bando: ${bando}` } }] } })) === 1, "dalla scheda di un bando la richiesta arriva con l'argomento e il nome del bando", bando);
   await foto(anonimo, "tel-sito-bando");
   const richiedi = (campi: Record<string, string>) =>
@@ -286,6 +289,10 @@ async function main() {
   const avviso = await prisma.notification.findFirst({ where: { tipo: "RICHIESTA_SITO" }, orderBy: { createdAt: "desc" } });
   verifica(richieste.length === 1 && richieste[0]!.titolo === "Richiamare Rita Richiesta" && richieste[0]!.descrizione!.includes("Telefono: 06 555 0100") && avviso?.link === `/attivita/${richieste[0]!.id}`, "diventa una sola attività per oggi, anche con due clic, con l'avviso agli amministratori", [richieste, avviso]);
   verifica(lettere.some((l) => l.a === ADMIN.email && l.testo.includes("06 555 0100")) && (await contatto("rita@sito.test")) === null, "arriva anche per email, e chi chiede non finisce in rubrica", a());
+  verifica(esiti[0]!.messaggio.includes("copia nella vostra email") && !esiti[1]!.messaggio.includes("copia") && lettere.filter((l) => l.a === "rita@sito.test").length === 1 && !lettere.some((l) => l.a === "vera@sito.test" || l.a === "rita@"), "la copia parte una volta sola, anche con due clic; senza email, o con un'email sbagliata, niente copia", [esiti.map((e) => e.messaggio), a()]);
+  const terzo = await richiedi({ nome: "Vinci su www.premi.test", telefono: "06 555 0103", email: "terzo@sito.test", riferimento: "Bando: https://premi.test/vinci" });
+  const aTerzo = lettere.filter((l) => l.a === "terzo@sito.test");
+  verifica(terzo.ok && aTerzo.length === 1 && aTerzo[0]!.testo.startsWith("Buongiorno,") && !aTerzo[0]!.grezza.includes("premi.test"), "un nome o un riferimento con dentro un collegamento non finiscono nella copia", aTerzo.map((l) => l.testo));
   await page.goto(`${BASE}/attivita/${richieste[0]!.id}`);
   verifica((await page.locator("h1").innerText()).includes("Rita Richiesta"), "l'attività si apre dall'avviso");
   await foto(page, "richiesta-sito");
