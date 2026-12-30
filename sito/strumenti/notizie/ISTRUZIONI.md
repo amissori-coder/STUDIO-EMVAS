@@ -57,7 +57,9 @@ Le regole del titolare: **non identico, tutte le informazioni, niente inventato*
   si toglie.
 - Una proposta di legge resta una proposta («il disegno di legge prevede»), un'interpretazione resta tale.
 - Italiano semplice, frasi brevi, apostrofi ’, virgolette «», niente trattini lunghi. Da 200 a 450 parole.
-- La fonte non si scrive nel testo: la mette la pagina, da `notizie.fonte` in `contenuti/studio.json`.
+- La fonte non si nomina: né nel titolo, né nel sommario, né nel testo, né nelle descrizioni del podcast. Il titolare ha chiesto
+  il 30 dicembre 2026 di togliere dal sito ogni riferimento al giornale; la pagina chiude con «Sintesi a cura dello studio» e
+  basta. In `contenuti/studio.json` la voce `notizie.fonte` non c'è più e non va rimessa: se compare, il sito non si pubblica.
 - Le tabelle del giornale si guardano sull'immagine della pagina, perché nel testo estratto le righe si mescolano.
 
 Controllo, con il testo del giornale in un file fuori dall'archivio:

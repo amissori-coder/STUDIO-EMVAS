@@ -54,6 +54,20 @@ if (inStriscia) {
 	if (!/\.striscia:hover[^{]*\.striscia-tutte\{[^}]*visibility:visible/.test(leggi(sito, "risorse", "sito.css"))) errori.push("risorse/sito.css non apre più il riquadro con tutte le notizie al passaggio del mouse");
 }
 
+// 3 bis. il giornale da cui partono le notizie non si nomina: il titolare ha chiesto il 30 dicembre 2026 di toglierne ogni
+//    riferimento. Né nelle impostazioni, né nelle notizie scritte, né nelle loro pagine, né nei testi per la ricerca, né nel podcast.
+const GIORNALE = /eutekne/i;
+if (GIORNALE.test(leggi(radice, "contenuti/studio.json"))) errori.push("contenuti/studio.json nomina di nuovo la fonte delle notizie: la voce notizie.fonte non va rimessa");
+const nominano = htmlIn(path.join(radice, "contenuti/notizie")).filter((f) => GIORNALE.test(leggi(radice, "contenuti/notizie", f)));
+if (nominano.length) errori.push(`notizie che nominano il giornale nel testo: ${nominano.length}, per esempio ${nominano.at(-1)}`);
+const puntateCheNominano = htmlIn(path.join(radice, "contenuti/podcast")).filter((f) => GIORNALE.test(leggi(radice, "contenuti/podcast", f)));
+if (puntateCheNominano.length) errori.push(`schede del podcast che nominano il giornale: ${puntateCheNominano.join(", ")}`);
+const pagineCheNominano = htmlIn(path.join(sito, "notizie")).filter((f) => GIORNALE.test(leggi(sito, "notizie", f)));
+if (pagineCheNominano.length) errori.push(`pagine delle notizie che nominano il giornale: ${pagineCheNominano.length}, per esempio notizie/${pagineCheNominano[0]}`);
+for (const f of ["index.html", "podcast/index.html", "podcast.xml", "feed.xml", "circolari.json"]) if (GIORNALE.test(leggi(sito, f))) errori.push(`${f} nomina il giornale`);
+const testiCheNominano = (fs.existsSync(path.join(sito, "risorse/testi")) ? fs.readdirSync(path.join(sito, "risorse/testi")) : []).filter((f) => /notizie/.test(f) && GIORNALE.test(leggi(sito, "risorse/testi", f)));
+if (testiCheNominano.length) errori.push(`i testi per la ricerca nelle notizie nominano il giornale: ${testiCheNominano.join(", ")}`);
+
 // 4. le notizie dei giorni passati si ritrovano: ogni giorno ha la sua pagina, da cui si va al giorno prima e a quello dopo;
 //    il calendario dell'elenco porta ai giorni dell'ultimo mese; ogni notizia rimanda al suo giorno
 const giorni = [...new Set(notizie.map((n) => n.slice(0, 10)))].sort(), delGiorno = new RegExp(`href="[^"]*notizie/(\\d{4}-\\d{2}-\\d{2})/"`, "g");

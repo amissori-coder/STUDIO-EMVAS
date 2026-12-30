@@ -66,7 +66,8 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
   chi cerca nelle circolari non trova notizie. I mesi a fianco restringono i risultati; dalle pagine di un mese e di un giorno
   la ricerca porta sempre a `/notizie/`.
 - Se per più di sette giorni non ne arrivano di nuove la striscia sparisce da sola, e torna con la prossima.
-- La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
+- In fondo a ogni notizia c'è solo «Sintesi a cura dello studio»: il giornale da cui partono non si nomina in nessuna pagina,
+  per scelta del titolare (30 dicembre 2026). Lo controlla `strumenti/notizie/prova.mjs`.
 - Mentre scorrono, le notizie sfumano ai due bordi della striscia invece di essere tagliate di netto.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
   animazioni resta ferma e si scorre con il dito.

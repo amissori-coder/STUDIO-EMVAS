@@ -439,6 +439,14 @@ sup{font-size:.7em;line-height:0}
 .ascolta-rimando .icona{flex:none;color:var(--blu)}
 .ascolta-rimando a{color:var(--blu);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .articolo-testo .ascolta{margin-bottom:36px}
+/* In una notizia: sul telefono il lettore del podcast del giorno sta in cima, prima del testo; al computer resta il rimando in fondo. */
+.ascolta-in-cima{display:none}
+@media (max-width:999px){
+	.ascolta-in-cima{display:block}
+	.articolo-testo:has(.ascolta-in-cima) .ascolta-rimando{display:none}
+	.articolo-lato--invito{display:none} /* sul telefono l'invito a lato non si vede: senza questo resterebbe il suo vuoto sopra il testo */
+	.articolo:has(.ascolta-in-cima){padding-top:24px}
+}
 @media (max-width:640px){
 	.ascolta{padding:22px 20px 18px}
 	.lettore-comandi{grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px}

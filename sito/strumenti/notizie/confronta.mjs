@@ -65,7 +65,7 @@ for (const f of file) {
     else i++;
   }
   if (/[–—]/.test(testo)) note.push("c'è un trattino lungo");
-  if (/eutekne/i.test(testo)) note.push("il giornale è nominato nel testo: la fonte la scrive già la pagina");
+  if (/eutekne/i.test(testo)) note.push("il giornale è nominato nel testo: sul sito non va nominato, né nel testo né altrove");
 
   console.log(`${note.length ? "✗" : "✓"} ${f.split("/").pop()} (${p.length} parole)`);
   for (const n of note) console.log("    " + n);

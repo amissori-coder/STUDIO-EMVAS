@@ -744,7 +744,7 @@ export function notizie(sito, o = {}) {
 
 /** Una notizia; altre = quelle dello stesso giorno; p.parole = l'impronta del dizionario, per chi arriva dalla ricerca. */
 export function notizia(n, sito, altre, p = {}) {
-	const mesi = (Date.parse(sito.oggi) - Date.parse(n.data)) / (30 * 864e5), fonte = sito.studio.notizie?.fonte, m = n.data.slice(0, 7);
+	const mesi = (Date.parse(sito.oggi) - Date.parse(n.data)) / (30 * 864e5), m = n.data.slice(0, 7), puntata = sito.podcast?.delGiorno(n.data);
 	return `<article>
 	<section class="testa testa--articolo">
 		<div class="largo">
@@ -756,12 +756,13 @@ export function notizia(n, sito, altre, p = {}) {
 	<div class="largo articolo">
 		<div class="articolo-testo" data-archivio="notizie" data-parole="${p.parole ?? ""}">
 			${se(mesi > 3, `<p class="avviso-data">Questa notizia è del ${data(n.data)}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
+			${puntata ? `<div class="ascolta-in-cima">${ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare` })}</div>` : ""}
 			<div class="sommario">${n.sommario}</div>
 			<div class="testo">${n.corpo}</div>
-			${sito.podcast?.delGiorno(n.data) ? `<p class="ascolta-rimando">${icona("cuffie")}<a href="/notizie/${n.data}/#podcast">Ascolta il podcast del ${data(n.data)}</a>, ${durataInParole(sito.podcast.delGiorno(n.data).durata)}</p>` : ""}
-			<p class="fonte notizia-fonte">Sintesi a cura dello studio${se(fonte, `, dalle notizie di ${e(fonte)} del ${data(n.data)}`)}. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
+			${puntata ? `<p class="ascolta-rimando">${icona("cuffie")}<a href="/notizie/${n.data}/#podcast">Ascolta il podcast del ${data(n.data)}</a>, ${durataInParole(puntata.durata)}</p>` : ""}
+			<p class="fonte notizia-fonte">Sintesi a cura dello studio. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
 		</div>
-		<div class="articolo-lato">${invito.replace("Parlarne con lo studio", "Vi riguarda?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione per capire che cosa cambia per voi.</p>")}</div>
+		<div class="articolo-lato articolo-lato--invito">${invito.replace("Parlarne con lo studio", "Vi riguarda?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione per capire che cosa cambia per voi.</p>")}</div>
 	</div>
 </article>
 ${se(altre.length, `<section class="sezione sezione--tenue">
