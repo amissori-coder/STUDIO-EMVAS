@@ -67,6 +67,7 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
   la ricerca porta sempre a `/notizie/`.
 - Se per più di sette giorni non ne arrivano di nuove la striscia sparisce da sola, e torna con la prossima.
 - La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
+- Mentre scorrono, le notizie sfumano ai due bordi della striscia invece di essere tagliate di netto.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
   animazioni resta ferma e si scorre con il dito.
 - Fermandosi sulla striscia con il mouse si apre sotto un riquadro con tutte le notizie del giorno (materia e titolo), il
@@ -199,7 +200,8 @@ destra. Nel titolo della pagina iniziale la parte in azzurro è `apertura.risalt
 Il menu ha sei voci: Lo studio, Professionisti, Servizi, Circolari, Bandi, Contatti. Sotto «Circolari» ci sono solo «Tutte le
 circolari» e gli anni. Notizie e podcast non stanno nel menu: ci si arriva dalla striscia sotto la testata (la scritta
 «Notizie» e, con il mouse, il riquadro con tutte le notizie del giorno e «Ascolta il podcast») e dal piede di ogni pagina.
-Aggiungendo una voce al menu, la testata va riprovata a tutte le larghezze: logo, voci e pulsante devono restare su una riga.
+Al computer le voci si distribuiscono a distanze uguali tra il logo e il pulsante, senza vuoti. Aggiungendo una voce al menu,
+la testata va riprovata a tutte le larghezze: logo, voci e pulsante devono restare su una riga.
 
 ## Come è fatto
 

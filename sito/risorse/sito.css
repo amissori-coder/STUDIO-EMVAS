@@ -78,11 +78,12 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 @media (max-width:359px){.barra .barra-rete{display:none}} /* sui telefoni più stretti il telefono e l'area riservata stanno su una riga; LinkedIn resta nel piede */
 .barra-area .icona{width:15px;height:15px;flex:none}
 .testata{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--linea-tenue)}
-.testata .largo{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:var(--testata)}
+.testata .largo{display:flex;align-items:center;justify-content:space-between;min-height:var(--testata)}
 .logo{display:block;flex:none;padding:6px 0}
 .logo img{width:148px}
-.menu{display:flex;align-items:center;gap:34px}
-.menu>ul{display:flex;gap:30px}
+/* Le voci si distribuiscono tra il logo e il pulsante a distanze uguali (--passo è la distanza minima): niente vuoto dopo il logo. */
+.menu{flex:1;display:flex;align-items:center}
+.menu>ul{--passo:30px;flex:1;display:flex;justify-content:space-evenly;gap:var(--passo);padding-inline:var(--passo)}
 .menu li{position:relative}
 .menu>ul>li{display:flex;align-items:center}
 .menu>ul>li>a{padding:14px 0;color:var(--inchiostro);font:500 .95rem/1.3 var(--titoli);border-bottom:2px solid transparent;white-space:nowrap}
@@ -124,10 +125,10 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 .striscia-ferma .icona{width:18px}
 .striscia-ferma .icona+.icona,.striscia.ferma .striscia-ferma .icona{display:none}
 .striscia.ferma .striscia-ferma .icona+.icona{display:block}
-.striscia.va .striscia-finestra{overflow:hidden}
+.striscia.va .striscia-finestra{overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 56px,#000 calc(100% - 40px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 56px,#000 calc(100% - 40px),transparent 100%)}
 .striscia.va .striscia-nastro{animation:scorri 60s linear infinite}
 .striscia.va:hover .striscia-nastro,.striscia.ferma .striscia-nastro{animation-play-state:paused}
-.striscia.da-tastiera .striscia-finestra{overflow-x:auto}
+.striscia.da-tastiera .striscia-finestra{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 .striscia.da-tastiera .striscia-nastro{animation:none}
 /* Tutte le notizie del giorno, in un riquadro che si apre sotto la striscia quando ci si ferma sopra con il mouse: aspetta un
    attimo, così non si apre a chi la attraversa per andare al menu. Sui telefoni non c'è: lì si tocca «Notizie». */
@@ -692,10 +693,14 @@ sup{font-size:.7em;line-height:0}
 .piede-fondo ul{display:flex;gap:26px}
 
 /* 13 */
-/* Logo, voci e pulsante su una riga: sotto i 1180 punti si stringono gli spazi, verso i 1000 ancora un poco. */
+/* Logo, voci e pulsante su una riga: sotto i 1180 punti si stringe il pulsante, verso i 1000 anche carattere e logo. */
 @media (max-width:1179px){
-	.menu{gap:16px}.menu>ul{gap:clamp(11px,calc(6vw - 49px),15px)}
+	.menu>ul{--passo:12px}
 	.menu .bottone{padding-inline:16px;font-size:.86rem}
+}
+@media (min-width:1000px) and (max-width:1079px){
+	.logo img{width:136px}
+	.menu>ul>li>a{font-size:.9rem}
 }
 @media (max-width:999px){
 	:root{--testata:70px}
@@ -709,7 +714,7 @@ sup{font-size:.7em;line-height:0}
 	.apri-menu[aria-expanded=true] span:nth-child(2){transform:translateY(-4.5px) rotate(-45deg)}
 	.menu{display:none;position:absolute;inset:100% 0 auto;max-height:calc(100dvh - var(--testata));overflow-y:auto;padding:8px var(--margine) 32px;background:#fff;border-top:1px solid var(--linea-tenue);box-shadow:0 30px 40px -20px rgb(5 32 61/.3)}
 	.menu.aperto{display:block}
-	.menu>ul{display:block}
+	.menu>ul{display:block;padding:0}
 	.menu>ul>li{flex-wrap:wrap;border-bottom:1px solid var(--linea-tenue)}
 	.menu>ul>li>a{flex:1;padding:16px 0;border:0;font-size:1.06rem}
 	.con-tendina>button{width:52px;height:52px;margin-right:-14px}
