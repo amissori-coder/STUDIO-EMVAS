@@ -32,7 +32,7 @@ if (circolare) {
 		const testa = fs.readFileSync(path.join(cartella, f), "utf8").split(/^---\s*$/m)[1] ?? "";
 		if (new RegExp(`^numero:\\s*${Number(circolare)}\\s*$`, "m").test(testa)) dellaCircolare = /^titolo:\s*(.*)$/m.exec(testa)?.[1].trim() ?? "";
 	}
-	if (!dellaCircolare) fermo(`la circolare n. ${circolare}/${giorno.slice(0, 4)} non è nell'archivio: prima si pubblica la circolare, poi il suo podcast`);
+	if (!dellaCircolare) fermo(`la circolare n. ${circolare}/${giorno.slice(0, 4)} non è nell'archivio: prima si scrive l'articolo della circolare, poi si prepara il suo podcast, e si pubblicano insieme`);
 }
 
 // 1. è davvero un audio, di una durata sensata

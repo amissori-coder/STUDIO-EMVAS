@@ -125,7 +125,9 @@ ${piede(sito)}
 const striscia = (sito) => {
 	const s = sito.notizie?.striscia;
 	if (!s) return "";
-	const puntata = sito.podcast?.delGiorno(s.giorno);
+	// il podcast c'è sempre: quello del giorno o, finché non arriva, la pagina con l'ultima puntata. Sempre sul sito: Spotify e
+	// Apple Podcast stanno nella pagina della notizia (scelta del titolare, 30 dicembre 2026)
+	const puntata = sito.podcast?.delGiorno(s.giorno), ascoltalo = puntata ? [`${s.indirizzo}#podcast`, "Ascolta il podcast"] : sito.podcast && ["/podcast/", "Ascolta l’ultimo podcast"];
 	return `<section class="striscia" aria-label="Notizie del giorno">
 	<div class="largo">
 		<a class="striscia-giorno" href="/notizie/"><b>Notizie</b> <time datetime="${s.giorno}">${data(s.giorno).replace(/ \d{4}$/, "")}</time></a>
@@ -137,7 +139,7 @@ const striscia = (sito) => {
 			<div class="striscia-quadro">
 				<div class="striscia-testa">
 					<p><span>Notizie del giorno</span><b>${data(s.giorno)}</b></p>
-					<p class="striscia-rimandi">${puntata ? `<a href="${s.indirizzo}#podcast" tabindex="-1">${icona("cuffie")}Ascolta il podcast</a>` : ""}<a href="${s.indirizzo}" tabindex="-1">Leggi tutte${icona("freccia")}</a></p>
+					<p class="striscia-rimandi">${ascoltalo ? `<a href="${ascoltalo[0]}" tabindex="-1">${icona("cuffie")}${ascoltalo[1]}</a>` : ""}<a href="${s.indirizzo}" tabindex="-1">Leggi tutte${icona("freccia")}</a></p>
 				</div>
 				<div class="striscia-elenco">${mappa(s.sue, (n) => `<a href="${n.indirizzo}" tabindex="-1"><span>${e(n.materia)}</span><b>${e(n.titolo)}</b></a>`)}</div>
 			</div>
@@ -621,27 +623,31 @@ const lettore = (p) => `<div class="lettore" data-lettore data-durata="${p.durat
 	<p class="lettore-sotto">${durataInParole(p.durata)} · <a href="${p.audio}" download>Scarica l’audio</a> <span>(MP3, ${megabyte(p.peso)})</span></p>
 </div>`;
 
-/** Il riquadro «da ascoltare»: sopra che cos'è, il titolo, il lettore. livello = il titolo giusto per la pagina (h2, h3). */
-const ascolta = (p, { sopra = "Podcast", titolo = p.titolo, livello = "h2", ancora = "podcast", tutte = true } = {}) => `<section class="ascolta" id="${ancora}" aria-label="Podcast: ${e(p.titolo)}">
+/** Dove il podcast è iscritto (studio.json, podcast.spotify e podcast.apple): si accettano solo i loro indirizzi veri. */
+const suApp = (sito) => [["Spotify", /^https:\/\/open\.spotify\.com\/show\/[A-Za-z0-9]+$/, sito.studio.podcast?.spotify], ["Apple Podcast", /^https:\/\/podcasts\.apple\.com\/[\w\-/%.]+$/, sito.studio.podcast?.apple]].filter(([, forma, u]) => forma.test(u ?? "")).map(([nome, , u]) => ({ nome, indirizzo: u }));
+/** «Spotify e Apple Podcast», con i collegamenti; vuoto se non è iscritto da nessuna parte. */
+const leApp = (sito) => suApp(sito).map((x) => `<a href="${e(x.indirizzo)}" rel="noopener">${x.nome}</a>`).join(" e ");
+
+/** Il riquadro «da ascoltare»: sopra che cos'è, il titolo, il lettore. livello = il titolo giusto per la pagina (h2, h3); app = leApp(). */
+const ascolta = (p, { sopra = "Podcast", titolo = p.titolo, livello = "h2", ancora = "podcast", tutte = true, app = "" } = {}) => `<section class="ascolta" id="${ancora}" aria-label="Podcast: ${e(p.titolo)}">
 	<p class="ascolta-sopra">${icona("cuffie")}${e(sopra)}</p>
 	<${livello} class="ascolta-titolo">${e(titolo)}</${livello}>
 	${lettore(p)}
-	${se(tutte, `<p class="ascolta-tutte"><a href="/podcast/">Tutte le puntate</a></p>`)}
+	${se(tutte, `<p class="ascolta-tutte">${se(app, `<span>Anche su ${app}</span>`)}<a href="/podcast/">Tutte le puntate</a></p>`)}
 </section>`;
 
 /** La pagina del podcast: l'ultima puntata in evidenza, le precedenti in elenco, come abbonarsi dalle app. */
 export function podcast(sito) {
 	const P = sito.podcast, [prima, ...altre] = P.puntate, indirizzo = `${sito.studio.indirizzoSito}/podcast.xml`;
-	// dove il podcast è iscritto (studio.json, podcast.spotify e podcast.apple): si accettano solo i loro indirizzi veri
-	const dove = [["Spotify", /^https:\/\/open\.spotify\.com\/show\/[A-Za-z0-9]+$/, sito.studio.podcast?.spotify], ["Apple Podcast", /^https:\/\/podcasts\.apple\.com\/[\w\-/%.]+$/, sito.studio.podcast?.apple]].filter(([, forma, u]) => forma.test(u ?? ""));
+	const dove = suApp(sito);
 	const argomenti = (p) => se(p.argomenti.length > 1, `<ul class="ascolta-argomenti">${mappa(p.argomenti.slice(0, 12), (t) => `<li>${e(t)}</li>`)}</ul>`);
 	return `${testa({ titolo: "Podcast", testo: "Le notizie del giorno su fisco, lavoro e impresa e le circolari dello studio, da ascoltare: in macchina, in treno, tra un appuntamento e l’altro." })}
 <section class="sezione sezione--archivio"><div class="largo due-colonne due-colonne--elenco">
 	<div class="fissa filtri">
 		${se(dove.length, `<h2 class="filtro-titolo">Dove ascoltarlo</h2>
-		<ul class="piattaforme">${mappa(dove, ([nome, , u]) => `<li><a class="bottone bottone--chiaro" href="${e(u)}" rel="noopener">${icona("cuffie")}Ascolta su ${nome}</a></li>`)}</ul>`)}
+		<ul class="piattaforme">${mappa(dove, (x) => `<li><a class="bottone bottone--chiaro" href="${e(x.indirizzo)}" rel="noopener">${icona("cuffie")}Ascolta su ${x.nome}</a></li>`)}</ul>`)}
 		<h2 class="filtro-titolo">${dove.length ? "Nelle altre app" : "Nelle app di podcast"}</h2>
-		<p class="abbonati-testo">Per ricevere ogni puntata nell’app che usate già (${dove.some(([n]) => n === "Apple Podcast") ? "" : "Apple Podcast, "}Pocket Casts, AntennaPod e le altre): scegliete «aggiungi per indirizzo» e incollate questo.</p>
+		<p class="abbonati-testo">Per ricevere ogni puntata nell’app che usate già (${dove.some((x) => x.nome === "Apple Podcast") ? "" : "Apple Podcast, "}Pocket Casts, AntennaPod e le altre): scegliete «aggiungi per indirizzo» e incollate questo.</p>
 		<p class="abbonati"><input type="text" readonly value="${e(indirizzo)}" aria-label="Indirizzo del podcast" onfocus="this.select()"><button type="button" class="bottone bottone--chiaro" data-copia="${e(indirizzo)}" hidden>Copia</button></p>
 		<a class="rimando" href="/notizie/">Le notizie del giorno, da leggere</a>
 	</div>
@@ -734,7 +740,7 @@ export function notizie(sito, o = {}) {
 		<noscript><p>La ricerca ha bisogno di JavaScript. In alternativa si può scegliere un giorno dal calendario o un mese.</p></noscript>
 		<div id="sfoglia">`)}${se(giorno, `
 		<nav class="vicini" aria-label="Giorno precedente e successivo">${vicino(o.prima, "prev", true)}${vicino(o.dopo, "next", false)}</nav>`)}
-		${puntata ? ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare` }) : ""}
+		${puntata ? ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare`, app: leApp(sito) }) : ""}
 		${elenco}${!giorno && !mese && N.giorni.length > GIORNI_IN_PAGINA ? `
 		<p class="dopo-elenco"><a class="rimando" href="${N.giorni[GIORNI_IN_PAGINA].indirizzo}">Le notizie del giorno prima: ${data(N.giorni[GIORNI_IN_PAGINA].giorno)}</a></p>` : ""}${se(testi, `
 		</div>`)}
@@ -756,10 +762,10 @@ export function notizia(n, sito, altre, p = {}) {
 	<div class="largo articolo">
 		<div class="articolo-testo" data-archivio="notizie" data-parole="${p.parole ?? ""}">
 			${se(mesi > 3, `<p class="avviso-data">Questa notizia è del ${data(n.data)}: norme, importi e scadenze possono essere cambiati. <a class="rimando" href="/#appuntamento">Chiedere allo studio</a></p>`)}
-			${puntata ? `<div class="ascolta-in-cima">${ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare` })}</div>` : ""}
+			${puntata ? `<div class="ascolta-in-cima">${ascolta(puntata, { sopra: "Podcast del giorno", titolo: `${puntata.titolo}, da ascoltare`, app: leApp(sito) })}</div>` : ""}
 			<div class="sommario">${n.sommario}</div>
 			<div class="testo">${n.corpo}</div>
-			${puntata ? `<p class="ascolta-rimando">${icona("cuffie")}<a href="/notizie/${n.data}/#podcast">Ascolta il podcast del ${data(n.data)}</a>, ${durataInParole(puntata.durata)}</p>` : ""}
+			${sito.podcast ? `<p class="ascolta-rimando">${icona("cuffie")}<span>${puntata ? `<a href="/notizie/${n.data}/#podcast">Ascolta il podcast del ${data(n.data)}</a>, ${durataInParole(puntata.durata)}` : `<a href="/podcast/">Ascolta il podcast dello studio</a>`}${se(leApp(sito), `, anche su ${leApp(sito)}`)}</span></p>` : ""}
 			<p class="fonte notizia-fonte">Sintesi a cura dello studio. Ha carattere informativo e non sostituisce un parere sul caso concreto.</p>
 		</div>
 		<div class="articolo-lato articolo-lato--invito">${invito.replace("Parlarne con lo studio", "Vi riguarda?").replace(/<p>.*<\/p>/, "<p>I professionisti dello studio sono a disposizione per capire che cosa cambia per voi.</p>")}</div>

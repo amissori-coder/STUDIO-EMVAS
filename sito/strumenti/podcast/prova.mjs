@@ -35,6 +35,14 @@ else if (schede.length) {
 	// dove il podcast è iscritto: se studio.json indica Spotify o Apple Podcast, la pagina porta lì
 	const iscritto = (() => { try { const p = JSON.parse(leggi(radice, "contenuti/studio.json")).podcast ?? {}; return [p.spotify, p.apple].filter(Boolean); } catch { return []; } })();
 	for (const u of iscritto) if (!elenco.includes(`href="${u}"`)) errori.push(`la pagina /podcast/ non porta a ${u}, che studio.json indica`);
+	// il riquadro che si apre sotto la striscia porta al podcast dentro il sito; Spotify e Apple Podcast stanno invece in ogni notizia
+	const tutte = fs.readdirSync(sito, { recursive: true }).map(String).filter((f) => f.endsWith(".html"));
+	const riquadro = (f) => leggi(sito, f).match(/<div class="striscia-tutte"[\s\S]*?<\/section>/)?.[0];
+	const senza = tutte.filter((f) => { const r = riquadro(f); return r && !(/href="[^"]*(podcast\/|#podcast)"/.test(r) && !/spotify|apple\.com/.test(r)); });
+	if (senza.length) errori.push(`il riquadro sotto la striscia deve portare al podcast del sito, e solo a quello: ${senza.length} pagine, per esempio ${senza[0]}`);
+	const notizie = tutte.filter((f) => /^notizie\/\d{4}-\d{2}-\d{2}-[^/]+\/index\.html$/.test(f));
+	const mute = notizie.filter((f) => !iscritto.every((u) => leggi(sito, f).includes(`href="${u}"`)));
+	if (mute.length) errori.push(`notizie che non portano a Spotify e Apple Podcast: ${mute.length}, per esempio ${mute[0]}`);
 	if (!email && perApp.includes("<itunes:owner>")) errori.push("podcast.xml porta un indirizzo email che studio.json non indica");
 	if (!lato || lato[0] !== lato[1] || lato[0] < 1400) errori.push(`la copertina risorse/img/podcast.jpg deve essere quadrata, di almeno 1400 punti${lato ? ` (è ${lato[0]}×${lato[1]})` : ""}`);
 

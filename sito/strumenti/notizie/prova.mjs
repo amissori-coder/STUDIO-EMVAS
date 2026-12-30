@@ -67,6 +67,12 @@ if (pagineCheNominano.length) errori.push(`pagine delle notizie che nominano il 
 for (const f of ["index.html", "podcast/index.html", "podcast.xml", "feed.xml", "circolari.json"]) if (GIORNALE.test(leggi(sito, f))) errori.push(`${f} nomina il giornale`);
 const testiCheNominano = (fs.existsSync(path.join(sito, "risorse/testi")) ? fs.readdirSync(path.join(sito, "risorse/testi")) : []).filter((f) => /notizie/.test(f) && GIORNALE.test(leggi(sito, "risorse/testi", f)));
 if (testiCheNominano.length) errori.push(`i testi per la ricerca nelle notizie nominano il giornale: ${testiCheNominano.join(", ")}`);
+// e in nessun'altra pagina o file di testo del sito: dal 30 dicembre 2026 il nome è stato tolto anche dalle vecchie circolari,
+// dal profilo del titolare e dai PDF (testo, collegamenti nascosti, proprietà)
+const ovunque = (fs.existsSync(sito) ? fs.readdirSync(sito, { recursive: true }).map(String) : []).filter((f) => /\.(html|xml|json|js|txt|css)$/.test(f) && GIORNALE.test(leggi(sito, f)));
+if (ovunque.length) errori.push(`file del sito che nominano l'editore: ${ovunque.length}, per esempio ${ovunque[0]}`);
+const contenutiCheNominano = fs.readdirSync(path.join(radice, "contenuti"), { recursive: true }).map(String).filter((f) => /\.(html|json|md)$/.test(f) && GIORNALE.test(leggi(radice, "contenuti", f)));
+if (contenutiCheNominano.length) errori.push(`contenuti che nominano l'editore: ${contenutiCheNominano.length}, per esempio ${contenutiCheNominano[0]}`);
 
 // 4. le notizie dei giorni passati si ritrovano: ogni giorno ha la sua pagina, da cui si va al giorno prima e a quello dopo;
 //    il calendario dell'elenco porta ai giorni dell'ultimo mese; ogni notizia rimanda al suo giorno
@@ -77,6 +83,15 @@ for (const [i, g] of giorni.entries()) {
 	if (!pagina.includes("<h1")) { errori.push(`manca la pagina del giorno ${g}`); continue; }
 	if (!sueDelGiorno.every((n) => porta(pagina, n))) errori.push(`nella pagina del giorno ${g} mancano delle notizie`);
 	for (const [altro, rel] of [[giorni[i - 1], "prev"], [giorni[i + 1], "next"]]) if (Boolean(altro) !== vicini.includes(`rel="${rel}"`) || (altro && !versoGiorni(vicini).has(altro))) errori.push(`dalla pagina del giorno ${g} non si passa bene al giorno ${rel === "prev" ? "prima" : "dopo"}`);
+}
+
+// 4 bis. niente notizie senza il loro podcast (titolare, 30 dicembre 2026), e lo stesso per le circolari del giro del mattino, quelle
+//    con «avviso: no». Il 28 dicembre 2026 è di prima della regola. Che la puntata sia a posto lo guarda strumenti/podcast/prova.mjs
+const REGOLA_PODCAST = "2026-12-29";
+for (const g of giorni) if (g >= REGOLA_PODCAST && !leggi(radice, "contenuti/podcast", g.slice(0, 4), `${g}.html`)) errori.push(`le notizie del ${g} non hanno il loro podcast: escono insieme (ISTRUZIONI.md, punto 3 bis)`);
+for (const f of htmlIn(articoli)) {
+	const testa = leggi(articoli, f).split(/^---\s*$/m)[1] ?? "", numero = /^numero:\s*(\d+)/m.exec(testa)?.[1], giorno = /^data:\s*(\S+)/m.exec(testa)?.[1] ?? "";
+	if (/^avviso:\s*no\s*$/m.test(testa) && giorno >= REGOLA_PODCAST && giorno <= oggi && !leggi(radice, "contenuti/podcast", giorno.slice(0, 4), `circolare-${numero}.html`)) errori.push(`la circolare ${path.basename(f, ".html")} non ha il suo podcast: escono insieme (ISTRUZIONI.md, punto 3 bis)`);
 }
 if (giorni.length) {
 	const elenco = leggi(sito, "notizie", "index.html"), calendario = elenco.match(/<div class="calendario">[\s\S]*?<\/table>/)?.[0] ?? "", ultimoMese = giorni.at(-1).slice(0, 7);

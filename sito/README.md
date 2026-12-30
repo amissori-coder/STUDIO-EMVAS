@@ -67,14 +67,18 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
   la ricerca porta sempre a `/notizie/`.
 - Se per più di sette giorni non ne arrivano di nuove la striscia sparisce da sola, e torna con la prossima.
 - In fondo a ogni notizia c'è solo «Sintesi a cura dello studio»: il giornale da cui partono non si nomina in nessuna pagina,
-  per scelta del titolare (30 dicembre 2026). Lo controlla `strumenti/notizie/prova.mjs`.
+  per scelta del titolare (30 dicembre 2026). Lo controlla `strumenti/notizie/prova.mjs`, su tutto il sito. Lo stesso giorno il
+  nome è stato tolto dai PDF già pubblicati: due scritte nel testo, 208 collegamenti nascosti in 55 file e, in 398 file, il
+  titolo nelle proprietà (era l'indirizzo dell'editore, ora è «Circolare n. N/anno - titolo»). Per i PDF nuovi lo fa
+  `strumenti/circolari/pdf.py`.
 - Mentre scorrono, le notizie sfumano ai due bordi della striscia invece di essere tagliate di netto.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
   animazioni resta ferma e si scorre con il dito.
 - Fermandosi sulla striscia con il mouse si apre sotto un riquadro con tutte le notizie del giorno (materia e titolo), il
-  rimando alla pagina del giorno e, se c'è, al podcast. Lo scrive `striscia()` in `modelli.mjs` e lo apre `risorse/sito.css`
-  solo dove c'è un mouse, dopo un attimo di attesa, così non si apre a chi attraversa la striscia per andare al menu; Esc lo
-  chiude. È un doppione delle notizie della striscia: per questo è muto per chi ascolta la pagina e fuori dal giro del tasto Tab.
+  rimando alla pagina del giorno e quello al podcast: la puntata del giorno o, finché non arriva, la pagina `/podcast/` con
+  l'ultima. Porta sempre dentro il sito: Spotify e Apple Podcast stanno nella pagina della notizia (titolare, 30 dicembre
+  2026). Lo scrive `striscia()` in `modelli.mjs` e lo apre `risorse/sito.css` solo dove c'è un mouse, dopo un
+  attimo di attesa, così non si apre a chi attraversa la striscia per andare al menu; Esc lo chiude. È un doppione delle notizie della striscia: per questo è muto per chi ascolta la pagina e fuori dal giro del tasto Tab.
 - Se le notizie spariscono il sito non si pubblica e resta in linea quello di prima: lo controlla `strumenti/notizie/prova.mjs`,
   dopo che il 29 dicembre 2026 una modifica fatta su una copia vecchia dei file le aveva tolte. **Prima di modificare il sito si
   parte sempre da `origin/main` aggiornato**, senza ricopiare file interi da una versione precedente.
@@ -125,7 +129,7 @@ che leggono le app di podcast; la copertina è `risorse/img/podcast.jpg` (si rif
   `podcast.xml`. Spotify manda un codice all'indirizzo scritto nel file: è `podcast.email` in `contenuti/studio.json`, che
   chiunque legga il file vede. Dopo la verifica si può lasciare vuoto (`"email": ""`) e dal file sparisce. Gli indirizzi
   del podcast sulle due piattaforme vanno in `podcast.spotify` e `podcast.apple`: la pagina `/podcast/` mostra un pulsante
-  per ognuno («Ascolta su Spotify»).
+  per ognuno («Ascolta su Spotify») e ogni notizia, con la pagina del suo giorno, li nomina accanto al podcast.
 - **Lo spazio.** Il sito pubblicato non può superare 1 GB e ogni puntata ne occupa circa 6 MB, anche nella storia dell'archivio.
   Per qualche mese non è un problema; `strumenti/podcast/prova.mjs` avvisa quando gli audio superano 450 MB. A quel punto si
   spostano su uno spazio a parte, oppure si tolgono i più vecchi.
