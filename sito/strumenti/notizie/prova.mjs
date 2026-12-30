@@ -39,10 +39,19 @@ if (fuoriElenco.length) errori.push(`notizie che mancano nell'elenco del loro me
 const ultimo = notizie.at(-1)?.slice(0, 10), sue = notizie.filter((n) => n.startsWith(`${ultimo}-`));
 const inStriscia = ultimo && (Date.parse(oggi) - Date.parse(ultimo)) / 864e5 <= GIORNI_IN_STRISCIA;
 if (inStriscia) {
+	// la sezione ha due parti: il nastro che scorre e, dopo, il riquadro con tutte le notizie che si apre sotto il mouse
 	const striscia = (pagina) => pagina.match(/<section class="striscia"[\s\S]*?<\/section>/)?.[0] ?? "";
-	const senza = htmlIn(sito).filter((f) => { const p = leggi(sito, f); return !p.includes('http-equiv="refresh"') && !sue.every((n) => porta(striscia(p), n)); });
+	const nastro = (pagina) => striscia(pagina).split('<div class="striscia-tutte"')[0];
+	const riquadro = (pagina) => striscia(pagina).split('<div class="striscia-tutte"')[1] ?? "";
+	const pagine = htmlIn(sito).filter((f) => !leggi(sito, f).includes('http-equiv="refresh"'));
+	const senza = pagine.filter((f) => !sue.every((n) => porta(nastro(leggi(sito, f)), n)));
 	if (senza.length) errori.push(`pagine senza la striscia delle notizie del ${ultimo}: ${senza.length}, per esempio ${senza.includes("index.html") ? "la pagina iniziale" : senza[0]}`);
 	for (const f of ["sito.css", "sito.js"]) if (!leggi(sito, "risorse", f).includes("striscia")) errori.push(`risorse/${f} non conosce più la striscia delle notizie`);
+	const senzaRiquadro = pagine.filter((f) => !sue.every((n) => porta(riquadro(leggi(sito, f)), n)));
+	if (senzaRiquadro.length) errori.push(`pagine dove il riquadro sotto la striscia non ha tutte le notizie del ${ultimo}: ${senzaRiquadro.length}, per esempio ${senzaRiquadro.includes("index.html") ? "la pagina iniziale" : senzaRiquadro[0]}`);
+	const nelGiro = pagine.filter((f) => { const r = riquadro(leggi(sito, f)); return r && (r.match(/<a /g) ?? []).length !== (r.match(/<a [^>]*tabindex="-1"/g) ?? []).length; });
+	if (nelGiro.length) errori.push(`il riquadro sotto la striscia è un doppione e deve restare fuori dal giro della tastiera: ${nelGiro.length} pagine, per esempio ${nelGiro[0]}`);
+	if (!/\.striscia:hover[^{]*\.striscia-tutte\{[^}]*visibility:visible/.test(leggi(sito, "risorse", "sito.css"))) errori.push("risorse/sito.css non apre più il riquadro con tutte le notizie al passaggio del mouse");
 }
 
 // 4. le notizie dei giorni passati si ritrovano: ogni giorno ha la sua pagina, da cui si va al giorno prima e a quello dopo;

@@ -30,6 +30,14 @@
 		chiudiTendine(null);
 		if (aperta) { aperta.focus(); } else if (menu && menu.classList.contains('aperto')) { menuAperto(false); apri.focus(); }
 	});
+	// Il riquadro con tutte le notizie del giorno lo apre il foglio di stile, al passaggio del mouse; Esc lo chiude finché
+	// il mouse non esce dalla striscia.
+	(function () {
+		var s = document.querySelector('.striscia');
+		if (!s || !s.querySelector('.striscia-tutte')) { return; }
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && s.matches(':hover')) { s.classList.add('chiusa'); } });
+		s.addEventListener('mouseleave', function () { s.classList.remove('chiusa'); });
+	})();
 	// Le notizie del giorno scorrono da sole. Si fermano al passaggio del mouse, con il pulsante (la scelta vale finché si resta
 	// sul sito) e quando ci si arriva con la tastiera; per chi ha chiesto meno animazioni restano ferme.
 	(function () {

@@ -69,6 +69,10 @@ La striscia che scorre sotto la testata, in tutte le pagine, porta alle notizie 
 - La fonte in fondo a ogni notizia è `notizie.fonte` in `contenuti/studio.json`; senza quella voce non si vede.
 - La striscia si ferma al passaggio del mouse, con il pulsante e con la tastiera; per chi ha chiesto al proprio dispositivo meno
   animazioni resta ferma e si scorre con il dito.
+- Fermandosi sulla striscia con il mouse si apre sotto un riquadro con tutte le notizie del giorno (materia e titolo), il
+  rimando alla pagina del giorno e, se c'è, al podcast. Lo scrive `striscia()` in `modelli.mjs` e lo apre `risorse/sito.css`
+  solo dove c'è un mouse, dopo un attimo di attesa, così non si apre a chi attraversa la striscia per andare al menu; Esc lo
+  chiude. È un doppione delle notizie della striscia: per questo è muto per chi ascolta la pagina e fuori dal giro del tasto Tab.
 - Se le notizie spariscono il sito non si pubblica e resta in linea quello di prima: lo controlla `strumenti/notizie/prova.mjs`,
   dopo che il 29 dicembre 2026 una modifica fatta su una copia vecchia dei file le aveva tolte. **Prima di modificare il sito si
   parte sempre da `origin/main` aggiornato**, senza ricopiare file interi da una versione precedente.

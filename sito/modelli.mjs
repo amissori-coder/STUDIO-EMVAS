@@ -121,14 +121,32 @@ ${piede(sito)}
 }
 
 /** Le notizie dell'ultimo giorno, che scorrono sotto la testata. Il movimento lo aggiunge risorse/sito.js: senza script, o per chi ha
- *  chiesto meno animazioni, la striscia resta ferma e si scorre con il dito. */
-const striscia = (sito) => se(sito.notizie?.striscia, sito.notizie?.striscia && `<section class="striscia" aria-label="Notizie del giorno">
+ *  chiesto meno animazioni, la striscia resta ferma e si scorre con il dito.
+ *  Passandoci sopra con il mouse si apre un riquadro con tutte le notizie del giorno (lo apre risorse/sito.css): è un doppione
+ *  della striscia, quindi chi ascolta la pagina o la percorre con la tastiera non lo incontra. */
+const striscia = (sito) => {
+	const s = sito.notizie?.striscia;
+	if (!s) return "";
+	const puntata = sito.podcast?.delGiorno(s.giorno);
+	return `<section class="striscia" aria-label="Notizie del giorno">
 	<div class="largo">
-		<a class="striscia-giorno" href="/notizie/"><b>Notizie</b> <time datetime="${sito.notizie.striscia.giorno}">${data(sito.notizie.striscia.giorno).replace(/ \d{4}$/, "")}</time></a>
-		<div class="striscia-finestra"><div class="striscia-nastro"><ul>${mappa(sito.notizie.striscia.sue, (n) => `<li><a href="${n.indirizzo}"><span>${e(n.materia)}</span> ${e(n.titolo)}</a></li>`)}</ul></div></div>
+		<a class="striscia-giorno" href="/notizie/"><b>Notizie</b> <time datetime="${s.giorno}">${data(s.giorno).replace(/ \d{4}$/, "")}</time></a>
+		<div class="striscia-finestra"><div class="striscia-nastro"><ul>${mappa(s.sue, (n) => `<li><a href="${n.indirizzo}"><span>${e(n.materia)}</span> ${e(n.titolo)}</a></li>`)}</ul></div></div>
 		<button class="striscia-ferma" type="button" hidden>${icona("pausa")}${icona("avanti")}<span class="nascosto">Ferma le notizie</span></button>
 	</div>
-</section>`);
+	<div class="striscia-tutte" aria-hidden="true">
+		<div class="striscia-dentro">
+			<div class="striscia-quadro">
+				<div class="striscia-testa">
+					<p><span>Notizie del giorno</span><b>${data(s.giorno)}</b></p>
+					<p class="striscia-rimandi">${puntata ? `<a href="${s.indirizzo}#podcast" tabindex="-1">${icona("cuffie")}Ascolta il podcast</a>` : ""}<a href="${s.indirizzo}" tabindex="-1">Leggi tutte${icona("freccia")}</a></p>
+				</div>
+				<div class="striscia-elenco">${mappa(s.sue, (n) => `<a href="${n.indirizzo}" tabindex="-1"><span>${e(n.materia)}</span><b>${e(n.titolo)}</b></a>`)}</div>
+			</div>
+		</div>
+	</div>
+</section>`;
+};
 
 function piede(sito) {
 	const s = sito.studio;

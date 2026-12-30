@@ -130,6 +130,31 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 .striscia.va:hover .striscia-nastro,.striscia.ferma .striscia-nastro{animation-play-state:paused}
 .striscia.da-tastiera .striscia-finestra{overflow-x:auto}
 .striscia.da-tastiera .striscia-nastro{animation:none}
+/* Tutte le notizie del giorno, in un riquadro che si apre sotto la striscia quando ci si ferma sopra con il mouse: aspetta un
+   attimo, così non si apre a chi la attraversa per andare al menu. Sui telefoni non c'è: lì si tocca «Notizie». */
+.striscia{position:relative}
+.striscia-tutte{position:absolute;inset:100% 0 auto;z-index:15;visibility:hidden;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s .12s,transform .18s .12s,visibility 0s .3s}
+.striscia-dentro{width:100%;max-width:calc(1280px + 2*var(--margine));margin-inline:auto;padding-inline:var(--margine)}
+.striscia-quadro{max-height:min(74vh,700px);overflow-y:auto;overscroll-behavior:contain;background:#fff;border-top:3px solid var(--blu);box-shadow:0 34px 60px -24px rgb(5 32 61/.5);pointer-events:auto}
+.striscia-testa{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 32px;flex-wrap:wrap;padding:24px 32px 18px;border-bottom:1px solid var(--linea-tenue)}
+.striscia-testa p{margin:0}
+.striscia-testa span{display:block;color:var(--blu);font:600 .72rem/1.3 var(--corpo);letter-spacing:.1em;text-transform:uppercase}
+.striscia-testa b{display:block;margin-top:5px;color:var(--inchiostro);font:600 1.35rem/1.25 var(--titoli)}
+.striscia-rimandi{display:flex;flex-wrap:wrap;gap:10px 28px}
+.striscia-rimandi a{display:inline-flex;align-items:center;gap:8px;padding:4px 0;color:var(--blu);font:600 .9rem/1.3 var(--titoli)}
+.striscia-rimandi a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.striscia-rimandi .icona{width:17px;height:17px}
+.striscia-elenco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 14px 16px}
+.striscia-elenco a{display:block;padding:14px 16px 15px;border-left:2px solid transparent;transition:background-color .15s,border-color .15s}
+.striscia-elenco a:hover{background:var(--tenue);border-left-color:var(--blu)}
+.striscia-elenco span{display:block;margin-bottom:7px;color:var(--blu);font:600 .7rem/1 var(--titoli);letter-spacing:.08em;text-transform:uppercase}
+.striscia-elenco b{display:block;color:var(--inchiostro);font:500 .95rem/1.42 var(--corpo);text-wrap:pretty}
+.striscia-elenco a:hover b{color:var(--blu)}
+@media (max-width:1099px){.striscia-elenco{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:699px){.striscia-elenco{grid-template-columns:minmax(0,1fr)}.striscia-testa{padding:20px 22px 16px}.striscia-elenco{padding-inline:6px}}
+@media (hover:hover) and (pointer:fine){
+	.striscia:hover:not(.chiusa) .striscia-tutte{visibility:visible;opacity:1;transform:none;transition:opacity .18s .28s,transform .18s .28s,visibility 0s .28s}
+}
 @keyframes scorri{to{transform:translateX(-50%)}}
 
 /* 5 */
