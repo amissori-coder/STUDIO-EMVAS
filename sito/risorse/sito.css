@@ -87,7 +87,6 @@ h1,h2,h3,h4,h5,h6,summary,nav li,address,label,td,th,td li,.sopra,.motto,.botton
 .menu>ul>li{display:flex;align-items:center}
 .menu>ul>li>a{padding:14px 0;color:var(--inchiostro);font:500 .95rem/1.3 var(--titoli);border-bottom:2px solid transparent;white-space:nowrap}
 .menu .bottone{white-space:nowrap}
-.voce-corta{display:none}
 .menu>ul>li>a:hover,.menu>ul>li>a[aria-current]{border-color:var(--blu);color:var(--blu)}
 .con-tendina>button{display:grid;place-items:center;width:28px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:var(--muto)}
 .con-tendina>button .icona{width:16px}
@@ -693,25 +692,13 @@ sup{font-size:.7em;line-height:0}
 .piede-fondo ul{display:flex;gap:26px}
 
 /* 13 */
-/* Otto voci e il pulsante su una riga: sotto i 1360 punti si stringono gli spazi, sotto i 1160 anche il carattere e il
-   pulsante dice solo «Appuntamento»; sotto i 1000 c'è il menu a scomparsa. */
-@media (min-width:1000px) and (max-width:1359px){
-	.menu{gap:20px}.menu>ul{gap:clamp(14px,calc(6.5vw - 62px),25px)}
-	.menu>ul>li>a{font-size:.92rem}
-	.menu .bottone{padding-inline:18px;font-size:.88rem}
-}
-@media (min-width:1000px) and (max-width:1159px){
-	.testata .largo{gap:16px}
-	.logo img{width:clamp(132px,calc(40vw - 268px),148px)}
-	.menu{gap:14px}.menu>ul{gap:clamp(11px,calc(3vw - 19px),15px)}
-	.menu>ul>li>a{font-size:.88rem}
-	.menu .bottone{padding-inline:14px;font-size:.84rem}
-	.menu .voce-lunga{display:none}
-	.menu .voce-corta{display:inline}
+/* Logo, voci e pulsante su una riga: sotto i 1180 punti si stringono gli spazi, verso i 1000 ancora un poco. */
+@media (max-width:1179px){
+	.menu{gap:16px}.menu>ul{gap:clamp(11px,calc(6vw - 49px),15px)}
+	.menu .bottone{padding-inline:16px;font-size:.86rem}
 }
 @media (max-width:999px){
 	:root{--testata:70px}
-	.menu .bottone{padding-inline:16px;font-size:.86rem}
 	.barra p,.barra .barra-orari{display:none}
 	.barra ul{width:100%;justify-content:space-between}
 	.barra a{min-height:44px;padding-block:12px}

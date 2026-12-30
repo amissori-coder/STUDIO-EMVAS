@@ -101,12 +101,10 @@ ${mappa(p.dati ?? [], (d) => `<script type="application/ld+json">${JSON.stringif
 						<ul aria-labelledby="tendina-anni">${mappa(sito.anni, (x) => `<li><a href="${x.indirizzo}">${x.anno}</a></li>`)}</ul>
 					</div>
 				</li>
-				${se(sito.notizie, `<li><a href="/notizie/"${attiva(p.sezione === "notizie")}>Notizie</a></li>`)}
-				${se(sito.podcast, `<li><a href="/podcast/"${attiva(p.sezione === "podcast")}>Podcast</a></li>`)}
 				${se(sito.bandi, `<li><a href="/bandi/"${attiva(p.sezione === "bandi")}>Bandi</a></li>`)}
 				<li><a href="/contattaci/"${attiva(p.sezione === "contatti")}>Contatti</a></li>
 			</ul>
-			<a class="bottone" href="/#appuntamento"><span class="voce-lunga">Richiedi un appuntamento</span><span class="voce-corta">Appuntamento</span></a>
+			<a class="bottone" href="/#appuntamento">Richiedi un appuntamento</a>
 		</nav>
 	</div>
 </header>
